@@ -413,48 +413,48 @@ export default function MilkCans() {
         icon={<Package size={20} />}
         maxWidth="max-w-2xl"
       >
-        <form onSubmit={handleInventorySubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-1">
+        <form onSubmit={handleInventorySubmit} className="space-y-4 sm:space-y-6 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">MCC Station</label>
               <select 
                 value={inventoryForm.mccId} 
                 onChange={e => setInventoryForm({...inventoryForm, mccId: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Can Capacity</label>
               <select 
                 value={inventoryForm.capacity} 
                 onChange={e => setInventoryForm({...inventoryForm, capacity: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
               >
                 <option value="30L">30L</option>
                 <option value="50L">50L</option>
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Total Owned Stock Qty</label>
               <div className="relative">
                 <input 
                   type="number" 
                   value={inventoryForm.totalQuantity} 
                   onChange={e => setInventoryForm({...inventoryForm, totalQuantity: e.target.value})} 
-                  className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-4 pr-14 font-black" 
                   placeholder="Total cans in system"
                   required 
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest">CANS</div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">CANS</div>
               </div>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Calculated Availability</label>
-              <div className="h-11 flex items-center px-4 bg-primary/5 rounded-xl border border-primary/10">
-                <span className="text-sm font-black text-primary">
+              <div className="h-11 flex items-center px-4 bg-primary/5 rounded-xl border border-primary/10 min-w-0">
+                <span className="text-sm font-black text-primary truncate">
                   {inventory.find(i => i.mccId === inventoryForm.mccId && i.capacity === inventoryForm.capacity)?.availableQuantity || 0} Cans Available
                 </span>
               </div>
@@ -614,27 +614,27 @@ export default function MilkCans() {
         icon={<Milk size={20} />}
         maxWidth="max-w-4xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-            <div className="space-y-1">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3.5 sm:gap-6">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">MCC Station</label>
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <DateInput 
                 value={formData.dateIssued} 
                 onChange={val => setFormData({...formData, dateIssued: val})}
                 label="Date Issued"
               />
             </div>
-            <div className="space-y-1 text-xs">
+            <div className="space-y-1 text-xs min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Seller / Supplier</label>
               <TypeAhead
                 items={sellers.filter(s => (s.mccIds && s.mccIds.includes(formData.mccId)) || !formData.mccId)}
@@ -664,34 +664,34 @@ export default function MilkCans() {
                 required
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Supplier Phone</label>
-              <input placeholder="---" value={formData.phone} readOnly className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black opacity-40 cursor-not-allowed" />
+              <input placeholder="---" value={formData.phone} readOnly className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black opacity-40 cursor-not-allowed" />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Can Capacity</label>
-              <select value={formData.capacity} onChange={e => setFormData({...formData, capacity: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black">
+              <select value={formData.capacity} onChange={e => setFormData({...formData, capacity: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black">
                 <option value="30L">30L</option>
                 <option value="50L">50L</option>
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Quantity Issued</label>
               <div className="relative">
                 <input 
                   type="number" 
                   value={formData.quantity} 
                   onChange={e => setFormData({...formData, quantity: e.target.value})} 
-                  className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-4 pr-14 font-black" 
                   required 
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest">CANS</div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">CANS</div>
               </div>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Movement Status</label>
               <select value={formData.status} onChange={e => setFormData({...formData, status: e.target.value})} className={cn(
-                "w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-colors",
+                "w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-colors",
                 formData.status === 'Taken' ? "text-amber-600 bg-amber-50" : "text-green-600 bg-green-50"
               )}>
                 <option value="Taken">🟠 TAKEN</option>
@@ -701,7 +701,7 @@ export default function MilkCans() {
           </div>
           <div className="space-y-1">
             <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Additional Remarks</label>
-            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-20 p-4 font-medium" placeholder="Condition of can upon issue/return..." />
+            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" placeholder="Condition of can upon issue/return..." />
           </div>
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
             <button 

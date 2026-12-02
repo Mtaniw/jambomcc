@@ -492,52 +492,52 @@ export default function Funds() {
         icon={<ArrowDownCircle size={20} />}
         maxWidth="max-w-3xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-1">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Recipient Station (MCC)</label>
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <DateInput 
                 value={formData.date} 
                 onChange={val => setFormData({...formData, date: val})}
                 label="Date Received"
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Source / Sender</label>
               <input 
                 placeholder="e.g. Jambo Food Products HQ" 
                 value={formData.sender} 
                 onChange={e => setFormData({...formData, sender: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
                 required 
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Fund Purpose</label>
               <input 
                 placeholder="e.g. Weekly Operations" 
                 value={formData.purpose} 
                 onChange={e => setFormData({...formData, purpose: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
                 required 
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Allocated For</label>
               <select 
                 value={formData.use} 
                 onChange={e => setFormData({...formData, use: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
                 required
               >
                 <option value="Milk Purchase">Milk Purchase</option>
@@ -545,28 +545,28 @@ export default function Funds() {
                 <option value="Other">Other</option>
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Transaction Ref No.</label>
               <input 
                 placeholder="Bank Ref / Mobile Ref" 
                 value={formData.refNo} 
                 onChange={e => setFormData({...formData, refNo: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Payment Mode</label>
               <select 
                 value={formData.mode} 
                 onChange={e => setFormData({...formData, mode: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
               >
                 <option value="Bank Transfer">Bank Transfer</option>
                 <option value="Mobile Money">Mobile Money</option>
                 <option value="Cash">Cash</option>
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Amount Received (TSh)</label>
               <div className="relative">
                 <input 
@@ -574,10 +574,10 @@ export default function Funds() {
                   placeholder="0" 
                   value={formData.amountReceived} 
                   onChange={e => setFormData({...formData, amountReceived: e.target.value})} 
-                  className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-4 pr-12 font-black" 
                   required 
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest">TSH</div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">TSH</div>
               </div>
             </div>
           </div>
@@ -587,7 +587,7 @@ export default function Funds() {
             <textarea 
               value={formData.notes} 
               onChange={e => setFormData({...formData, notes: e.target.value})} 
-              className="w-full bg-surface-container-low border-none rounded-xl text-sm h-20 p-4 font-medium" 
+              className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" 
               placeholder="Any additional details..." 
             />
           </div>
@@ -601,19 +601,19 @@ export default function Funds() {
             onToggleRemoveExisting={setRemoveExistingReceipt}
           />
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-6 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 sm:pt-6 border-t border-outline-variant/10">
             <button 
               type="button" 
               onClick={resetModalState}
               disabled={isSaving}
-              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest disabled:opacity-50 text-center"
+              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest disabled:opacity-50 text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
               disabled={isSaving}
-              className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2 disabled:opacity-50"
+              className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2 disabled:opacity-50"
             >
               {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
               {isSaving ? 'Saving...' : (editingFund ? 'Update Record' : 'Save Record')}

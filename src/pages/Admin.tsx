@@ -1402,46 +1402,46 @@ export default function Admin() {
 
       {/* MCC Modal */}
       {(isAddingMcc || selectedMcc) && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 z-[100] animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-2xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-4 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-3.5 py-3 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
               <div className="min-w-0">
-                <h2 className="text-lg sm:text-2xl font-black tracking-tight truncate">{selectedMcc ? 'Edit MCC' : 'Add New MCC'}</h2>
+                <h2 className="text-base sm:text-2xl font-black tracking-tight break-words">{selectedMcc ? 'Edit MCC' : 'Add New MCC'}</h2>
                 <p className="text-[11px] sm:text-xs text-on-surface-variant font-bold uppercase tracking-widest truncate">{selectedMcc ? 'Update existing collection center & public listing' : 'Register a new collection center & publish to locator'}</p>
               </div>
               <button onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
-                <X size={24} />
+                <X size={22} />
               </button>
             </div>
             
-            <form onSubmit={selectedMcc ? handleUpdateMcc : handleAddMcc} className="p-4 sm:p-8 space-y-6 overflow-y-auto flex-1">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
+            <form onSubmit={selectedMcc ? handleUpdateMcc : handleAddMcc} className="p-3.5 sm:p-8 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">MCC Name</label>
                   <input 
                     placeholder="e.g. Kahama Main" 
                     value={selectedMcc ? (selectedMcc.name || '') : mccForm.name} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, name: e.target.value}) : setMccForm({...mccForm, name: e.target.value})} 
-                    className="w-full bg-surface-container-low border-none rounded-2xl p-3.5 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-3.5 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
                     required 
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Location / Town</label>
                   <input 
                     placeholder="e.g. Kahama, Shinyanga" 
                     value={selectedMcc ? (selectedMcc.location || '') : mccForm.location} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, location: e.target.value}) : setMccForm({...mccForm, location: e.target.value})} 
-                    className="w-full bg-surface-container-low border-none rounded-2xl p-3.5 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-3.5 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
                     required 
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Status</label>
                   <select
                     value={selectedMcc ? (selectedMcc.status || 'Active') : mccForm.status}
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, status: e.target.value}) : setMccForm({...mccForm, status: e.target.value})}
-                    className="w-full bg-surface-container-low border-none rounded-2xl p-3.5 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all"
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-3.5 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all"
                   >
                     <option value="Active">Active</option>
                     <option value="Coming Soon">Coming Soon</option>
@@ -1452,46 +1452,46 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="space-y-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Region (Homepage Filter)</label>
                   <input 
                     placeholder="e.g. Mwanza" 
                     value={selectedMcc ? (selectedMcc.region || '') : mccForm.region} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, region: e.target.value}) : setMccForm({...mccForm, region: e.target.value})} 
-                    className="w-full bg-surface-container-low border-none rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">District</label>
                   <input 
                     placeholder="e.g. Nyamagana" 
                     value={selectedMcc ? (selectedMcc.district || '') : mccForm.district} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, district: e.target.value}) : setMccForm({...mccForm, district: e.target.value})} 
-                    className="w-full bg-surface-container-low border-none rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Intake Hours</label>
                   <input 
                     placeholder="06:00 – 10:30" 
                     value={selectedMcc ? (selectedMcc.hours || '') : mccForm.hours} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, hours: e.target.value}) : setMccForm({...mccForm, hours: e.target.value})} 
-                    className="w-full bg-surface-container-low border-none rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Gate Phone</label>
                   <input 
                     placeholder="+255 7XX..." 
                     value={selectedMcc ? (selectedMcc.phone || '') : mccForm.phone} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, phone: e.target.value}) : setMccForm({...mccForm, phone: e.target.value})} 
-                    className="w-full bg-surface-container-low border-none rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 bg-surface-container-low rounded-3xl">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3 sm:p-4 bg-surface-container-low rounded-2xl sm:rounded-3xl">
                 {[
                   { label: 'Manager', field: 'manager' },
                   { label: 'Cashier', field: 'cashier' },
@@ -1501,30 +1501,30 @@ export default function Admin() {
                   { label: 'Driver', field: 'driver' },
                   { label: 'Director', field: 'director' }
                 ].map(role => (
-                  <div key={role.field} className="space-y-1">
+                  <div key={role.field} className="space-y-1 min-w-0">
                     <label className="text-[9px] font-black uppercase text-on-surface-variant tracking-tighter ml-1">{role.label}</label>
                     <input 
                       value={selectedMcc ? (selectedMcc as any)[role.field] || '' : (mccForm as any)[role.field] || ''} 
                       onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, [role.field]: e.target.value}) : setMccForm({...mccForm, [role.field]: e.target.value})}
-                      className="w-full bg-white/50 border-none rounded-xl p-2.5 text-xs font-bold focus:ring-2 focus:ring-primary/10 transition-all"
+                      className="w-full min-w-0 bg-white/50 border-none rounded-xl p-2.5 text-xs font-bold focus:ring-2 focus:ring-primary/10 transition-all"
                       placeholder={`Assign name...`}
                     />
                   </div>
                 ))}
               </div>
 
-              <div className="flex flex-wrap gap-3 pt-4">
+              <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-3 sm:pt-4">
                 {selectedMcc && (
                   <button
                     type="button"
                     onClick={() => setMccToDelete(selectedMcc)}
-                    className="px-5 py-4 font-black uppercase text-[10px] tracking-widest text-error bg-error/10 hover:bg-error/20 rounded-2xl transition-all flex items-center gap-2"
+                    className="w-full sm:w-auto justify-center px-5 py-3.5 sm:py-4 font-black uppercase text-[10px] tracking-widest text-error bg-error/10 hover:bg-error/20 rounded-xl sm:rounded-2xl transition-all flex items-center gap-2"
                   >
                     <Trash2 size={16} /> Delete
                   </button>
                 )}
-                <button type="button" onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="flex-1 py-4 font-black uppercase text-[10px] tracking-widest text-on-surface-variant hover:bg-surface-container-low rounded-2xl transition-all">Cancel</button>
-                <button type="submit" className="flex-[2] bg-primary text-white py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all flex items-center justify-center gap-2">
+                <button type="button" onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="w-full sm:flex-1 py-3.5 sm:py-4 font-black uppercase text-[10px] tracking-widest text-on-surface-variant hover:bg-surface-container-low rounded-xl sm:rounded-2xl transition-all">Cancel</button>
+                <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all flex items-center justify-center gap-2">
                   <Check size={18} /> {selectedMcc ? 'Update MCC' : 'Save MCC Center'}
                 </button>
               </div>
@@ -1535,21 +1535,21 @@ export default function Admin() {
 
       {/* MCC Delete Confirmation Modal */}
       {mccToDelete && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[120] animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[120] overscroll-contain animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl w-full max-w-sm min-w-0 max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-3 text-error">
-              <AlertTriangle size={24} />
+              <AlertTriangle size={24} className="shrink-0" />
               <h3 className="text-lg font-black">Delete MCC Center</h3>
             </div>
             <p className="text-sm text-on-surface-variant mb-6">
               Are you sure you want to permanently delete <span className="font-bold text-on-surface">{mccToDelete.name}</span>? This action cannot be undone.
             </p>
-            <div className="flex gap-3">
+            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setMccToDelete(null)}
                 disabled={isDeletingMcc}
-                className="flex-1 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-on-surface-variant hover:bg-surface-container-low transition-colors"
+                className="w-full sm:flex-1 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-on-surface-variant hover:bg-surface-container-low transition-colors"
               >
                 Cancel
               </button>
@@ -1557,7 +1557,7 @@ export default function Admin() {
                 type="button"
                 onClick={handleDeleteMcc}
                 disabled={isDeletingMcc}
-                className="flex-1 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-error text-white hover:bg-red-700 transition-colors disabled:opacity-50"
+                className="w-full sm:flex-1 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-error text-white hover:bg-red-700 transition-colors disabled:opacity-50"
               >
                 {isDeletingMcc ? 'Deleting...' : 'Delete MCC'}
               </button>
@@ -1568,37 +1568,37 @@ export default function Admin() {
 
       {/* Driver Modal */}
       {(isAddingDriver || selectedDriver) && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 z-[100] animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-lg max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-4 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-lg min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-3.5 py-3 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
               <div className="min-w-0">
-                <h2 className="text-lg sm:text-2xl font-black tracking-tight truncate">{selectedDriver ? 'Edit Driver' : 'Add New Driver'}</h2>
+                <h2 className="text-base sm:text-2xl font-black tracking-tight break-words">{selectedDriver ? 'Edit Driver' : 'Add New Driver'}</h2>
                 <p className="text-[11px] sm:text-xs text-on-surface-variant font-bold uppercase tracking-widest truncate">{selectedDriver ? 'Update tanker personnel' : 'Register a new tanker driver'}</p>
               </div>
               <button onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
-                <X size={24} />
+                <X size={22} />
               </button>
             </div>
             
-            <form onSubmit={selectedDriver ? handleUpdateDriver : handleAddDriver} className="p-4 sm:p-8 space-y-5 overflow-y-auto flex-1">
-              <div className="space-y-4">
-                <div className="space-y-2">
+            <form onSubmit={selectedDriver ? handleUpdateDriver : handleAddDriver} className="p-3.5 sm:p-8 space-y-4 sm:space-y-5 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
+              <div className="space-y-3.5 sm:space-y-4">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Driver Name</label>
-                  <input placeholder="Full Name" value={selectedDriver ? selectedDriver.name : driverForm.name} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, name: e.target.value}) : setDriverForm({...driverForm, name: e.target.value})} className="w-full bg-surface-container-low border-none rounded-2xl p-4 text-sm font-bold" required />
+                  <input placeholder="Full Name" value={selectedDriver ? selectedDriver.name : driverForm.name} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, name: e.target.value}) : setDriverForm({...driverForm, name: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" required />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Phone Number</label>
-                  <input placeholder="e.g. 0712..." value={selectedDriver ? selectedDriver.phone : driverForm.phone} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, phone: e.target.value}) : setDriverForm({...driverForm, phone: e.target.value})} className="w-full bg-surface-container-low border-none rounded-2xl p-4 text-sm font-bold" required />
+                  <input placeholder="e.g. 0712..." value={selectedDriver ? selectedDriver.phone : driverForm.phone} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, phone: e.target.value}) : setDriverForm({...driverForm, phone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" required />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Tanker Reg No</label>
-                  <input placeholder="e.g. T 123 ABC" value={selectedDriver ? selectedDriver.tankerReg : driverForm.tankerReg} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, tankerReg: e.target.value}) : setDriverForm({...driverForm, tankerReg: e.target.value})} className="w-full bg-surface-container-low border-none rounded-2xl p-4 text-sm font-bold" required />
+                  <input placeholder="e.g. T 123 ABC" value={selectedDriver ? selectedDriver.tankerReg : driverForm.tankerReg} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, tankerReg: e.target.value}) : setDriverForm({...driverForm, tankerReg: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" required />
                 </div>
               </div>
 
-              <div className="flex gap-4 pt-4">
-                <button type="button" onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="flex-1 py-4 font-black uppercase text-[10px] tracking-widest">Cancel</button>
-                <button type="submit" className="flex-[2] bg-primary text-white py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2">
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-4 pt-3 sm:pt-4">
+                <button type="button" onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="w-full sm:flex-1 py-3.5 sm:py-4 font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-surface-container-low">Cancel</button>
+                <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2">
                   <Check size={18} /> {selectedDriver ? 'Update Driver' : 'Save Driver'}
                 </button>
               </div>
@@ -1769,35 +1769,35 @@ export default function Admin() {
             </div>
       {/* Seller Modal */}
       {(isAddingSeller || selectedSeller) && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 z-[100] animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-2xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-4 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-3.5 py-3 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
               <div className="min-w-0">
-                <h2 className="text-lg sm:text-2xl font-black tracking-tight truncate">{selectedSeller ? 'Edit Supplier' : 'Add New Supplier'}</h2>
+                <h2 className="text-base sm:text-2xl font-black tracking-tight break-words">{selectedSeller ? 'Edit Supplier' : 'Add New Supplier'}</h2>
                 <p className="text-[11px] sm:text-xs text-on-surface-variant font-bold uppercase tracking-widest truncate">{selectedSeller ? 'Update supplier information' : 'Register a new milk supplier'}</p>
               </div>
               <button onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
-                <X size={24} />
+                <X size={22} />
               </button>
             </div>
             
-            <form onSubmit={selectedSeller ? handleUpdateSeller : handleAddSeller} className="p-4 sm:p-8 space-y-6 overflow-y-auto flex-1">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
+            <form onSubmit={selectedSeller ? handleUpdateSeller : handleAddSeller} className="p-3.5 sm:p-8 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Supplier Name</label>
-                  <input placeholder="Name" value={selectedSeller ? selectedSeller.name : sellerForm.name} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, name: e.target.value}) : setSellerForm({...sellerForm, name: e.target.value})} className="w-full bg-surface-container-low border-none rounded-2xl p-4 text-sm font-bold" required />
+                  <input placeholder="Name" value={selectedSeller ? selectedSeller.name : sellerForm.name} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, name: e.target.value}) : setSellerForm({...sellerForm, name: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" required />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Phone Number</label>
-                  <input placeholder="Phone" value={selectedSeller ? selectedSeller.phone : sellerForm.phone} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, phone: e.target.value}) : setSellerForm({...sellerForm, phone: e.target.value})} className="w-full bg-surface-container-low border-none rounded-2xl p-4 text-sm font-bold" />
+                  <input placeholder="Phone" value={selectedSeller ? selectedSeller.phone : sellerForm.phone} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, phone: e.target.value}) : setSellerForm({...sellerForm, phone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Location / Village</label>
-                  <input placeholder="Location" value={selectedSeller ? selectedSeller.location : sellerForm.location} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, location: e.target.value}) : setSellerForm({...sellerForm, location: e.target.value})} className="w-full bg-surface-container-low border-none rounded-2xl p-4 text-sm font-bold" />
+                  <input placeholder="Location" value={selectedSeller ? selectedSeller.location : sellerForm.location} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, location: e.target.value}) : setSellerForm({...sellerForm, location: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2 min-w-0">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Category</label>
-                  <select value={selectedSeller ? selectedSeller.category : sellerForm.category} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, category: e.target.value}) : setSellerForm({...sellerForm, category: e.target.value})} className="w-full bg-surface-container-low border-none rounded-2xl p-4 text-sm font-bold">
+                  <select value={selectedSeller ? selectedSeller.category : sellerForm.category} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, category: e.target.value}) : setSellerForm({...sellerForm, category: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold">
                     <option value="Farmer">Farmer</option>
                     <option value="Middleman">Middleman</option>
                     <option value="Business">Business</option>
@@ -1808,9 +1808,9 @@ export default function Admin() {
 
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">MCC Assignments</label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                   {mccs.map(mcc => (
-                    <label key={mcc.id} className="flex items-center gap-2 p-3 bg-surface-container-low rounded-xl cursor-pointer hover:bg-primary/5 transition-all border border-transparent hover:border-primary/20">
+                    <label key={mcc.id} className="flex items-center gap-2 p-2.5 sm:p-3 bg-surface-container-low rounded-xl cursor-pointer hover:bg-primary/5 transition-all border border-transparent hover:border-primary/20 min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedSeller ? (selectedSeller.mccIds || []).includes(mcc.id) : (sellerForm.mccIds || []).includes(mcc.id)}
@@ -1828,7 +1828,7 @@ export default function Admin() {
                             setSellerForm({...sellerForm, mccIds: ids});
                           }
                         }}
-                        className="rounded border-outline-variant text-primary"
+                        className="rounded border-outline-variant text-primary shrink-0"
                       />
                       <span className="text-xs font-bold truncate">{mcc.name}</span>
                     </label>
@@ -1836,9 +1836,9 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="flex gap-4 pt-4">
-                <button type="button" onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="flex-1 py-4 font-black uppercase text-[10px] tracking-widest text-on-surface-variant hover:bg-surface-container-low rounded-2xl transition-all">Cancel</button>
-                <button type="submit" className="flex-[2] bg-primary text-white py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all flex items-center justify-center gap-2">
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-4 pt-3 sm:pt-4">
+                <button type="button" onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="w-full sm:flex-1 py-3.5 sm:py-4 font-black uppercase text-[10px] tracking-widest text-on-surface-variant hover:bg-surface-container-low rounded-xl sm:rounded-2xl transition-all">Cancel</button>
+                <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all flex items-center justify-center gap-2">
                   <Check size={18} /> {selectedSeller ? 'Update Supplier' : 'Save Supplier'}
                 </button>
               </div>
@@ -2020,50 +2020,50 @@ export default function Admin() {
 
       {/* User Edit Modal */}
       {selectedUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2.5 sm:p-4 z-50">
-          <div className="bg-white rounded-2xl w-full max-w-md max-h-[92dvh] flex flex-col p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-4 sm:mb-6 shrink-0">
-              <h2 className="text-lg sm:text-xl font-bold truncate">Edit User Details</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
+          <div className="bg-white rounded-2xl w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-3.5 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 shrink-0">
+              <h2 className="text-base sm:text-xl font-bold break-words">Edit User Details</h2>
               <button onClick={() => setSelectedUser(null)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
             </div>
-            <form onSubmit={handleUpdateUser} className="space-y-4 flex-1 overflow-y-auto pr-1 sm:pr-2 custom-scrollbar">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
+            <form onSubmit={handleUpdateUser} className="space-y-3.5 sm:space-y-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:pr-2 custom-scrollbar">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Full Name</label>
                   <input 
                     value={selectedUser.fullName} 
                     onChange={e => setSelectedUser({...selectedUser, fullName: e.target.value})}
-                    className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
                     required
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Email</label>
                   <input 
                     value={selectedUser.email || ''} 
                     onChange={e => setSelectedUser({...selectedUser, email: e.target.value})}
-                    className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
                     type="email"
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Role</label>
                   <select 
                     value={selectedUser.role} 
                     onChange={e => setSelectedUser({...selectedUser, role: e.target.value})}
-                    className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
                   >
                     {roles.map(r => <option key={r} value={r}>{r}</option>)}
                   </select>
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Status</label>
                   <select 
                     value={selectedUser.status} 
                     onChange={e => setSelectedUser({...selectedUser, status: e.target.value})}
-                    className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
                   >
                     <option value="pending">Pending</option>
                     <option value="active">Active</option>
@@ -2074,9 +2074,9 @@ export default function Admin() {
 
               <div className="space-y-1">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">MCC Assignments</label>
-                <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-surface-container-low rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-surface-container-low rounded-lg">
                   {mccs.map(mcc => (
-                    <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1 rounded">
+                    <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1.5 rounded min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedUser.mccIds?.includes(mcc.id)} 
@@ -2089,21 +2089,21 @@ export default function Admin() {
                           }
                           setSelectedUser({...selectedUser, mccIds: newIds});
                         }}
-                        className="w-4 h-4 rounded text-primary"
+                        className="w-4 h-4 rounded text-primary shrink-0"
                       />
-                      {mcc.name}
+                      <span className="truncate">{mcc.name}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
-              <div className="space-y-3 border-t border-outline-variant/10 pt-4">
+              <div className="space-y-2.5 sm:space-y-3 border-t border-outline-variant/10 pt-3.5 sm:pt-4">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60 flex items-center gap-2">
                   <ShieldCheck size={14} /> Custom Page Access
                 </label>
-                <div className="grid grid-cols-2 gap-2 p-2 bg-surface-container-low rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-surface-container-low rounded-lg">
                   {pages.map(page => (
-                    <label key={page} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1 rounded">
+                    <label key={page} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1.5 rounded min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedUser.customPermissions?.pages?.[page] ?? (rolePermissions[selectedUser.role]?.pages?.[page] || false)} 
@@ -2120,21 +2120,21 @@ export default function Admin() {
                             }
                           });
                         }}
-                        className="w-4 h-4 rounded text-primary"
+                        className="w-4 h-4 rounded text-primary shrink-0"
                       />
-                      {page}
+                      <span className="truncate">{page}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
-              <div className="space-y-3 border-t border-outline-variant/10 pt-4">
+              <div className="space-y-2.5 sm:space-y-3 border-t border-outline-variant/10 pt-3.5 sm:pt-4">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60 flex items-center gap-2">
                   <BarChart3 size={14} /> Custom Dashboard Widgets
                 </label>
-                <div className="grid grid-cols-2 gap-2 p-2 bg-surface-container-low rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-surface-container-low rounded-lg">
                   {widgets.map(widget => (
-                    <label key={widget} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1 rounded">
+                    <label key={widget} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1.5 rounded min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedUser.customPermissions?.dashboard?.[widget] ?? (rolePermissions[selectedUser.role]?.dashboard?.[widget] || false)} 
@@ -2151,17 +2151,17 @@ export default function Admin() {
                             }
                           });
                         }}
-                        className="w-4 h-4 rounded text-primary"
+                        className="w-4 h-4 rounded text-primary shrink-0"
                       />
-                      {widget}
+                      <span className="truncate">{widget}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
-              <div className="pt-4 flex gap-3 sticky bottom-0 bg-white pb-2">
-                <button type="button" onClick={() => setSelectedUser(null)} className="flex-1 px-4 py-2 font-bold text-on-surface-variant">Cancel</button>
-                <button type="submit" className="flex-1 bg-primary text-white px-4 py-2 rounded-lg font-bold shadow-lg">Save Changes</button>
+              <div className="pt-3 sm:pt-4 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 sticky bottom-0 bg-white pb-2">
+                <button type="button" onClick={() => setSelectedUser(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-on-surface-variant rounded-lg hover:bg-surface-container-low">Cancel</button>
+                <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold shadow-lg">Save Changes</button>
               </div>
             </form>
           </div>
@@ -2172,43 +2172,43 @@ export default function Admin() {
 
       {/* Driver Edit Modal */}
       {selectedDriver && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2.5 sm:p-4 z-50">
-          <div className="bg-white rounded-2xl w-full max-w-md max-h-[92dvh] flex flex-col p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-4 sm:mb-6 shrink-0">
-              <h2 className="text-lg sm:text-xl font-bold truncate">Edit Driver Details</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
+          <div className="bg-white rounded-2xl w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-3.5 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 shrink-0">
+              <h2 className="text-base sm:text-xl font-bold break-words">Edit Driver Details</h2>
               <button onClick={() => setSelectedDriver(null)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
             </div>
-            <form onSubmit={handleUpdateDriver} className="space-y-4 overflow-y-auto flex-1 pr-1">
-              <div className="space-y-1">
+            <form onSubmit={handleUpdateDriver} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">Full Name</label>
                 <input 
                   value={selectedDriver.name} 
                   onChange={e => setSelectedDriver({...selectedDriver, name: e.target.value})}
-                  className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
                   required
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">Phone Number</label>
                 <input 
                   value={selectedDriver.phone} 
                   onChange={e => setSelectedDriver({...selectedDriver, phone: e.target.value})}
-                  className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
                   required
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">Tanker Reg No</label>
                 <input 
                   value={selectedDriver.tankerReg} 
                   onChange={e => setSelectedDriver({...selectedDriver, tankerReg: e.target.value})}
-                  className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
                   required
                 />
               </div>
-              <div className="pt-4 flex gap-3">
-                <button type="button" onClick={() => setSelectedDriver(null)} className="flex-1 px-4 py-2 font-bold text-on-surface-variant">Cancel</button>
-                <button type="submit" className="flex-1 bg-primary text-white px-4 py-2 rounded-lg font-bold shadow-lg">Save Changes</button>
+              <div className="pt-3 sm:pt-4 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setSelectedDriver(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-on-surface-variant rounded-lg hover:bg-surface-container-low">Cancel</button>
+                <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold shadow-lg">Save Changes</button>
               </div>
             </form>
           </div>
@@ -2217,45 +2217,45 @@ export default function Admin() {
 
       {/* Seller Edit Modal */}
       {selectedSeller && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2.5 sm:p-4 z-50">
-          <div className="bg-white rounded-2xl w-full max-w-md max-h-[92dvh] flex flex-col p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-4 sm:mb-6 shrink-0">
-              <h2 className="text-lg sm:text-xl font-bold truncate">Edit Seller Details</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
+          <div className="bg-white rounded-2xl w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-3.5 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 shrink-0">
+              <h2 className="text-base sm:text-xl font-bold break-words">Edit Seller Details</h2>
               <button onClick={() => setSelectedSeller(null)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
             </div>
-            <form onSubmit={handleUpdateSeller} className="space-y-4 overflow-y-auto flex-1 pr-1">
-              <div className="space-y-1">
+            <form onSubmit={handleUpdateSeller} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">Full Name</label>
                 <input 
                   value={selectedSeller.name} 
                   onChange={e => setSelectedSeller({...selectedSeller, name: e.target.value})}
-                  className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
                   required
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">Phone Number</label>
                 <input 
                   value={selectedSeller.phone} 
                   onChange={e => setSelectedSeller({...selectedSeller, phone: e.target.value})}
-                  className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
                   required
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">Location</label>
                 <input 
                   value={selectedSeller.location} 
                   onChange={e => setSelectedSeller({...selectedSeller, location: e.target.value})}
-                  className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
                   required
                 />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">MCC Assignments</label>
-                <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-surface-container-low rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-surface-container-low rounded-lg">
                   {mccs.map(mcc => (
-                    <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1 rounded">
+                    <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1.5 rounded min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedSeller.mccIds?.includes(mcc.id)} 
@@ -2268,9 +2268,9 @@ export default function Admin() {
                           }
                           setSelectedSeller({...selectedSeller, mccIds: newIds});
                         }}
-                        className="w-4 h-4 rounded text-primary"
+                        className="w-4 h-4 rounded text-primary shrink-0"
                       />
-                      {mcc.name}
+                      <span className="truncate">{mcc.name}</span>
                     </label>
                   ))}
                 </div>
@@ -2284,9 +2284,9 @@ export default function Admin() {
                 />
                 <label className="text-sm font-bold">Active Status</label>
               </div>
-              <div className="pt-4 flex gap-3">
-                <button type="button" onClick={() => setSelectedSeller(null)} className="flex-1 px-4 py-2 font-bold text-on-surface-variant">Cancel</button>
-                <button type="submit" className="flex-1 bg-primary text-white px-4 py-2 rounded-lg font-bold shadow-lg">Save Changes</button>
+              <div className="pt-3 sm:pt-4 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setSelectedSeller(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-on-surface-variant rounded-lg hover:bg-surface-container-low">Cancel</button>
+                <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold shadow-lg">Save Changes</button>
               </div>
             </form>
           </div>
@@ -2607,22 +2607,22 @@ export default function Admin() {
 
             return (
               <div
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6 z-50 animate-in fade-in duration-200"
+                className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-1.5 sm:p-6 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-6 z-50 overscroll-contain animate-in fade-in duration-200"
                 onClick={() => setActiveSectionModalId(null)}
               >
                 <div
-                  className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-5xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+                  className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-5xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
                   onClick={e => e.stopPropagation()}
                 >
                   {/* Modal Header */}
-                  <div className="p-4 sm:p-7 border-b border-outline-variant/15 flex items-center justify-between gap-2 sm:gap-4 bg-surface-container-low shrink-0">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary text-white text-sm font-black flex items-center justify-center shrink-0">
+                  <div className="px-3.5 py-3 sm:p-7 border-b border-outline-variant/15 flex items-center justify-between gap-2 sm:gap-4 bg-surface-container-low shrink-0">
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                      <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-primary text-white text-xs sm:text-sm font-black flex items-center justify-center shrink-0">
                         {modalIdx + 1}
                       </span>
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base sm:text-xl font-black tracking-tight text-on-surface truncate">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                          <h2 className="text-sm sm:text-xl font-black tracking-tight text-on-surface break-words">
                             {activeSec.label}
                           </h2>
                           <span className="text-[11px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-outline-variant/15">
@@ -2630,14 +2630,14 @@ export default function Admin() {
                           </span>
                           <span
                             className={cn(
-                              'text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full',
+                              'text-[10px] font-black uppercase px-2 py-0.5 rounded-full',
                               activeSec.enabled ? 'bg-green-100 text-green-800' : 'bg-neutral-200 text-neutral-700'
                             )}
                           >
                             {activeSec.enabled ? 'Visible on Homepage' : 'Hidden'}
                           </span>
                         </div>
-                        <p className="text-xs text-on-surface-variant mt-0.5 truncate">{activeSec.description}</p>
+                        <p className="text-[11px] sm:text-xs text-on-surface-variant mt-0.5 truncate">{activeSec.description}</p>
                       </div>
                     </div>
 
@@ -2647,12 +2647,12 @@ export default function Admin() {
                       className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0"
                       aria-label="Close section editor"
                     >
-                      <X size={22} />
+                      <X size={20} />
                     </button>
                   </div>
 
                   {/* Modal Scrollable Body */}
-                  <div className="p-4 sm:p-7 space-y-6 overflow-y-auto custom-scrollbar">
+                  <div className="p-3.5 sm:p-7 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 custom-scrollbar">
                     {homepageNotice && homepageNotice.type === 'error' && (
                       <div className="p-3.5 rounded-xl border bg-red-50 border-red-200 text-red-800 text-xs font-bold flex items-center justify-between gap-2">
                         <span>{homepageNotice.text}</span>
@@ -4150,15 +4150,15 @@ export default function Admin() {
                   </div>
 
                   {/* Modal Footer */}
-                  <div className="p-4 sm:p-6 border-t border-outline-variant/15 bg-surface-container-low flex flex-wrap items-center justify-between gap-3 shrink-0">
-                    <span className="text-xs text-on-surface-variant font-medium">
+                  <div className="p-3.5 sm:p-6 border-t border-outline-variant/15 bg-surface-container-low flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+                    <span className="text-[11px] sm:text-xs text-on-surface-variant font-medium hidden sm:inline">
                       Changes are saved directly to the live Jamukaya database.
                     </span>
-                    <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 w-full sm:w-auto sm:ml-auto">
+                    <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-3 w-full sm:w-auto sm:ml-auto">
                       <button
                         type="button"
                         onClick={() => setActiveSectionModalId(null)}
-                        className="px-4 py-2.5 rounded-xl bg-white border border-outline-variant/20 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors"
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white border border-outline-variant/20 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors text-center"
                       >
                         Cancel
                       </button>
@@ -4166,7 +4166,7 @@ export default function Admin() {
                         type="button"
                         disabled={isSavingHomepage}
                         onClick={() => handleSaveHomepage(undefined, true)}
-                        className="px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider inline-flex items-center gap-2 shadow-lg hover:shadow-primary/25 transition-all disabled:opacity-50"
+                        className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider inline-flex items-center gap-2 shadow-lg hover:shadow-primary/25 transition-all disabled:opacity-50"
                       >
                         <Save size={15} />
                         {isSavingHomepage ? 'Saving Live...' : 'Save & Publish Changes'}

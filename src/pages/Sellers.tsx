@@ -236,49 +236,49 @@ export default function Sellers() {
         icon={<Users size={20} />}
         maxWidth="max-w-2xl"
       >
-        <form onSubmit={selectedSeller ? handleUpdateSeller : handleAddSeller} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-1">
+        <form onSubmit={selectedSeller ? handleUpdateSeller : handleAddSeller} className="space-y-4 sm:space-y-6 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Supplier Full Name</label>
               <input 
                 value={selectedSeller ? selectedSeller.name : formData.name} 
                 onChange={e => selectedSeller 
                   ? setSelectedSeller({...selectedSeller, name: e.target.value})
                   : setFormData({...formData, name: e.target.value})}
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
                 required
                 placeholder="e.g. John Doe"
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Phone Number</label>
               <input 
                 value={selectedSeller ? selectedSeller.phone : formData.phone} 
                 onChange={e => selectedSeller
                   ? setSelectedSeller({...selectedSeller, phone: e.target.value})
                   : setFormData({...formData, phone: e.target.value})}
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
                 required
                 placeholder="+255..."
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Supplier Category</label>
               <select 
                 value={selectedSeller ? selectedSeller.category : formData.category} 
                 onChange={e => selectedSeller
                   ? setSelectedSeller({...selectedSeller, category: e.target.value})
                   : setFormData({...formData, category: e.target.value})}
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
               >
                 <option value="Farmer">Farmer</option>
                 <option value="Cooperative">Cooperative</option>
                 <option value="Agent">Agent</option>
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Status</label>
-              <div className="flex items-center h-11 bg-surface-container-low rounded-xl px-4">
+              <div className="flex items-center h-11 bg-surface-container-low rounded-xl px-4 min-w-0">
                 <label className="flex items-center gap-3 cursor-pointer w-full group">
                   <input 
                     type="checkbox" 
@@ -286,10 +286,10 @@ export default function Sellers() {
                     onChange={e => selectedSeller
                       ? setSelectedSeller({...selectedSeller, active: e.target.checked})
                       : setFormData({...formData, active: e.target.checked})}
-                    className="w-5 h-5 rounded-md border-outline-variant text-primary focus:ring-primary/20 transition-all"
+                    className="w-5 h-5 rounded-md border-outline-variant text-primary focus:ring-primary/20 transition-all shrink-0"
                   />
                   <span className={cn(
-                    "text-xs font-black uppercase tracking-widest transition-colors",
+                    "text-xs font-black uppercase tracking-widest transition-colors truncate",
                     (selectedSeller ? selectedSeller.active : formData.active) ? "text-green-600" : "text-amber-600"
                   )}>
                     {(selectedSeller ? selectedSeller.active : formData.active) ? 'Active Supplier' : 'Inactive Supplier'}
@@ -301,7 +301,7 @@ export default function Sellers() {
 
           <div className="space-y-1">
             <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">MCC Station Assignments</label>
-            <div className="bg-surface-container-low rounded-2xl p-4 max-h-48 overflow-y-auto space-y-1 border border-outline-variant/10 scrollbar-thin">
+            <div className="bg-surface-container-low rounded-2xl p-3 sm:p-4 max-h-40 sm:max-h-48 overflow-y-auto space-y-1 border border-outline-variant/10 scrollbar-thin">
               {mccs.map(mcc => (
                 <label key={mcc.id} className="flex items-center gap-3 cursor-pointer hover:bg-black/5 p-2 rounded-xl transition-all group">
                   <input 
@@ -323,7 +323,7 @@ export default function Sellers() {
                         setFormData({...formData, mccIds: newIds});
                       }
                     }}
-                    className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20"
+                    className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20 shrink-0"
                   />
                   <span className="text-sm font-bold text-on-surface group-hover:text-primary transition-colors">{mcc.name}</span>
                 </label>

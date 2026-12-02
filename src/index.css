@@ -38,6 +38,12 @@
     select,
     textarea {
       font-size: 16px;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    form .grid > * {
+      min-width: 0;
     }
   }
 }

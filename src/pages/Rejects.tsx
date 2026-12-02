@@ -427,27 +427,27 @@ export default function Rejects() {
         icon={<AlertTriangle size={20} />}
         maxWidth="max-w-4xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-            <div className="space-y-1">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3.5 sm:gap-6">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">MCC Station</label>
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <DateInput 
                 value={formData.date} 
                 onChange={val => setFormData({...formData, date: val})} 
                 label="Rejection Date"
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Seller / Supplier Name</label>
               <TypeAhead
                 items={sellers.filter(s => 
@@ -471,11 +471,11 @@ export default function Rejects() {
                 required
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Time of Rejection</label>
-              <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" required />
+              <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" required />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Liters Rejected</label>
               <div className="relative">
                 <input 
@@ -483,14 +483,14 @@ export default function Rejects() {
                   step="any" 
                   value={formData.litersRejected} 
                   onChange={e => setFormData({...formData, litersRejected: e.target.value})} 
-                  className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-4 pr-16 font-black" 
                   placeholder="0.00"
                   required 
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest">Liters</div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">Liters</div>
               </div>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Temp (°C)</label>
               <div className="relative">
                 <input 
@@ -498,36 +498,36 @@ export default function Rejects() {
                   inputMode="decimal" 
                   value={formData.temp} 
                   onChange={e => setFormData({...formData, temp: e.target.value.replace(',', '.')})} 
-                  className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-4 pr-16 font-black" 
                   placeholder="---"
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest">Celsius</div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">Celsius</div>
               </div>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">pH / Acidity</label>
-              <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" placeholder="e.g. 6.7" />
+              <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" placeholder="e.g. 6.7" />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Rejection Reason</label>
-              <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black">
+              <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black">
                 {REJECTION_REASONS.map(r => <option key={r.code} value={r.code}>{r.code} - {r.reason}</option>)}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Quality Test Performed</label>
-              <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black">
+              <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black">
                 {TEST_CODES.map(t => <option key={t.code} value={t.code}>{t.code} - {t.name}</option>)}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Action Taken</label>
-              <input value={formData.actionTaken} onChange={e => setFormData({...formData, actionTaken: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" required />
+              <input value={formData.actionTaken} onChange={e => setFormData({...formData, actionTaken: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" required />
             </div>
           </div>
           <div className="space-y-1">
             <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Additional Remarks</label>
-            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-20 p-4 font-medium" placeholder="Add any additional notes..." />
+            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" placeholder="Add any additional notes..." />
           </div>
           <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
             {errorMessage && <span className="text-error font-bold text-xs flex items-center gap-2 sm:mr-auto bg-error/5 px-3 py-2 rounded-xl">

@@ -87,8 +87,8 @@ export function ReceiptUploadField({
       />
 
       {pendingReceipt ? (
-        <div className="flex items-center justify-between gap-3 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 bg-primary/5 border border-primary/20 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
               {isPdf(pendingReceipt.mimeType, pendingReceipt.fileName) ? (
                 <FileText size={18} />
@@ -103,7 +103,7 @@ export function ReceiptUploadField({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
@@ -122,7 +122,7 @@ export function ReceiptUploadField({
           </div>
         </div>
       ) : hasSavedReceipt ? (
-        <div className="flex items-center justify-between gap-3 bg-green-50/70 border border-green-200 rounded-xl px-4 py-3">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 bg-green-50/70 border border-green-200 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2 rounded-lg bg-green-100 text-green-700 shrink-0">
               {isPdf(existingReceipt?.receiptFileType, existingReceipt?.receiptFileName) ? (
@@ -140,7 +140,7 @@ export function ReceiptUploadField({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 ml-auto flex-wrap">
             <button
               type="button"
               onClick={handleDownloadExisting}

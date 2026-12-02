@@ -684,34 +684,34 @@ export default function DailyRegister() {
     <div className={cn("space-y-6 transition-opacity duration-200", isPlaceholderData && "opacity-60")}>
       {/* Price History Modal */}
       {selectedSellerForHistory && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2.5 sm:p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[92dvh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-4 sm:p-6 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 overscroll-contain">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-3.5 py-3 sm:p-6 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
               <div className="min-w-0">
-                <h3 className="text-lg font-bold text-on-surface">Price History</h3>
+                <h3 className="text-base sm:text-lg font-bold text-on-surface">Price History</h3>
                 <p className="text-xs text-on-surface-variant truncate">{selectedSellerForHistory.name}</p>
               </div>
               <button onClick={() => setSelectedSellerForHistory(null)} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
                 <X size={20} />
               </button>
             </div>
-            <div className="p-4 sm:p-6 flex-1 overflow-y-auto custom-scrollbar">
+            <div className="p-3.5 sm:p-6 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar">
               {loadingHistory ? (
                 <div className="flex flex-col items-center justify-center py-10 gap-3">
                   <Loader2 className="animate-spin text-primary" size={32} />
                   <p className="text-sm text-on-surface-variant">Fetching history...</p>
                 </div>
               ) : priceHistory.length > 0 ? (
-                <div className="space-y-4">
+                <div className="space-y-3 sm:space-y-4">
                   {priceHistory.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between gap-2 p-4 bg-surface-container-lowest rounded-xl border border-outline-variant/10">
-                      <div>
+                    <div key={idx} className="flex items-center justify-between gap-2 p-3.5 sm:p-4 bg-surface-container-lowest rounded-xl border border-outline-variant/10">
+                      <div className="min-w-0">
                         <p className="text-xs font-bold uppercase text-on-surface-variant opacity-60">Effective Date</p>
                         <p className="font-bold">{safeFormat(item.effectiveDate, 'dd/MM/yyyy')}</p>
                       </div>
-                      <div className="text-right">
+                      <div className="text-right shrink-0">
                         <p className="text-xs font-bold uppercase text-primary opacity-60">Price per Unit</p>
-                        <p className="text-lg font-black text-primary">TSh {formatNumber(item.price, 2, true, true)}</p>
+                        <p className="text-base sm:text-lg font-black text-primary">TSh {formatNumber(item.price, 2, true, true)}</p>
                       </div>
                     </div>
                   ))}
@@ -723,7 +723,7 @@ export default function DailyRegister() {
                 </div>
               )}
             </div>
-            <div className="p-4 sm:p-6 bg-surface-container-low border-t border-outline-variant/10 shrink-0">
+            <div className="p-3.5 sm:p-6 bg-surface-container-low border-t border-outline-variant/10 shrink-0">
               <button 
                 onClick={() => setSelectedSellerForHistory(null)}
                 className="w-full py-3 bg-primary text-white rounded-xl font-bold shadow-lg hover:shadow-primary/20 transition-all"
@@ -737,10 +737,10 @@ export default function DailyRegister() {
 
       {/* Seller Existence Confirmation */}
       {sellerExistConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[70]">
-          <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-2 sm:p-4 z-[70]">
+          <div className="bg-white rounded-2xl w-full max-w-sm max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-4 text-amber-600">
-              <AlertCircle size={24} />
+              <AlertCircle size={24} className="shrink-0" />
               <h2 className="text-lg font-bold">Seller Already Exists</h2>
             </div>
             <p className="text-sm text-on-surface-variant mb-6">
@@ -754,7 +754,7 @@ export default function DailyRegister() {
                   setSellerSearch(sellerExistConfirm.name);
                   setSellerExistConfirm(null);
                 }}
-                className="w-full py-2 bg-primary text-white rounded-lg font-bold shadow-lg hover:bg-primary-container transition-all"
+                className="w-full py-2.5 bg-primary text-white rounded-lg font-bold shadow-lg hover:bg-primary-container transition-all"
               >
                 Use Existing Seller
               </button>
@@ -763,13 +763,13 @@ export default function DailyRegister() {
                   saveMutation.mutate(formData);
                   setSellerExistConfirm(null);
                 }}
-                className="w-full py-2 bg-surface-container-high text-on-surface rounded-lg font-bold hover:bg-surface-container-highest transition-all"
+                className="w-full py-2.5 bg-surface-container-high text-on-surface rounded-lg font-bold hover:bg-surface-container-highest transition-all"
               >
                 Continue Manual Entry
               </button>
               <button 
                 onClick={() => setSellerExistConfirm(null)}
-                className="w-full py-2 font-bold text-on-surface-variant hover:underline mt-2"
+                className="w-full py-2 font-bold text-on-surface-variant hover:underline mt-1"
               >
                 Cancel
               </button>
@@ -780,10 +780,10 @@ export default function DailyRegister() {
 
       {/* Single Record Delete Confirmation Modal */}
       {entryToDelete && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[80]">
-          <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-2 sm:p-4 z-[80]">
+          <div className="bg-white rounded-2xl w-full max-w-sm max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-4 text-error">
-              <AlertCircle size={24} />
+              <AlertCircle size={24} className="shrink-0" />
               <h2 className="text-lg font-bold">Delete Record</h2>
             </div>
             <p className="text-sm text-on-surface-variant mb-6">
@@ -792,12 +792,12 @@ export default function DailyRegister() {
               ({formatNumber(entryToDelete.quantity, 2, false, true)} {entryToDelete.unit} on {safeFormat(entryToDelete.date, 'dd/MM/yyyy')})?
               This action cannot be undone.
             </p>
-            <div className="flex gap-3">
+            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setEntryToDelete(null)}
                 disabled={deleteMutation.isPending}
-                className="flex-1 px-4 py-2 font-bold text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors"
+                className="flex-1 px-4 py-2.5 font-bold text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors"
               >
                 Cancel
               </button>
@@ -818,7 +818,7 @@ export default function DailyRegister() {
                   });
                 }}
                 disabled={deleteMutation.isPending}
-                className="flex-1 px-4 py-2 rounded-lg font-bold text-white bg-error hover:bg-red-700 shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-2.5 rounded-lg font-bold text-white bg-error hover:bg-red-700 shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {deleteMutation.isPending && <Loader2 className="animate-spin" size={14} />}
                 Delete
@@ -830,27 +830,27 @@ export default function DailyRegister() {
 
       {/* Bulk Action Confirmation Modal */}
       {showBulkConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[60]">
-          <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-2 sm:p-4 z-[60]">
+          <div className="bg-white rounded-2xl w-full max-w-sm max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-4 text-amber-600">
-              <AlertCircle size={24} />
+              <AlertCircle size={24} className="shrink-0" />
               <h2 className="text-lg font-bold">Confirm Bulk Action</h2>
             </div>
             <p className="text-sm text-on-surface-variant mb-6">
               You are about to <span className="font-bold text-on-surface">{showBulkConfirm.action === 'DELETE' ? 'permanently delete' : 'mark as PAID'}</span> {showBulkConfirm.count} records. 
               This action cannot be undone. Are you sure?
             </p>
-            <div className="flex gap-3">
+            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
               <button 
                 onClick={() => setShowBulkConfirm(null)}
-                className="flex-1 px-4 py-2 font-bold text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors"
+                className="flex-1 px-4 py-2.5 font-bold text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors"
               >
                 Cancel
               </button>
               <button 
                 onClick={executeBulkAction}
                 className={cn(
-                  "flex-1 px-4 py-2 rounded-lg font-bold text-white shadow-lg transition-all",
+                  "flex-1 px-4 py-2.5 rounded-lg font-bold text-white shadow-lg transition-all",
                   showBulkConfirm.action === 'DELETE' ? "bg-error hover:bg-red-700" : "bg-primary hover:bg-primary-container"
                 )}
               >
@@ -923,33 +923,33 @@ export default function DailyRegister() {
         icon={<Plus size={20} />}
         maxWidth="max-w-4xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">MCC Station</label>
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">MCC Station</label>
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})}
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black transition-all"
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <DateInput 
                 value={formData.date} 
                 onChange={val => setFormData({...formData, date: val})}
                 label="Intake Date"
               />
             </div>
-            <div className="space-y-1">
-              <div className="flex justify-between items-center mb-1.5">
+            <div className="space-y-1 min-w-0">
+              <div className="flex justify-between items-center gap-2 mb-1">
                 <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 tracking-widest">Seller / Supplier</label>
                 <button 
                   type="button"
                   onClick={() => setFormData({...formData, isManualSeller: !formData.isManualSeller, sellerId: '', manualSellerName: '', manualSellerPhone: ''})}
-                  className="text-[10px] font-black text-primary hover:underline uppercase tracking-tighter"
+                  className="text-[10px] font-black text-primary hover:underline uppercase tracking-tighter shrink-0"
                 >
                   {formData.isManualSeller ? 'Search List' : 'Direct Entry'}
                 </button>
@@ -960,7 +960,7 @@ export default function DailyRegister() {
                     placeholder="Enter Seller Name"
                     value={formData.manualSellerName}
                     onChange={e => setFormData({...formData, manualSellerName: e.target.value})}
-                    className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black"
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black"
                     required
                   />
                   <input 
@@ -968,7 +968,7 @@ export default function DailyRegister() {
                     placeholder="Phone Number (e.g. 07...)"
                     value={formData.manualSellerPhone}
                     onChange={e => setFormData({...formData, manualSellerPhone: e.target.value})}
-                    className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black"
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black"
                   />
                 </div>
               ) : (
@@ -995,55 +995,55 @@ export default function DailyRegister() {
                 />
               )}
             </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Milk Quantity</label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Milk Quantity</label>
+              <div className="flex gap-2 min-w-0">
+                <div className="relative flex-1 min-w-0">
                   <input 
                     type="number" 
                     step="0.01"
                     value={formData.quantity} 
                     onChange={e => setFormData({...formData, quantity: e.target.value})}
-                    className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black pr-12"
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black pr-11 sm:pr-12"
                     placeholder="0.00"
                     required
                   />
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase">QTY</div>
+                  <div className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase pointer-events-none">QTY</div>
                 </div>
                 <select 
                   value={formData.unit} 
                   onChange={e => setFormData({...formData, unit: e.target.value})}
-                  className="w-24 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black"
+                  className="w-20 sm:w-24 shrink-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-2.5 sm:px-4 font-black"
                 >
                   <option value="Litres">L</option>
                   <option value="KG">KG</option>
                 </select>
               </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Price Per Unit (TSh)</label>
-              <div className="relative">
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Price Per Unit (TSh)</label>
+              <div className="relative min-w-0">
                 <input 
                   type="number" 
                   value={formData.pricePerUnit} 
                   onChange={e => setFormData({...formData, pricePerUnit: e.target.value})}
                   className={cn(
-                    "w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black",
+                    "w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 pr-12 font-black",
                     (profile?.role !== 'Super User' && profile?.role !== 'Admin') && "opacity-40 cursor-not-allowed"
                   )}
                   disabled={profile?.role !== 'Super User' && profile?.role !== 'Admin'}
                   required
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest">TSH</div>
+                <div className="absolute right-3.5 sm:right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">TSH</div>
               </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Payment Status</label>
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Payment Status</label>
               <select 
                 value={formData.status} 
                 onChange={e => setFormData({...formData, status: e.target.value})}
                 className={cn(
-                  "w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-colors",
+                  "w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black transition-colors",
                   formData.status === 'PAID' ? "text-green-600 bg-green-50" : "text-amber-600 bg-amber-50"
                 )}
               >
@@ -1053,24 +1053,24 @@ export default function DailyRegister() {
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Additional Remarks</label>
+          <div className="space-y-1 min-w-0">
+            <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Additional Remarks</label>
             <textarea 
               value={formData.remarks} 
               onChange={e => setFormData({...formData, remarks: e.target.value})}
-              className="w-full bg-surface-container-low border-none rounded-xl text-sm h-20 p-4 font-medium"
+              className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium"
               placeholder="Add any additional notes here..."
             />
           </div>
 
-          <div className="bg-primary/5 p-4 rounded-2xl border border-primary/10 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-            <div>
+          <div className="bg-primary/5 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-primary/10 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+            <div className="min-w-0">
               <p className="text-[9px] font-black uppercase text-primary opacity-60 tracking-widest leading-none mb-1">Total Payout Amount</p>
-              <p className="text-xl sm:text-2xl font-black text-primary">
+              <p className="text-lg sm:text-2xl font-black text-primary break-words">
                 TSh {formatNumber(Number(formData.quantity || 0) * Number(formData.pricePerUnit || 0), 2, true, true)}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto sm:justify-end">
+            <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap gap-2 sm:gap-3 w-full sm:w-auto sm:justify-end">
               {editingId && canDelete && (
                 <button
                   type="button"
@@ -1079,7 +1079,7 @@ export default function DailyRegister() {
                     if (current) setEntryToDelete(current as Entry);
                   }}
                   disabled={saveMutation.isPending || deleteMutation.isPending}
-                  className="px-4 sm:px-5 py-3 font-black text-error bg-error/10 hover:bg-error/20 rounded-xl transition-all uppercase text-[10px] tracking-widest flex items-center gap-1.5 disabled:opacity-50"
+                  className="w-full sm:w-auto justify-center px-4 sm:px-5 py-2.5 sm:py-3 font-black text-error bg-error/10 hover:bg-error/20 rounded-xl transition-all uppercase text-[10px] tracking-widest flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Trash2 size={14} /> Delete
                 </button>
@@ -1091,14 +1091,14 @@ export default function DailyRegister() {
                   setEditingId(null);
                   setSellerSearch('');
                 }}
-                className="px-4 sm:px-6 py-3 font-black text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all uppercase text-[10px] tracking-widest"
+                className="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 font-black text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all uppercase text-[10px] tracking-widest text-center"
               >
                 Cancel
               </button>
               <button 
                 type="submit" 
                 disabled={saveMutation.isPending}
-                className="flex-1 sm:flex-initial justify-center bg-primary text-white px-6 sm:px-10 py-3 rounded-xl font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center gap-2"
+                className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-10 py-3 rounded-xl font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center gap-2"
               >
                 {saveMutation.isPending && <Loader2 className="animate-spin" size={16} />}
                 {editingId ? 'Update Record' : 'Save Record'}

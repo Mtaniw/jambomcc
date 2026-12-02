@@ -25,14 +25,14 @@ export function DateInput({ value, onChange, label, className, min, max }: DateI
   };
 
   return (
-    <div className={cn("relative flex flex-col gap-0.5 min-w-0 sm:min-w-[120px]", className)}>
+    <div className={cn("relative flex flex-col gap-0.5 w-full min-w-0 sm:min-w-[120px]", className)}>
       {label && (
-        <label className="text-[9px] font-bold uppercase tracking-tight opacity-50 px-1 select-none">
+        <label className="text-[10px] font-black uppercase tracking-widest opacity-60 px-1 select-none">
           {label}
         </label>
       )}
       <div 
-        className="relative group h-9 flex items-center"
+        className="relative group h-10 sm:h-11 flex items-center w-full min-w-0"
         onClick={() => inputRef.current?.showPicker?.()}
       >
         {/* The UI Layer: Styled to look like the rest of the app */}

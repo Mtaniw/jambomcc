@@ -73,8 +73,8 @@ export function TypeAhead<T>({
   };
 
   return (
-    <div className={cn("relative", className)} ref={containerRef}>
-      <div className="relative">
+    <div className={cn("relative w-full min-w-0", className)} ref={containerRef}>
+      <div className="relative w-full min-w-0">
         <input
           type="text"
           value={searchTerm}
@@ -88,7 +88,7 @@ export function TypeAhead<T>({
           disabled={disabled}
           required={required}
           className={cn(
-            "w-full bg-surface-container-low border-none rounded-lg text-sm pl-9 pr-9 py-2 focus:ring-2 focus:ring-primary/20 transition-all",
+            "w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-9 pr-9 py-2 focus:ring-2 focus:ring-primary/20 transition-all",
             disabled && "opacity-50 cursor-not-allowed"
           )}
         />
@@ -105,7 +105,7 @@ export function TypeAhead<T>({
       </div>
 
       {isOpen && filteredItems.length > 0 && (
-        <div className="absolute z-[100] w-full mt-1 bg-white border border-outline-variant/20 rounded-lg shadow-xl max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute z-[100] w-full max-w-full mt-1 bg-white border border-outline-variant/20 rounded-xl shadow-xl max-h-48 sm:max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
           {filteredItems.map((item, index) => (
             <button
               key={index}

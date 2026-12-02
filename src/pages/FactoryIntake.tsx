@@ -593,80 +593,80 @@ export default function FactoryIntake() {
               const isAlcoholFail = rec.alcoholTest === 'Fail';
               
               return (
-                <div className="space-y-6">
-                  <div className="bg-surface-container-highest p-4 rounded-2xl border border-outline-variant/10">
-                    <h3 className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 mb-3 tracking-widest">Sent From MCC Quality Results</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                      <div className="bg-white p-2.5 rounded-xl border border-outline-variant/10 shadow-sm transition-transform hover:scale-[1.02]">
+                <div className="space-y-4 sm:space-y-6 min-w-0">
+                  <div className="bg-surface-container-highest p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-outline-variant/10">
+                    <h3 className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 mb-2.5 sm:mb-3 tracking-widest">Sent From MCC Quality Results</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 sm:gap-3">
+                      <div className="bg-white p-2.5 rounded-xl border border-outline-variant/10 shadow-sm min-w-0">
                         <p className="text-[9px] font-bold uppercase text-on-surface-variant mb-0.5 flex items-center gap-1">
-                          <Beaker size={10} className="text-primary" /> Temp (MCC)
+                          <Beaker size={10} className="text-primary shrink-0" /> Temp (MCC)
                         </p>
-                        <p className={cn("font-bold text-base", isTempFail ? "text-error" : "text-green-600")}>
+                        <p className={cn("font-bold text-sm sm:text-base", isTempFail ? "text-error" : "text-green-600")}>
                           {formatNumber(rec.tempAtLoading, 1)}°C
                         </p>
                       </div>
-                      <div className="bg-white p-2.5 rounded-xl border border-outline-variant/10 shadow-sm transition-transform hover:scale-[1.02]">
+                      <div className="bg-white p-2.5 rounded-xl border border-outline-variant/10 shadow-sm min-w-0">
                         <p className="text-[9px] font-bold uppercase text-on-surface-variant mb-0.5 flex items-center gap-1">
-                          <Beaker size={10} className="text-primary" /> pH (MCC)
+                          <Beaker size={10} className="text-primary shrink-0" /> pH (MCC)
                         </p>
-                        <p className={cn("font-bold text-base", isPhFail ? "text-error" : "text-green-600")}>
+                        <p className={cn("font-bold text-sm sm:text-base", isPhFail ? "text-error" : "text-green-600")}>
                           {formatNumber(rec.ph, 1)}
                         </p>
                       </div>
-                      <div className="bg-white p-2.5 rounded-xl border border-outline-variant/10 shadow-sm transition-transform hover:scale-[1.02]">
+                      <div className="bg-white p-2.5 rounded-xl border border-outline-variant/10 shadow-sm min-w-0">
                         <p className="text-[9px] font-bold uppercase text-on-surface-variant mb-0.5 flex items-center gap-1">
-                          <Beaker size={10} className="text-primary" /> Alcohol (MCC)
+                          <Beaker size={10} className="text-primary shrink-0" /> Alcohol (MCC)
                         </p>
-                        <p className={cn("font-bold text-base", isAlcoholFail ? "text-error" : "text-green-600")}>
+                        <p className={cn("font-bold text-sm sm:text-base", isAlcoholFail ? "text-error" : "text-green-600")}>
                           {rec.alcoholTest}
                         </p>
                       </div>
-                      <div className="bg-white p-2.5 rounded-xl border border-outline-variant/10 shadow-sm flex flex-col justify-center">
+                      <div className="bg-white p-2.5 rounded-xl border border-outline-variant/10 shadow-sm flex flex-col justify-center min-w-0">
                         <p className="text-[9px] font-bold uppercase text-on-surface-variant mb-0.5 flex items-center gap-1">
-                          <Beaker size={10} className="text-primary" /> Resazurin (MCC)
+                          <Beaker size={10} className="text-primary shrink-0" /> Resazurin (MCC)
                         </p>
                         <ResazurinBadge value={rec.resazurin} className="w-full justify-center py-1 text-[10px]" />
                       </div>
-                      <div className="bg-white p-2.5 rounded-xl border border-outline-variant/10 shadow-sm transition-transform hover:scale-[1.02]">
+                      <div className="bg-white p-2.5 rounded-xl border border-outline-variant/10 shadow-sm min-w-0 col-span-2 md:col-span-1">
                         <p className="text-[9px] font-bold uppercase text-on-surface-variant mb-0.5 flex items-center gap-1">
-                          <Beaker size={10} className="text-primary" /> Density (MCC)
+                          <Beaker size={10} className="text-primary shrink-0" /> Density (MCC)
                         </p>
-                        <p className="font-bold text-base text-primary">{formatNumber(rec.density, 3)}</p>
+                        <p className="font-bold text-sm sm:text-base text-primary">{formatNumber(rec.density, 3)}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-4">
-                    <h3 className="text-sm font-black flex items-center gap-2 text-primary uppercase tracking-wider">
+                  <div className="space-y-3.5 sm:space-y-4">
+                    <h3 className="text-xs sm:text-sm font-black flex items-center gap-2 text-primary uppercase tracking-wider">
                       <Save size={18} className="shrink-0" /> Record MRU & QA Parameters
                     </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      <div className="space-y-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+                      <div className="space-y-1 min-w-0">
                         <DateInput 
                           value={intakeData.receivedAt} 
                           onChange={val => setIntakeData({...intakeData, receivedAt: val})}
                           label="Received Date"
                         />
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Quantity Received (L)</label>
+                      <div className="space-y-1 min-w-0">
+                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Quantity Received (L)</label>
                         <input 
                           type="text" 
                           inputMode="decimal" 
                           value={intakeData.qtyReceived} 
                           onChange={e => setIntakeData({...intakeData, qtyReceived: e.target.value})}
                           onBlur={e => setIntakeData({...intakeData, qtyReceived: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : ''})}
-                          className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
+                          className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black transition-all"
                           placeholder={formatNumber(rec.litresLoaded, 2, true, true)}
                         />
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Collection Status</label>
+                      <div className="space-y-1 min-w-0">
+                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Collection Status</label>
                         <select 
                           value={intakeData.status} 
                           onChange={e => setIntakeData({...intakeData, status: e.target.value})}
                           className={cn(
-                            "w-full border-none rounded-xl text-sm font-black h-11 px-4 transition-all",
+                            "w-full min-w-0 border-none rounded-xl text-sm font-black h-11 px-3.5 sm:px-4 transition-all",
                             intakeData.status === 'Received' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700 font-black h-11"
                           )}
                         >
@@ -674,65 +674,65 @@ export default function FactoryIntake() {
                           <option value="Rejected">❌ Rejected</option>
                         </select>
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Resazurin (Factory)</label>
+                      <div className="space-y-1 min-w-0">
+                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Resazurin (Factory)</label>
                         <select 
                           value={intakeData.resazurin} 
                           onChange={e => setIntakeData({...intakeData, resazurin: e.target.value})}
-                          className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold"
+                          className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold"
                         >
                           {RESAZURIN_SCALE.map(grade => (
                             <option key={grade.value} value={grade.value}>{grade.label} ({grade.description})</option>
                           ))}
                         </select>
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Temp (°C) (Factory)</label>
+                      <div className="space-y-1 min-w-0">
+                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Temp (°C) (Factory)</label>
                         <input 
                           type="text" inputMode="decimal"
                           value={intakeData.temp} 
                           onChange={e => setIntakeData({...intakeData, temp: e.target.value.replace(',', '.')})}
-                          className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold"
+                          className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold"
                           placeholder="---"
                         />
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">pH (Factory)</label>
+                      <div className="space-y-1 min-w-0">
+                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">pH (Factory)</label>
                         <input 
                           type="text" inputMode="decimal"
                           value={intakeData.ph} 
                           onChange={e => setIntakeData({...intakeData, ph: e.target.value.replace(',', '.')})}
-                          className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold"
+                          className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold"
                           placeholder="---"
                         />
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Quantity Rejected (L)</label>
+                      <div className="space-y-1 min-w-0">
+                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Quantity Rejected (L)</label>
                         <input 
                           type="text" 
                           inputMode="decimal" 
                           value={intakeData.qtyRejected} 
                           onChange={e => setIntakeData({...intakeData, qtyRejected: e.target.value})}
                           onBlur={e => setIntakeData({...intakeData, qtyRejected: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : '0.00'})}
-                          className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 text-error font-black"
+                          className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 text-error font-black"
                           placeholder="0.00"
                         />
                       </div>
-                      <div className="space-y-1">
-                         <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Alcohol Test (Factory)</label>
+                      <div className="space-y-1 min-w-0">
+                         <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Alcohol Test (Factory)</label>
                          <select 
                             value={intakeData.alcoholTest} 
                             onChange={e => setIntakeData({...intakeData, alcoholTest: e.target.value})}
-                            className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold"
+                            className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold"
                           >
                             <option value="Pass">Pass</option>
                             <option value="Fail">Fail</option>
                           </select>
                       </div>
-                      <div className="space-y-1 sm:col-span-1 lg:col-span-1">
-                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Difference (L)</label>
+                      <div className="space-y-1 min-w-0 sm:col-span-1 lg:col-span-1">
+                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Difference (L)</label>
                         <div className={cn(
-                          "w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black flex items-center",
+                          "w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black flex items-center",
                           (Number(intakeData.qtyReceived) - Number(rec.litresLoaded)) > 0 ? "text-green-600" : 
                           (Number(intakeData.qtyReceived) - Number(rec.litresLoaded)) < 0 ? "text-error" : "text-on-surface-variant opacity-40"
                         )}>
@@ -740,12 +740,12 @@ export default function FactoryIntake() {
                           {formatNumber(Number(intakeData.qtyReceived) - Number(rec.litresLoaded), 2, true, true)} L
                         </div>
                       </div>
-                      <div className="space-y-1 sm:col-span-2 md:col-span-3 lg:col-span-3">
-                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Factory Remarks</label>
+                      <div className="space-y-1 min-w-0 sm:col-span-2 lg:col-span-3">
+                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Factory Remarks</label>
                         <textarea 
                           value={intakeData.factoryRemarks} 
                           onChange={e => setIntakeData({...intakeData, factoryRemarks: e.target.value})}
-                          className="w-full bg-surface-container-low border-none rounded-xl text-sm h-20 p-4 font-medium"
+                          className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium"
                           placeholder="Add any additional notes from factory intake..."
                         />
                       </div>
@@ -755,13 +755,13 @@ export default function FactoryIntake() {
                   <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
                     <button 
                       onClick={() => { setEditingId(null); setExpandedId(null); }}
-                      className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
+                      className="w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
                     >
                       Cancel
                     </button>
                     <button 
                       onClick={() => handleSave(rec.id, rec.litresLoaded)}
-                      className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2"
+                      className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2"
                     >
                       <Save size={18} /> Complete Intake Report
                     </button>

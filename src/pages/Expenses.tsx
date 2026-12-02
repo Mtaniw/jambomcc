@@ -511,77 +511,77 @@ export default function Expenses() {
         icon={<Wallet size={20} />}
         maxWidth="max-w-3xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-1">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">MCC Station</label>
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <DateInput 
                 value={formData.date} 
                 onChange={val => setFormData({...formData, date: val})}
                 label="Transaction Date"
               />
             </div>
-            <div className="space-y-1 md:col-span-2">
+            <div className="space-y-1 md:col-span-2 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Expense Description</label>
               <input 
                 placeholder="e.g. Electricity, Fuel, Maintenance" 
                 value={formData.description} 
                 onChange={e => setFormData({...formData, description: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black shadow-none" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black shadow-none" 
                 required 
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Receipt / Reference No.</label>
               <input 
                 placeholder="---" 
                 value={formData.receiptNo} 
                 onChange={e => setFormData({...formData, receiptNo: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Unit Quantity</label>
               <input 
                 type="number" 
                 placeholder="1" 
                 value={formData.quantity} 
                 onChange={e => setFormData({...formData, quantity: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
                 required 
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Unit Cost (TSh)</label>
               <input 
                 type="number" 
                 placeholder="0" 
                 value={formData.amountPerUnit} 
                 onChange={e => setFormData({...formData, amountPerUnit: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
                 required 
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Approved By</label>
               <input 
                 placeholder="Approver name" 
                 value={formData.approvedBy} 
                 onChange={e => setFormData({...formData, approvedBy: e.target.value})} 
-                className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
               />
             </div>
-            <div className="md:col-span-2">
+            <div className="md:col-span-2 min-w-0">
               <ReceiptUploadField
                 label="Expense Receipt (PDF or Image — Optional)"
                 pendingReceipt={pendingReceipt}
@@ -593,24 +593,24 @@ export default function Expenses() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-primary/5 p-4 sm:p-6 rounded-2xl sm:rounded-[1.5rem] border border-primary/10 mt-4">
-            <div>
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3.5 sm:gap-4 bg-primary/5 p-3.5 sm:p-6 rounded-2xl sm:rounded-[1.5rem] border border-primary/10 mt-3 sm:mt-4">
+            <div className="min-w-0">
               <p className="text-[10px] font-black uppercase text-primary opacity-70 tracking-widest mb-1">Calculated Total</p>
-              <p className="text-xl sm:text-2xl font-black text-primary tracking-tight">TSh {formatNumber(Number(formData.quantity || 0) * Number(formData.amountPerUnit || 0), 2, true, true)}</p>
+              <p className="text-xl sm:text-2xl font-black text-primary tracking-tight break-words">TSh {formatNumber(Number(formData.quantity || 0) * Number(formData.amountPerUnit || 0), 2, true, true)}</p>
             </div>
             <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 w-full sm:w-auto">
               <button 
                 type="button" 
                 onClick={resetModalState}
                 disabled={isSaving}
-                className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest disabled:opacity-50 text-center"
+                className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest disabled:opacity-50 text-center"
               >
                 Cancel
               </button>
               <button 
                 type="submit" 
                 disabled={isSaving}
-                className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2 disabled:opacity-50"
+                className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2 disabled:opacity-50"
               >
                 {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
                 {isSaving ? 'Saving...' : (editingId ? 'Update Record' : 'Save Expense')}

@@ -444,21 +444,21 @@ export default function RejectReport() {
 
       {/* Edit Modal */}
       {isEditing && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2.5 sm:p-4 z-50">
-          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[92dvh] flex flex-col p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-4 sm:mb-6 shrink-0">
-              <h2 className="text-lg sm:text-xl font-bold truncate">Edit Reject Record</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
+          <div className="bg-white rounded-2xl w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-3.5 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 shrink-0">
+              <h2 className="text-base sm:text-xl font-bold break-words">Edit Reject Record</h2>
               <button onClick={() => setIsEditing(false)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
             </div>
-            <form onSubmit={handleUpdate} className="space-y-4 overflow-y-auto flex-1 pr-1 custom-scrollbar-light">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
+            <form onSubmit={handleUpdate} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5 custom-scrollbar-light">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">MCC</label>
-                  <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm" required>
+                  <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm" required>
                     {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
                   </select>
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Seller Name</label>
                   <TypeAhead
                     items={sellers.filter(s => !formData.mccId || (s.mccIds && s.mccIds.includes(formData.mccId)) || mccs.find(m => m.id === formData.mccId)?.name === s.mccId)}
@@ -474,49 +474,49 @@ export default function RejectReport() {
                     required
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <DateInput 
                     value={formData.date} 
                     onChange={val => setFormData({...formData, date: val})}
                     label="Date"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Time</label>
-                  <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm" required />
+                  <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm" required />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Liters Rejected</label>
-                  <input type="number" step="any" value={formData.litersRejected} onChange={e => setFormData({...formData, litersRejected: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm" required />
+                  <input type="number" step="any" value={formData.litersRejected} onChange={e => setFormData({...formData, litersRejected: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm" required />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Temp (°C)</label>
-                  <input type="text" inputMode="decimal" value={formData.temp} onChange={e => setFormData({...formData, temp: e.target.value.replace(',', '.')})} className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm font-bold" />
+                  <input type="text" inputMode="decimal" value={formData.temp} onChange={e => setFormData({...formData, temp: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm font-bold" />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">pH / Acidity</label>
-                  <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm font-bold" />
+                  <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm font-bold" />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Rejection Reason</label>
-                  <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm">
+                  <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm">
                     {Object.entries(REJECTION_REASONS).map(([code, reason]) => <option key={code} value={code}>{code} - {reason}</option>)}
                   </select>
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Test Code</label>
-                  <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm">
+                  <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm">
                     {TEST_CODES.map(t => <option key={t.code} value={t.code}>{t.code} - {t.name}</option>)}
                   </select>
                 </div>
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">Remarks</label>
-                <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg p-3 text-sm" rows={2} />
+                <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm" rows={2} />
               </div>
-              <div className="pt-4 flex gap-3">
-                <button type="button" onClick={() => setIsEditing(false)} className="flex-1 px-4 py-2 font-bold text-on-surface-variant">Cancel</button>
-                <button type="submit" disabled={isSubmitting} className="flex-1 px-4 py-2 bg-primary text-white rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
+              <div className="pt-3 sm:pt-4 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setIsEditing(false)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-on-surface-variant rounded-lg hover:bg-surface-container-low">Cancel</button>
+                <button type="submit" disabled={isSubmitting} className="w-full sm:flex-1 px-4 py-2.5 bg-primary text-white rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
                   {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : <Save size={18} />}
                   Save Changes
                 </button>

@@ -98,21 +98,21 @@ export function ImportModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2.5 sm:p-4 z-[100]">
-      <div className="bg-white rounded-2xl w-full max-w-xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-        <div className="p-4 sm:p-6 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 bg-primary/10 text-primary rounded-lg shrink-0">
-              <Upload size={20} />
+    <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain">
+      <div className="bg-white rounded-2xl w-full max-w-xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="px-3.5 py-3 sm:p-6 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="p-1.5 sm:p-2 bg-primary/10 text-primary rounded-lg shrink-0">
+              <Upload size={18} />
             </div>
-            <h2 className="text-base sm:text-xl font-bold truncate">{title}</h2>
+            <h2 className="text-sm sm:text-xl font-bold break-words">{title}</h2>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
             <X size={20} />
           </button>
         </div>
 
-        <div className="p-4 sm:p-8 space-y-5 sm:space-y-6 overflow-y-auto flex-1">
+        <div className="p-3.5 sm:p-8 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
           {!success ? (
             <>
               <div className="bg-primary/5 border border-primary/10 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">

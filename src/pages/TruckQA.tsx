@@ -675,26 +675,26 @@ export default function TruckQA() {
         icon={<Truck size={20} />}
         maxWidth="max-w-4xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-bold uppercase tracking-wider">MCC</label>
-              <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg text-sm" required>
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">MCC</label>
+              <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" required>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <DateInput 
                 value={formData.date} 
                 onChange={val => setFormData({...formData, date: val})}
                 label="Date"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold uppercase tracking-wider">Truck Reg No.</label>
-              <div className="flex gap-2">
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Truck Reg No.</label>
+              <div className="flex gap-2 min-w-0">
                 <TypeAhead
-                  className="flex-1"
+                  className="flex-1 min-w-0"
                   items={drivers}
                   onSelect={(driver) => {
                     setFormData({...formData, truckReg: driver.tankerReg});
@@ -708,101 +708,101 @@ export default function TruckQA() {
                   defaultValue={formData.truckReg}
                   required
                 />
-                <button type="button" onClick={() => setShowScanner(!showScanner)} className="p-2 bg-surface-container-low rounded-lg text-primary hover:bg-primary/10 transition-colors h-[38px] mt-auto">
+                <button type="button" onClick={() => setShowScanner(!showScanner)} className="px-3 bg-surface-container-low rounded-xl text-primary hover:bg-primary/10 transition-colors h-11 shrink-0 flex items-center justify-center">
                   <QrCode size={20} />
                 </button>
               </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold uppercase tracking-wider">Driver Name</label>
-              <input placeholder="Driver Full Name" value={formData.driverName} onChange={e => setFormData({...formData, driverName: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg text-sm" required />
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Driver Name</label>
+              <input placeholder="Driver Full Name" value={formData.driverName} onChange={e => setFormData({...formData, driverName: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" required />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold uppercase tracking-wider">Driver Phone</label>
-              <input placeholder="Phone Number" value={formData.driverPhone} onChange={e => setFormData({...formData, driverPhone: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg text-sm" />
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Driver Phone</label>
+              <input placeholder="Phone Number" value={formData.driverPhone} onChange={e => setFormData({...formData, driverPhone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold uppercase tracking-wider">Milk Loaded in Liters</label>
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Milk Loaded in Liters</label>
               <input 
                 type="text" 
                 inputMode="decimal" 
                 placeholder="0" 
                 value={formData.litresLoaded} 
                 onChange={e => setFormData({...formData, litresLoaded: e.target.value.replace(',', '.')})} 
-                className="w-full bg-surface-container-low border-none rounded-lg text-sm font-bold" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" 
                 required 
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold uppercase tracking-wider">Weight (KG)</label>
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Weight (KG)</label>
               <input 
                 type="text" 
                 placeholder="0" 
                 value={formatNumber(formData.weightKg, 2, false, true)} 
-                className="w-full bg-surface-container-low border-none rounded-lg text-sm" 
+                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold opacity-70" 
                 readOnly
                 title="Auto-calculated from Liters * Density"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold uppercase tracking-wider">Seal No.</label>
-              <input placeholder="Seal Number" value={formData.sealNo} onChange={e => setFormData({...formData, sealNo: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg text-sm" required />
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Seal No.</label>
+              <input placeholder="Seal Number" value={formData.sealNo} onChange={e => setFormData({...formData, sealNo: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" required />
             </div>
           </div>
 
           {showScanner && (
-            <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant/20">
+            <div className="bg-surface-container-low p-3 sm:p-4 rounded-xl border border-outline-variant/20">
               <div id="reader" className="max-w-sm mx-auto overflow-hidden rounded-lg"></div>
               <p className="text-center text-xs mt-2 text-on-surface-variant">Scan Truck QR Code</p>
             </div>
           )}
 
           <div className="border-t border-outline-variant/10 pt-4">
-            <h3 className="text-sm font-bold flex items-center gap-2 mb-4"><Beaker size={16} className="text-primary" /> Lab Test Results</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase">Temp (°C)</label>
-                <input type="text" inputMode="decimal" value={formData.tempAtLoading} onChange={e => setFormData({...formData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full bg-surface-container-low border-none rounded-lg text-sm font-bold" required />
+            <h3 className="text-sm font-bold flex items-center gap-2 mb-3 sm:mb-4"><Beaker size={16} className="text-primary" /> Lab Test Results</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              <div className="space-y-1 min-w-0">
+                <label className="text-[10px] font-bold uppercase opacity-70">Temp (°C)</label>
+                <input type="text" inputMode="decimal" value={formData.tempAtLoading} onChange={e => setFormData({...formData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" required />
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase">pH (6.6-6.8)</label>
-                <input type="text" inputMode="decimal" value={formData.ph} onChange={e => setFormData({...formData, ph: e.target.value.replace(',', '.')})} className="w-full bg-surface-container-low border-none rounded-lg text-sm font-bold" required />
+              <div className="space-y-1 min-w-0">
+                <label className="text-[10px] font-bold uppercase opacity-70">pH (6.6-6.8)</label>
+                <input type="text" inputMode="decimal" value={formData.ph} onChange={e => setFormData({...formData, ph: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" required />
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase">Alcohol Test</label>
-                <select value={formData.alcoholTest} onChange={e => setFormData({...formData, alcoholTest: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg text-sm">
+              <div className="space-y-1 min-w-0">
+                <label className="text-[10px] font-bold uppercase opacity-70">Alcohol Test</label>
+                <select value={formData.alcoholTest} onChange={e => setFormData({...formData, alcoholTest: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold">
                   <option value="Pass">Pass</option>
                   <option value="Fail">Fail</option>
                 </select>
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase">Density</label>
+              <div className="space-y-1 min-w-0">
+                <label className="text-[10px] font-bold uppercase opacity-70">Density</label>
                 <input 
                   type="text" 
                   inputMode="decimal" 
                   value={formData.density} 
                   onChange={e => setFormData({...formData, density: e.target.value.replace(',', '.')})} 
-                  className="w-full bg-surface-container-low border-none rounded-lg text-sm font-bold" 
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" 
                   required 
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0 sm:col-span-2 md:col-span-1">
                 <div className="flex items-center gap-2">
-                  <label className="text-[10px] font-bold uppercase">Resazurin</label>
+                  <label className="text-[10px] font-bold uppercase opacity-70">Resazurin</label>
                   <div 
-                    className="w-2 h-2 rounded-full"
+                    className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: getResazurinGrade(formData.resazurin).dotColor }}
                   ></div>
                 </div>
-                <select value={formData.resazurin} onChange={e => setFormData({...formData, resazurin: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg text-sm">
+                <select value={formData.resazurin} onChange={e => setFormData({...formData, resazurin: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold">
                   {RESAZURIN_SCALE.map(grade => (
                     <option key={grade.value} value={grade.value}>{grade.label} ({grade.description})</option>
                   ))}
                 </select>
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase">Antibiotic</label>
-                <select value={formData.antibiotic} onChange={e => setFormData({...formData, antibiotic: e.target.value})} className="w-full bg-surface-container-low border-none rounded-lg text-sm">
+              <div className="space-y-1 min-w-0">
+                <label className="text-[10px] font-bold uppercase opacity-70">Antibiotic</label>
+                <select value={formData.antibiotic} onChange={e => setFormData({...formData, antibiotic: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold">
                   <option value="Negative">Negative</option>
                   <option value="Positive">Positive</option>
                 </select>
@@ -814,13 +814,13 @@ export default function TruckQA() {
             <button 
               type="button" 
               onClick={() => setIsAdding(false)} 
-              className="w-full sm:w-auto px-6 py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-lg font-bold transition-colors text-center"
+              className="w-full sm:w-auto px-6 py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-xl font-bold transition-colors text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
-              className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white px-6 sm:px-8 py-2.5 rounded-lg font-bold shadow-lg transition-colors text-center"
+              className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold shadow-lg transition-colors text-center"
             >
               Save Dispatch & QA
             </button>
@@ -1013,123 +1013,123 @@ export default function TruckQA() {
         maxWidth="max-w-4xl"
       >
         {editData && (
-          <form onSubmit={handleUpdateRecord} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="space-y-1">
+          <form onSubmit={handleUpdateRecord} className="space-y-4 sm:space-y-6 min-w-0">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+              <div className="space-y-1 min-w-0">
                 <DateInput 
                   value={editData.date} 
                   onChange={val => setEditData({...editData, date: val})}
                   label="Date"
                 />
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Truck Reg No.</label>
-                <input value={editData.truckReg} readOnly className="w-full bg-surface-container-low border-none rounded-xl text-sm font-black opacity-60 h-11 px-4" />
+              <div className="space-y-1 min-w-0">
+                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Truck Reg No.</label>
+                <input value={editData.truckReg} readOnly className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm font-black opacity-60 h-11 px-3.5 sm:px-4" />
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Driver Name</label>
-                <input value={editData.driverName} onChange={e => setEditData({...editData, driverName: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold" />
+              <div className="space-y-1 min-w-0">
+                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Driver Name</label>
+                <input value={editData.driverName} onChange={e => setEditData({...editData, driverName: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold" />
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Litres Loaded</label>
+              <div className="space-y-1 min-w-0">
+                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Litres Loaded</label>
                 <input 
                   type="text" 
                   inputMode="decimal" 
                   value={editData.litresLoaded} 
                   onChange={e => setEditData({...editData, litresLoaded: e.target.value})} 
                   onBlur={e => setEditData({...editData, litresLoaded: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : ''})}
-                  className="w-full bg-surface-container-low border-none rounded-xl text-sm font-black h-11 px-4" 
+                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm font-black h-11 px-3.5 sm:px-4" 
                 />
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Weight (KG)</label>
-                <input type="text" value={formatNumber(editData.weightKg, 2, false, true)} readOnly className="w-full bg-surface-container-low border-none rounded-xl text-sm opacity-60 h-11 px-4" />
+              <div className="space-y-1 min-w-0">
+                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Weight (KG)</label>
+                <input type="text" value={formatNumber(editData.weightKg, 2, false, true)} readOnly className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm opacity-60 h-11 px-3.5 sm:px-4" />
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Seal No.</label>
-                <input value={editData.sealNo} onChange={e => setEditData({...editData, sealNo: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4" />
+              <div className="space-y-1 min-w-0">
+                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Seal No.</label>
+                <input value={editData.sealNo} onChange={e => setEditData({...editData, sealNo: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4" />
               </div>
             </div>
 
             <div className="border-t border-outline-variant/10 pt-4">
-              <h3 className="text-sm font-black flex items-center gap-2 mb-4 text-primary uppercase tracking-wider">
+              <h3 className="text-sm font-black flex items-center gap-2 mb-3 sm:mb-4 text-primary uppercase tracking-wider">
                 <Beaker size={18} /> QA Parameters
               </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Temp (°C)</label>
-                  <input type="text" inputMode="decimal" value={editData.tempAtLoading} onChange={e => setEditData({...editData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                <div className="space-y-1 min-w-0">
+                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Temp (°C)</label>
+                  <input type="text" inputMode="decimal" value={editData.tempAtLoading} onChange={e => setEditData({...editData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold" />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">pH</label>
-                  <input type="text" inputMode="decimal" value={editData.ph} onChange={e => setEditData({...editData, ph: e.target.value.replace(',', '.')})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold" />
+                <div className="space-y-1 min-w-0">
+                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">pH</label>
+                  <input type="text" inputMode="decimal" value={editData.ph} onChange={e => setEditData({...editData, ph: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold" />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Alcohol</label>
-                  <select value={editData.alcoholTest} onChange={e => setEditData({...editData, alcoholTest: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold">
+                <div className="space-y-1 min-w-0">
+                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Alcohol</label>
+                  <select value={editData.alcoholTest} onChange={e => setEditData({...editData, alcoholTest: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold">
                     <option value="Pass">Pass</option>
                     <option value="Fail">Fail</option>
                   </select>
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Density</label>
+                <div className="space-y-1 min-w-0">
+                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Density</label>
                   <input 
                     type="text" 
                     inputMode="decimal" 
                     value={editData.density} 
                     onChange={e => setEditData({...editData, density: e.target.value.replace(',', '.')})} 
-                    className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold" 
+                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold" 
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Resazurin</label>
-                  <select value={editData.resazurin} onChange={e => setEditData({...editData, resazurin: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold">
+                <div className="space-y-1 min-w-0">
+                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Resazurin</label>
+                  <select value={editData.resazurin} onChange={e => setEditData({...editData, resazurin: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold">
                     {RESAZURIN_SCALE.map(grade => (
                       <option key={grade.value} value={grade.value}>{grade.label}</option>
                     ))}
                   </select>
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Antibiotic</label>
-                  <select value={editData.antibiotic} onChange={e => setEditData({...editData, antibiotic: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-bold">
+                <div className="space-y-1 min-w-0">
+                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Antibiotic</label>
+                  <select value={editData.antibiotic} onChange={e => setEditData({...editData, antibiotic: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold">
                     <option value="Negative">Negative</option>
                     <option value="Positive">Positive</option>
                   </select>
                 </div>
-                <div className="space-y-1">
-                   <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Qty Received (Hub)</label>
+                <div className="space-y-1 min-w-0">
+                   <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Qty Received (Hub)</label>
                    <input 
                      type="text" 
                      inputMode="decimal" 
                      value={editData.qtyReceived || ''} 
                      onChange={e => setEditData({...editData, qtyReceived: e.target.value})} 
                      onBlur={e => setEditData({...editData, qtyReceived: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : ''})}
-                     className="w-full bg-surface-container-low border-none rounded-xl text-sm font-black text-green-600 h-11 px-4 shadow-inner" 
+                     className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm font-black text-green-600 h-11 px-3.5 sm:px-4 shadow-inner" 
                      placeholder="0.00" 
                    />
                 </div>
-                <div className="space-y-1">
-                   <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Qty Rejected</label>
+                <div className="space-y-1 min-w-0">
+                   <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Qty Rejected</label>
                    <input 
                      type="text" 
                      inputMode="decimal" 
                      value={editData.qtyRejected || '0'} 
                      onChange={e => setEditData({...editData, qtyRejected: e.target.value})} 
                      onBlur={e => setEditData({...editData, qtyRejected: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : '0.00'})}
-                     className="w-full bg-surface-container-low border-none rounded-xl text-sm text-error h-11 px-4 font-bold" 
+                     className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm text-error h-11 px-3.5 sm:px-4 font-bold" 
                    />
                 </div>
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Remarks</label>
-              <textarea value={editData.remarks} onChange={e => setEditData({...editData, remarks: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-20 p-4 font-medium" />
+            <div className="space-y-1 min-w-0">
+              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Remarks</label>
+              <textarea value={editData.remarks} onChange={e => setEditData({...editData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium" />
             </div>
 
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
-              <button type="button" onClick={() => { setExpandedId(null); setEditData(null); }} className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center">Cancel</button>
-              <button type="submit" className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2">
+              <button type="button" onClick={() => { setExpandedId(null); setEditData(null); }} className="w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center">Cancel</button>
+              <button type="submit" className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2">
                 <Save size={18} /> Update Record
               </button>
             </div>
