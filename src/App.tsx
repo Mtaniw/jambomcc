@@ -1,31 +1,32 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 import PresenceTracker from './components/PresenceTracker';
 import BrandingManager from './components/BrandingManager';
+import { lazyWithRetry } from './lib/chunkRetry';
+import Home from './pages/Home';
+import Login from './pages/Login';
 
-// Lazy load pages
-const Login = lazy(() => import('./pages/Login'));
-const Home = lazy(() => import('./pages/Home'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const DailyRegister = lazy(() => import('./pages/DailyRegister'));
-const Expenses = lazy(() => import('./pages/Expenses'));
-const Funds = lazy(() => import('./pages/Funds'));
-const Admin = lazy(() => import('./pages/Admin'));
-const Sellers = lazy(() => import('./pages/Sellers'));
-const TruckQA = lazy(() => import('./pages/TruckQA'));
-const FactoryIntake = lazy(() => import('./pages/FactoryIntake'));
-const MilkCans = lazy(() => import('./pages/MilkCans'));
-const Rejects = lazy(() => import('./pages/Rejects'));
-const WeeklyReport = lazy(() => import('./pages/WeeklyReport'));
-const MonthlyReport = lazy(() => import('./pages/MonthlyReport'));
-const SupplierMonthlyPerformance = lazy(() => import('./pages/SupplierMonthlyPerformance'));
-const TankerWeeklyReport = lazy(() => import('./pages/TankerWeeklyReport'));
-const Reports = lazy(() => import('./pages/Reports'));
-const RejectReport = lazy(() => import('./pages/RejectReport'));
-const MilkCansIssuedReport = lazy(() => import('./pages/MilkCansIssuedReport'));
+// Lazy load secondary workspace & report pages with automatic stale-chunk recovery
+const Dashboard = lazyWithRetry(() => import('./pages/Dashboard'));
+const DailyRegister = lazyWithRetry(() => import('./pages/DailyRegister'));
+const Expenses = lazyWithRetry(() => import('./pages/Expenses'));
+const Funds = lazyWithRetry(() => import('./pages/Funds'));
+const Admin = lazyWithRetry(() => import('./pages/Admin'));
+const Sellers = lazyWithRetry(() => import('./pages/Sellers'));
+const TruckQA = lazyWithRetry(() => import('./pages/TruckQA'));
+const FactoryIntake = lazyWithRetry(() => import('./pages/FactoryIntake'));
+const MilkCans = lazyWithRetry(() => import('./pages/MilkCans'));
+const Rejects = lazyWithRetry(() => import('./pages/Rejects'));
+const WeeklyReport = lazyWithRetry(() => import('./pages/WeeklyReport'));
+const MonthlyReport = lazyWithRetry(() => import('./pages/MonthlyReport'));
+const SupplierMonthlyPerformance = lazyWithRetry(() => import('./pages/SupplierMonthlyPerformance'));
+const TankerWeeklyReport = lazyWithRetry(() => import('./pages/TankerWeeklyReport'));
+const Reports = lazyWithRetry(() => import('./pages/Reports'));
+const RejectReport = lazyWithRetry(() => import('./pages/RejectReport'));
+const MilkCansIssuedReport = lazyWithRetry(() => import('./pages/MilkCansIssuedReport'));
 
 function LoadingScreen() {
   return (

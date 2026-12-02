@@ -360,12 +360,12 @@ export default function SupplierMonthlyPerformance() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Supplier Performance</h1>
-          <p className="text-on-surface-variant">Detailed supplier collection summary</p>
+          <h1 className="text-xl sm:text-2xl font-bold">Supplier Performance</h1>
+          <p className="text-on-surface-variant text-sm">Detailed supplier collection summary</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button onClick={() => window.print()} className="p-2 bg-white border rounded-lg hover:bg-surface-dim"><Printer size={18} /></button>
           <button onClick={exportToExcel} className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700"><FileSpreadsheet size={18} /></button>
           <button onClick={exportToPDF} className="p-2 bg-primary text-white rounded-lg hover:bg-primary-dim"><FileDown size={18} /></button>
@@ -373,8 +373,8 @@ export default function SupplierMonthlyPerformance() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border flex flex-wrap gap-4 items-end">
-        <div className="flex-1 min-w-[200px]">
+      <div className="bg-white p-4 rounded-xl border flex flex-wrap gap-3 sm:gap-4 items-end">
+        <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="text-xs font-bold uppercase mb-1 block">Search Supplier</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
@@ -382,18 +382,18 @@ export default function SupplierMonthlyPerformance() {
               placeholder="Search name..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border-none rounded-lg text-sm h-9"
+              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border-none rounded-lg text-sm h-10"
             />
           </div>
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 w-full sm:w-auto">
           <label className="text-xs font-bold uppercase block mb-1">View Type</label>
-          <div className="flex bg-surface-container-low p-1 rounded-lg gap-1 h-9">
+          <div className="flex bg-surface-container-low p-1 rounded-lg gap-1 h-10">
             <button
               onClick={() => setViewType('monthly')}
               className={cn(
-                "px-3 text-xs font-black rounded-md transition-all",
+                "flex-1 sm:flex-none px-3 text-xs font-black rounded-md transition-all",
                 viewType === 'monthly' ? "bg-white text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"
               )}
             >
@@ -402,7 +402,7 @@ export default function SupplierMonthlyPerformance() {
             <button
               onClick={() => setViewType('custom')}
               className={cn(
-                "px-3 text-xs font-black rounded-md transition-all",
+                "flex-1 sm:flex-none px-3 text-xs font-black rounded-md transition-all",
                 viewType === 'custom' ? "bg-white text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"
               )}
             >
@@ -412,7 +412,7 @@ export default function SupplierMonthlyPerformance() {
         </div>
 
         {viewType === 'monthly' ? (
-          <div className="w-48">
+          <div className="w-full sm:w-48">
             <label className="text-xs font-bold uppercase mb-1 block">Month</label>
             <input 
               type="month" 
@@ -426,7 +426,7 @@ export default function SupplierMonthlyPerformance() {
                   setSelectedMonth(e.target.value);
                 }
               }} 
-              className="w-full p-2 h-9 bg-surface-container-low rounded-lg text-sm font-bold border-none" 
+              className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm font-bold border-none" 
             />
           </div>
         ) : (
@@ -435,27 +435,27 @@ export default function SupplierMonthlyPerformance() {
               label="Start Date"
               value={startDate}
               onChange={setStartDate}
-              className="w-40"
+              className="w-[calc(50%-0.375rem)] sm:w-40"
             />
             <DateInput
               label="End Date"
               value={endDate}
               onChange={setEndDate}
-              className="w-40"
+              className="w-[calc(50%-0.375rem)] sm:w-40"
             />
           </>
         )}
 
-        <div className="w-48">
+        <div className="w-[calc(50%-0.375rem)] sm:w-48">
           <label className="text-xs font-bold uppercase mb-1 block">MCC</label>
-          <select value={selectedMccId} onChange={e => setSelectedMccId(e.target.value)} className="w-full p-2 h-9 bg-surface-container-low rounded-lg text-sm border-none font-bold">
+          <select value={selectedMccId} onChange={e => setSelectedMccId(e.target.value)} className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm border-none font-bold">
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
           </select>
         </div>
-        <div className="w-48">
+        <div className="w-[calc(50%-0.375rem)] sm:w-48">
           <label className="text-xs font-bold uppercase mb-1 block">Sort By Total</label>
-          <select value={sortOrder} onChange={e => setSortOrder(e.target.value as any)} className="w-full p-2 h-9 bg-surface-container-low rounded-lg text-sm border-none font-bold">
+          <select value={sortOrder} onChange={e => setSortOrder(e.target.value as any)} className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm border-none font-bold">
             <option value="none">Default</option>
             <option value="high">High to Low</option>
             <option value="low">Low to High</option>
@@ -519,19 +519,19 @@ export default function SupplierMonthlyPerformance() {
         </div>
         
         {/* Pagination Controls */}
-        <div className="bg-surface-container-low/30 px-6 py-4 border-t border-outline-variant/10 flex items-center justify-between">
-          <div className="text-xs text-on-surface-variant font-medium">
+        <div className="bg-surface-container-low/30 px-4 sm:px-6 py-4 border-t border-outline-variant/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
             Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, reportData.rows.length)}</span> of <span className="font-bold text-on-surface">{reportData.rows.length}</span> suppliers
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button 
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Previous
             </button>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center justify-center gap-1">
               {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                 let pageNum;
                 if (totalPages <= 5) pageNum = i + 1;
@@ -544,7 +544,7 @@ export default function SupplierMonthlyPerformance() {
                     key={pageNum}
                     onClick={() => setCurrentPage(pageNum)}
                     className={cn(
-                      "w-10 h-10 rounded-lg text-xs font-bold transition-all",
+                      "w-8 h-8 sm:w-10 sm:h-10 rounded-lg text-xs font-bold transition-all",
                       currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-outline-variant/30 hover:bg-surface-dim"
                     )}
                   >

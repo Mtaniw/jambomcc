@@ -380,12 +380,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 p-2 sm:p-3 md:p-4 overflow-x-hidden overflow-y-auto custom-scrollbar-light">
+        <main className="flex-1 min-w-0 p-2.5 sm:p-3 md:p-4 overflow-x-clip overflow-y-auto custom-scrollbar-light">
           {children}
         </main>
 
         {/* Footer */}
-        <footer className="bg-surface-dim/20 py-2 px-6 border-t border-outline-variant/10 print:hidden">
+        <footer className="bg-surface-dim/20 py-2 px-4 sm:px-6 border-t border-outline-variant/10 print:hidden">
           <div className="text-center text-[9px] text-on-surface-variant font-medium">
             © 2026 Jambo Group | MCC System Developed by Mtani Malima
           </div>

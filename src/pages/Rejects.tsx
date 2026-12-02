@@ -326,9 +326,9 @@ export default function Rejects() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-on-surface">Milk Rejects</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Milk Rejects</h1>
           <p className="text-on-surface-variant text-sm">Record and track rejected milk quality issues</p>
         </div>
         {canWrite && (
@@ -342,7 +342,7 @@ export default function Rejects() {
                 setIsAdding(true);
               }
             }} 
-            className="bg-error text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg"
+            className="bg-error text-white px-4 py-2 rounded-lg font-bold flex items-center justify-center gap-2 shadow-lg w-full sm:w-auto text-sm"
           >
             {isAdding ? <X size={18} /> : <Plus size={18} />} {isAdding ? 'Cancel' : 'Record Reject'}
           </button>
@@ -359,8 +359,8 @@ export default function Rejects() {
         <AlertTriangle className="absolute -right-6 -bottom-6 w-32 h-32 opacity-10 rotate-12" />
       </div>
 
-      <div className="bg-white p-4 rounded-[2rem] border border-outline-variant/20 shadow-sm flex flex-wrap gap-4 items-end">
-        <div className="flex-1 min-w-[200px] relative">
+      <div className="bg-white p-4 rounded-2xl sm:rounded-[2rem] border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+        <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
           <label className="text-[9px] font-black uppercase text-on-surface-variant opacity-60 mb-2 block tracking-widest">Search Sellers</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
@@ -377,17 +377,17 @@ export default function Rejects() {
           value={startDate} 
           onChange={setStartDate} 
           label="From"
-          className="w-44"
+          className="w-[calc(50%-0.375rem)] sm:w-44"
         />
         <DateInput 
           value={endDate} 
           onChange={setEndDate} 
           label="To"
-          className="w-44"
+          className="w-[calc(50%-0.375rem)] sm:w-44"
         />
 
         {isGlobalViewer && (
-          <div className="w-44">
+          <div className="w-full sm:w-44">
             <label className="text-[9px] font-black uppercase opacity-60 mb-2 block tracking-widest">MCC Filter</label>
             <div className="flex items-center gap-2 relative">
               <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" size={18} />
@@ -403,7 +403,7 @@ export default function Rejects() {
           </div>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-end">
           <button onClick={handlePrint} className="p-2 bg-white border border-outline-variant/30 rounded-xl hover:bg-surface-dim transition-colors" title="Print List">
             <Printer size={20} />
           </button>
@@ -529,8 +529,8 @@ export default function Rejects() {
             <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Additional Remarks</label>
             <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-20 p-4 font-medium" placeholder="Add any additional notes..." />
           </div>
-          <div className="flex justify-end gap-3 pt-4 border-t border-outline-variant/10">
-            {errorMessage && <span className="text-error font-bold text-xs flex items-center gap-2 mr-auto bg-error/5 px-3 py-2 rounded-xl">
+          <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
+            {errorMessage && <span className="text-error font-bold text-xs flex items-center gap-2 sm:mr-auto bg-error/5 px-3 py-2 rounded-xl">
               <AlertTriangle size={14} /> {errorMessage}
             </span>}
             <button 
@@ -539,14 +539,14 @@ export default function Rejects() {
                 setIsAdding(false);
                 setSelectedRecord(null);
               }}
-              className="px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest"
+              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
               disabled={isSubmitting}
-              className="bg-error text-white px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-error/20 hover:shadow-error/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center gap-2"
+              className="w-full sm:w-auto bg-error text-white px-8 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-error/20 hover:shadow-error/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
@@ -560,7 +560,8 @@ export default function Rejects() {
       </Modal>
 
       <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
-        <table className="w-full text-left">
+        <div className="overflow-x-auto custom-scrollbar-light">
+        <table className="w-full text-left min-w-[740px]">
           <thead className="bg-surface-container-low text-[9px] uppercase tracking-widest text-on-surface-variant font-black">
             <tr>
               <th className="px-5 py-2.5">#</th>
@@ -652,6 +653,7 @@ export default function Rejects() {
             ))}
           </tbody>
         </table>
+        </div>
         {filteredRecords.length === 0 && (
           <div className="text-center py-20">
             <Beaker className="mx-auto text-outline-variant mb-4" size={48} />

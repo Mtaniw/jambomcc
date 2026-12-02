@@ -282,25 +282,25 @@ export default function WeeklyReport() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-outline-variant/20 flex flex-wrap gap-4 items-end print:hidden">
+      <div className="bg-white p-4 rounded-xl shadow-sm border border-outline-variant/20 flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <DateInput 
           value={startDate} 
           onChange={setStartDate} 
           label="From Date"
-          className="flex-1 min-w-[150px]"
+          className="w-[calc(50%-0.375rem)] sm:flex-1 sm:min-w-[150px]"
         />
         <DateInput 
           value={endDate} 
           onChange={setEndDate} 
           label="To Date"
-          className="flex-1 min-w-[150px]"
+          className="w-[calc(50%-0.375rem)] sm:flex-1 sm:min-w-[150px]"
         />
-        <div className="flex-1 min-w-[200px]">
+        <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">Filter by MCC</label>
           <select
             value={selectedMccId}
             onChange={(e) => setSelectedMccId(e.target.value)}
-            className="w-full px-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 outline-none"
+            className="w-full px-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 outline-none h-10"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => (
@@ -312,13 +312,13 @@ export default function WeeklyReport() {
 
       {/* Report Table */}
       <div className="bg-white rounded-xl shadow-lg border border-outline-variant/20 overflow-hidden">
-        <div className="p-6 border-b border-outline-variant/20 bg-surface-dim/30">
-          <div className="flex items-center justify-between">
+        <div className="p-4 sm:p-6 border-b border-outline-variant/20 bg-surface-dim/30">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold text-primary">Weekly Collection Summary</h2>
               <p className="text-sm text-on-surface-variant">{reportData.weekRange}</p>
             </div>
-            <div className="text-right">
+            <div className="sm:text-right">
               <p className="text-xs font-bold text-on-surface-variant uppercase">MCC</p>
               <p className="font-bold">{selectedMccId === 'all' ? 'All Centers' : mccs.find(m => m.id === selectedMccId)?.name}</p>
             </div>

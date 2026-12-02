@@ -684,18 +684,18 @@ export default function DailyRegister() {
     <div className={cn("space-y-6 transition-opacity duration-200", isPlaceholderData && "opacity-60")}>
       {/* Price History Modal */}
       {selectedSellerForHistory && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-6 border-b border-outline-variant/10 flex justify-between items-center bg-surface-container-low">
-              <div>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2.5 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[92dvh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-4 sm:p-6 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+              <div className="min-w-0">
                 <h3 className="text-lg font-bold text-on-surface">Price History</h3>
-                <p className="text-xs text-on-surface-variant">{selectedSellerForHistory.name}</p>
+                <p className="text-xs text-on-surface-variant truncate">{selectedSellerForHistory.name}</p>
               </div>
-              <button onClick={() => setSelectedSellerForHistory(null)} className="p-2 hover:bg-surface-container-high rounded-full transition-colors">
+              <button onClick={() => setSelectedSellerForHistory(null)} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
                 <X size={20} />
               </button>
             </div>
-            <div className="p-6 max-h-[60vh] overflow-y-auto custom-scrollbar">
+            <div className="p-4 sm:p-6 flex-1 overflow-y-auto custom-scrollbar">
               {loadingHistory ? (
                 <div className="flex flex-col items-center justify-center py-10 gap-3">
                   <Loader2 className="animate-spin text-primary" size={32} />
@@ -704,7 +704,7 @@ export default function DailyRegister() {
               ) : priceHistory.length > 0 ? (
                 <div className="space-y-4">
                   {priceHistory.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-4 bg-surface-container-lowest rounded-xl border border-outline-variant/10">
+                    <div key={idx} className="flex items-center justify-between gap-2 p-4 bg-surface-container-lowest rounded-xl border border-outline-variant/10">
                       <div>
                         <p className="text-xs font-bold uppercase text-on-surface-variant opacity-60">Effective Date</p>
                         <p className="font-bold">{safeFormat(item.effectiveDate, 'dd/MM/yyyy')}</p>
@@ -723,7 +723,7 @@ export default function DailyRegister() {
                 </div>
               )}
             </div>
-            <div className="p-6 bg-surface-container-low border-t border-outline-variant/10">
+            <div className="p-4 sm:p-6 bg-surface-container-low border-t border-outline-variant/10 shrink-0">
               <button 
                 onClick={() => setSelectedSellerForHistory(null)}
                 className="w-full py-3 bg-primary text-white rounded-xl font-bold shadow-lg hover:shadow-primary/20 transition-all"
@@ -1063,14 +1063,14 @@ export default function DailyRegister() {
             />
           </div>
 
-          <div className="bg-primary/5 p-4 rounded-2xl border border-primary/10 flex flex-wrap justify-between items-center gap-3">
+          <div className="bg-primary/5 p-4 rounded-2xl border border-primary/10 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div>
               <p className="text-[9px] font-black uppercase text-primary opacity-60 tracking-widest leading-none mb-1">Total Payout Amount</p>
-              <p className="text-2xl font-black text-primary">
+              <p className="text-xl sm:text-2xl font-black text-primary">
                 TSh {formatNumber(Number(formData.quantity || 0) * Number(formData.pricePerUnit || 0), 2, true, true)}
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto sm:justify-end">
               {editingId && canDelete && (
                 <button
                   type="button"
@@ -1079,7 +1079,7 @@ export default function DailyRegister() {
                     if (current) setEntryToDelete(current as Entry);
                   }}
                   disabled={saveMutation.isPending || deleteMutation.isPending}
-                  className="px-5 py-3 font-black text-error bg-error/10 hover:bg-error/20 rounded-xl transition-all uppercase text-[10px] tracking-widest flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-4 sm:px-5 py-3 font-black text-error bg-error/10 hover:bg-error/20 rounded-xl transition-all uppercase text-[10px] tracking-widest flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Trash2 size={14} /> Delete
                 </button>
@@ -1091,14 +1091,14 @@ export default function DailyRegister() {
                   setEditingId(null);
                   setSellerSearch('');
                 }}
-                className="px-6 py-3 font-black text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all uppercase text-[10px] tracking-widest"
+                className="px-4 sm:px-6 py-3 font-black text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all uppercase text-[10px] tracking-widest"
               >
                 Cancel
               </button>
               <button 
                 type="submit" 
                 disabled={saveMutation.isPending}
-                className="bg-primary text-white px-10 py-3 rounded-xl font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center gap-2"
+                className="flex-1 sm:flex-initial justify-center bg-primary text-white px-6 sm:px-10 py-3 rounded-xl font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center gap-2"
               >
                 {saveMutation.isPending && <Loader2 className="animate-spin" size={16} />}
                 {editingId ? 'Update Record' : 'Save Record'}
@@ -1161,7 +1161,7 @@ export default function DailyRegister() {
                 <option value="PAID">PAID</option>
                 <option value="UNPAID">UNPAID</option>
               </select>
-              <div className="flex bg-surface-container-low rounded-lg p-0.5 border border-outline-variant/10 items-center h-9">
+              <div className="flex flex-wrap bg-surface-container-low rounded-lg p-0.5 border border-outline-variant/10 items-center min-h-9">
                 {[
                   { id: 'day', label: 'Day' },
                   { id: 'week', label: 'Week' },
@@ -1172,7 +1172,7 @@ export default function DailyRegister() {
                     key={p.id}
                     onClick={() => setPeriod(p.id as any)}
                     className={cn(
-                      "px-2.5 py-1 rounded-md text-[9px] font-bold transition-all",
+                      "px-2.5 py-1.5 rounded-md text-[9px] font-bold transition-all",
                       period === p.id 
                         ? "bg-primary text-white shadow-sm" 
                         : "text-on-surface-variant hover:bg-surface-container-high"
@@ -1183,24 +1183,26 @@ export default function DailyRegister() {
                 ))}
               </div>
               <div className={cn(
-                "flex items-center gap-1.5 bg-surface-container-low rounded-lg p-0.5 border border-outline-variant/10 transition-all h-9",
+                "flex flex-wrap sm:flex-nowrap items-center gap-2 bg-surface-container-low rounded-lg p-1.5 sm:p-1 border border-outline-variant/10 transition-all w-full sm:w-auto",
                 period !== 'custom' && "opacity-50 pointer-events-none"
               )}>
                 <DateInput 
                   value={startDate} 
                   onChange={setStartDate}
                   label="From"
+                  className="flex-1 min-w-[125px]"
                 />
-                <div className="w-px h-6 bg-outline-variant/20"></div>
+                <div className="hidden sm:block w-px h-6 bg-outline-variant/20 self-end mb-1.5"></div>
                 <DateInput 
                   value={endDate} 
                   onChange={setEndDate}
                   label="To"
+                  className="flex-1 min-w-[125px]"
                 />
               </div>
             </div>
             </div>
-            <div className="flex gap-1.5 justify-end">
+            <div className="flex flex-wrap gap-1.5 justify-end">
             <button onClick={() => exportData('csv')} className="p-2 hover:bg-surface-container-low rounded-lg text-on-surface-variant flex items-center gap-1 text-xs font-bold" title="Export CSV">
               <FileDown size={18} /> CSV
             </button>
@@ -1532,15 +1534,15 @@ export default function DailyRegister() {
 
         {/* Pagination Controls */}
         {filteredEntries.length > pageSize && (
-          <div className="bg-surface-container-low/30 px-6 py-4 border-t border-outline-variant/10 flex items-center justify-between">
-            <div className="text-xs text-on-surface-variant font-medium">
+          <div className="bg-surface-container-low/30 px-4 sm:px-6 py-4 border-t border-outline-variant/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
               Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, filteredEntries.length)}</span> of <span className="font-bold text-on-surface">{filteredEntries.length}</span> records
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
               <button 
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 Previous
               </button>
@@ -1558,7 +1560,7 @@ export default function DailyRegister() {
                       key={pageNum}
                       onClick={() => setCurrentPage(pageNum)}
                       className={cn(
-                        "w-10 h-10 rounded-lg text-xs font-bold transition-all",
+                        "w-8 h-8 sm:w-10 sm:h-10 rounded-lg text-xs font-bold transition-all",
                         currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-outline-variant/30 hover:bg-surface-dim"
                       )}
                     >
@@ -1570,7 +1572,7 @@ export default function DailyRegister() {
               <button 
                 onClick={() => setCurrentPage(prev => Math.min(Math.ceil(filteredEntries.length / pageSize), prev + 1))}
                 disabled={currentPage === Math.ceil(filteredEntries.length / pageSize)}
-                className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 Next
               </button>

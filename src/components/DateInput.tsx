@@ -25,7 +25,7 @@ export function DateInput({ value, onChange, label, className, min, max }: DateI
   };
 
   return (
-    <div className={cn("relative flex flex-col gap-0.5 min-w-[120px]", className)}>
+    <div className={cn("relative flex flex-col gap-0.5 min-w-0 sm:min-w-[120px]", className)}>
       {label && (
         <label className="text-[9px] font-bold uppercase tracking-tight opacity-50 px-1 select-none">
           {label}
@@ -36,9 +36,9 @@ export function DateInput({ value, onChange, label, className, min, max }: DateI
         onClick={() => inputRef.current?.showPicker?.()}
       >
         {/* The UI Layer: Styled to look like the rest of the app */}
-        <div className="flex items-center gap-2 bg-white/40 px-3 h-full w-full rounded-lg border border-black/5 group-hover:border-primary/20 transition-all pointer-events-none">
+        <div className="flex items-center gap-2 bg-white/40 px-2.5 sm:px-3 h-full w-full rounded-lg border border-black/5 group-hover:border-primary/20 transition-all pointer-events-none min-w-0">
           <Calendar size={14} className="text-primary flex-shrink-0" />
-          <span className="text-xs font-bold text-on-surface whitespace-nowrap">
+          <span className="text-xs font-bold text-on-surface whitespace-nowrap truncate">
             {value ? safeFormat(value, 'dd/MM/yyyy') : 'Select'}
           </span>
         </div>
@@ -51,7 +51,7 @@ export function DateInput({ value, onChange, label, className, min, max }: DateI
           max={max}
           value={value} 
           onChange={(e) => handleDateChange(e.target.value)}
-          className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-20"
+          className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-20 text-base"
           style={{ appearance: 'none', WebkitAppearance: 'none' }}
         />
       </div>

@@ -307,8 +307,8 @@ export default function RejectReport() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border flex flex-wrap gap-4 items-end">
-        <div className="flex-1 min-w-[200px] space-y-1">
+      <div className="bg-white p-4 rounded-xl border flex flex-wrap gap-3 sm:gap-4 items-end">
+        <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-1">
           <label className="text-[10px] font-bold uppercase opacity-60">Search Seller or Reason</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
@@ -320,21 +320,21 @@ export default function RejectReport() {
             />
           </div>
         </div>
-        <div className="w-44 space-y-1">
+        <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
           <DateInput 
             value={startDate} 
             onChange={setStartDate}
             label="From"
           />
         </div>
-        <div className="w-44 space-y-1">
+        <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
           <DateInput 
             value={endDate} 
             onChange={setEndDate}
             label="To"
           />
         </div>
-        <div className="w-48 space-y-1">
+        <div className="w-full sm:w-48 space-y-1">
           <label className="text-[10px] font-bold uppercase opacity-60">MCC Filter</label>
           <select 
             value={selectedMccId} 
@@ -418,8 +418,8 @@ export default function RejectReport() {
         
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="bg-surface-container-low/30 px-6 py-4 border-t border-outline-variant/10 flex items-center justify-between">
-            <div className="text-xs text-on-surface-variant font-medium">
+          <div className="bg-surface-container-low/30 px-4 sm:px-6 py-4 border-t border-outline-variant/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
               Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, reportData.rows.length)}</span> of <span className="font-bold text-on-surface">{reportData.rows.length}</span> records
             </div>
             <div className="flex gap-2">
@@ -444,13 +444,13 @@ export default function RejectReport() {
 
       {/* Edit Modal */}
       {isEditing && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl w-full max-w-2xl p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">Edit Reject Record</h2>
-              <button onClick={() => setIsEditing(false)} className="p-1 hover:bg-surface-container-low rounded-full"><X size={20} /></button>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2.5 sm:p-4 z-50">
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[92dvh] flex flex-col p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center mb-4 sm:mb-6 shrink-0">
+              <h2 className="text-lg sm:text-xl font-bold truncate">Edit Reject Record</h2>
+              <button onClick={() => setIsEditing(false)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
             </div>
-            <form onSubmit={handleUpdate} className="space-y-4">
+            <form onSubmit={handleUpdate} className="space-y-4 overflow-y-auto flex-1 pr-1 custom-scrollbar-light">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">MCC</label>

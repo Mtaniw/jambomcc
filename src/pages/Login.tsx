@@ -292,7 +292,7 @@ export default function Login() {
             <form onSubmit={handleEmailAuth} className="space-y-2.5">
               {isRegistering && (
                 <>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="space-y-1">
                       <label className="text-[9px] font-black uppercase tracking-widest opacity-60 ml-1">Full Name</label>
                       <input

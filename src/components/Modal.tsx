@@ -36,7 +36,7 @@ export function Modal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4">
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-on-surface/40 backdrop-blur-sm animate-in fade-in duration-200"
@@ -45,29 +45,30 @@ export function Modal({
       
       {/* Modal Content */}
       <div className={cn(
-        "relative bg-white rounded-[2rem] w-full shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]",
+        "relative bg-white rounded-2xl sm:rounded-[2rem] w-full shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[92dvh]",
         maxWidth
       )}>
         {/* Header */}
-        <div className="p-6 border-b border-outline-variant/10 flex justify-between items-center bg-surface-container-low shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="p-4 sm:p-6 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             {icon && (
-              <div className="p-2 bg-primary/10 text-primary rounded-xl">
+              <div className="p-2 bg-primary/10 text-primary rounded-xl shrink-0">
                 {icon}
               </div>
             )}
-            <h2 className="text-xl font-black tracking-tight text-on-surface uppercase">{title}</h2>
+            <h2 className="text-base sm:text-xl font-black tracking-tight text-on-surface uppercase leading-tight truncate">{title}</h2>
           </div>
           <button 
             onClick={onClose} 
-            className="p-2 hover:bg-surface-container-high rounded-full transition-colors text-on-surface-variant hover:text-on-surface"
+            className="p-2 hover:bg-surface-container-high rounded-full transition-colors text-on-surface-variant hover:text-on-surface shrink-0"
+            aria-label="Close modal"
           >
-            <X size={24} />
+            <X size={22} />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto custom-scrollbar-light flex-1">
+        <div className="p-4 sm:p-6 overflow-y-auto custom-scrollbar-light flex-1">
           {children}
         </div>
       </div>

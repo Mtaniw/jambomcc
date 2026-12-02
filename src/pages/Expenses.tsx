@@ -462,8 +462,8 @@ export default function Expenses() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-4 items-end print:hidden">
-        <div className="flex-1 min-w-[200px]">
+      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
+        <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="text-[10px] font-bold uppercase opacity-60 mb-1 block">Search</label>
           <input 
             placeholder="Description or receipt..." 
@@ -473,7 +473,7 @@ export default function Expenses() {
           />
         </div>
 
-        <div className="w-44">
+        <div className="w-[calc(50%-0.375rem)] sm:w-44">
           <DateInput 
             value={startDate}
             onChange={setStartDate}
@@ -481,7 +481,7 @@ export default function Expenses() {
           />
         </div>
 
-        <div className="w-44">
+        <div className="w-[calc(50%-0.375rem)] sm:w-44">
           <DateInput 
             value={endDate}
             onChange={setEndDate}
@@ -490,7 +490,7 @@ export default function Expenses() {
         </div>
 
         {isGlobalViewer && (
-          <div className="w-44">
+          <div className="w-full sm:w-44">
             <label className="text-[10px] font-bold uppercase opacity-60 mb-1 block">MCC Filter</label>
             <select 
               value={selectedMccId} 
@@ -593,24 +593,24 @@ export default function Expenses() {
             </div>
           </div>
 
-          <div className="flex justify-between items-center bg-primary/5 p-6 rounded-[1.5rem] border border-primary/10 mt-4">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-primary/5 p-4 sm:p-6 rounded-2xl sm:rounded-[1.5rem] border border-primary/10 mt-4">
             <div>
               <p className="text-[10px] font-black uppercase text-primary opacity-70 tracking-widest mb-1">Calculated Total</p>
-              <p className="text-2xl font-black text-primary tracking-tight">TSh {formatNumber(Number(formData.quantity || 0) * Number(formData.amountPerUnit || 0), 2, true, true)}</p>
+              <p className="text-xl sm:text-2xl font-black text-primary tracking-tight">TSh {formatNumber(Number(formData.quantity || 0) * Number(formData.amountPerUnit || 0), 2, true, true)}</p>
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 w-full sm:w-auto">
               <button 
                 type="button" 
                 onClick={resetModalState}
                 disabled={isSaving}
-                className="px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest disabled:opacity-50"
+                className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest disabled:opacity-50 text-center"
               >
                 Cancel
               </button>
               <button 
                 type="submit" 
                 disabled={isSaving}
-                className="bg-primary text-white px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2 disabled:opacity-50"
+                className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2 disabled:opacity-50"
               >
                 {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
                 {isSaving ? 'Saving...' : (editingId ? 'Update Record' : 'Save Expense')}

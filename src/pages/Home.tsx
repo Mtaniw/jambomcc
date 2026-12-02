@@ -1005,7 +1005,7 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-neutral-200 flex items-center justify-between gap-4">
+                <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
                   {staffSlides.length > 1 ? (
                     <div className="flex items-center gap-2" aria-label="Operations slide indicator">
                       {staffSlides.map((slide, sIdx) => {
@@ -1482,32 +1482,32 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => scrollToSection('wholesale')}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-black text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-black text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors text-center whitespace-normal sm:whitespace-nowrap cursor-pointer"
                 >
-                  <PackageCheck size={16} aria-hidden="true" />
+                  <PackageCheck size={16} aria-hidden="true" className="shrink-0" />
                   {footerCopy.wholesaleCtaLabel || 'Wholesale/Distributor Inquiries'}
                 </button>
               ) : (
                 <a
                   href={`mailto:${wholesaleEmail}`}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-black text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-black text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors text-center whitespace-normal sm:whitespace-nowrap"
                 >
-                  <PackageCheck size={16} aria-hidden="true" />
+                  <PackageCheck size={16} aria-hidden="true" className="shrink-0" />
                   {footerCopy.wholesaleCtaLabel || 'Wholesale/Distributor Inquiries'}
                 </a>
               )}
 
               <a
                 href={toTelHref(supportPhone)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-bold text-white bg-white/15 hover:bg-white/25 border border-white/30 rounded-lg transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-bold text-white bg-white/15 hover:bg-white/25 border border-white/30 rounded-lg transition-colors text-center whitespace-normal sm:whitespace-nowrap"
               >
-                <Headphones size={16} aria-hidden="true" />
+                <Headphones size={16} aria-hidden="true" className="shrink-0" />
                 {footerCopy.supportDeskPrefix || 'MCC Support Desk'} · {supportPhone}
               </a>
 
               <Link
                 to={user ? '/dashboard' : '/login'}
-                className="inline-flex items-center justify-center px-4 py-3 text-xs font-bold text-white border border-white/40 hover:bg-white/10 rounded-lg transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center px-4 py-3 text-xs font-bold text-white border border-white/40 hover:bg-white/10 rounded-lg transition-colors text-center whitespace-nowrap"
               >
                 {user ? 'Operations Portal' : navCopy.staffLoginLabel || 'Staff Login'}
               </Link>

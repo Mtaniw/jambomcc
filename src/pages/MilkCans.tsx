@@ -377,23 +377,23 @@ export default function MilkCans() {
           <AlertTriangle size={14} /> You are currently offline. Changes may not be saved.
         </div>
       )}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-on-surface">Milk Cans Issued</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Milk Cans Issued</h1>
           <p className="text-on-surface-variant text-sm">Track milk containers provided to sellers</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {canWrite && (
             <>
               <button 
                 onClick={() => setIsManagingInventory(!isManagingInventory)} 
-                className="bg-surface-container-high text-primary px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-primary/20"
+                className="bg-surface-container-high text-primary px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-primary/20 text-sm"
               >
                 {isManagingInventory ? <X size={18} /> : <Package size={18} />} {isManagingInventory ? 'Cancel' : 'Manage Inventory'}
               </button>
               <button 
                 onClick={() => setIsAdding(!isAdding)} 
-                className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg"
+                className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg text-sm"
               >
                 {isAdding ? <X size={18} /> : <Plus size={18} />} {isAdding ? 'Cancel' : 'Issue Can'}
               </button>
@@ -470,18 +470,18 @@ export default function MilkCans() {
             </div>
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
             <button 
               type="button" 
               onClick={() => setIsManagingInventory(false)}
-              className="px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest"
+              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
             >
               Close
             </button>
             <button 
               type="submit" 
               disabled={isSubmitting}
-              className="bg-primary text-white px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center gap-2"
+              className="w-full sm:w-auto bg-primary text-white px-8 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center justify-center gap-2"
             >
               <Check size={18} />
               {isSubmitting ? 'Updating...' : 'Update Stock'}
@@ -530,7 +530,7 @@ export default function MilkCans() {
 
           return (
             <div key={cap} className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm">
-              <div className="flex justify-between items-center mb-4">
+              <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
                 <h3 className="text-sm font-bold text-primary flex items-center gap-2">
                   <Milk size={16} /> {cap} Capacity {mccFilter !== 'all' ? `(${mccs.find(m => m.id === mccFilter)?.name})` : 'Global'}
                 </h3>
@@ -565,35 +565,35 @@ export default function MilkCans() {
         })}
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-4 items-center">
-        <div className="flex-1 min-w-[200px] relative">
+      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
+        <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
           <input 
             placeholder="Search seller..." 
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-10 bg-surface-container-low border-none rounded-lg text-sm"
+            className="w-full pl-10 h-10 bg-surface-container-low border-none rounded-lg text-sm"
           />
         </div>
         {isGlobalViewer && (
-          <div className="flex items-center gap-2">
-            <Filter size={18} className="text-on-surface-variant" />
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Filter size={18} className="text-on-surface-variant shrink-0" />
             <select 
               value={mccFilter} 
               onChange={e => setMccFilter(e.target.value)}
-              className="bg-surface-container-low border-none rounded-lg text-sm"
+              className="flex-1 sm:flex-none bg-surface-container-low border-none rounded-lg text-sm h-10 px-3"
             >
               <option value="all">All MCCs</option>
               {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
             </select>
           </div>
         )}
-        <div className="flex items-center gap-2">
-          <Filter size={18} className="text-on-surface-variant" />
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Filter size={18} className="text-on-surface-variant shrink-0" />
           <select 
             value={statusFilter} 
             onChange={e => setStatusFilter(e.target.value)}
-            className="bg-surface-container-low border-none rounded-lg text-sm"
+            className="flex-1 sm:flex-none bg-surface-container-low border-none rounded-lg text-sm h-10 px-3"
           >
             <option value="all">All Status</option>
             <option value="Taken">Taken</option>
@@ -703,20 +703,20 @@ export default function MilkCans() {
             <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Additional Remarks</label>
             <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-20 p-4 font-medium" placeholder="Condition of can upon issue/return..." />
           </div>
-          <div className="flex justify-end gap-3 pt-4 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
             <button 
               type="button" 
               onClick={() => {
                 setIsAdding(false);
                 setEditingId(null);
               }}
-              className="px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest"
+              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
-              className="bg-primary text-white px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2"
+              className="w-full sm:w-auto bg-primary text-white px-8 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center justify-center gap-2"
             >
               <Check size={18} /> {editingId ? 'Update Record' : 'Save Record'}
             </button>
@@ -725,7 +725,8 @@ export default function MilkCans() {
       </Modal>
 
       <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
-        <table className="w-full text-left">
+        <div className="overflow-x-auto custom-scrollbar-light">
+        <table className="w-full text-left min-w-[680px]">
           <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
             <tr>
               <th className="px-6 py-3">#</th>
@@ -778,6 +779,7 @@ export default function MilkCans() {
             ))}
           </tbody>
         </table>
+        </div>
         {filteredRecords.length === 0 && (
           <div className="text-center py-20">
             <Milk className="mx-auto text-outline-variant mb-4" size={48} />

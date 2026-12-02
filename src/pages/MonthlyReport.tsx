@@ -249,8 +249,8 @@ export default function MonthlyReport() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-outline-variant/20 flex flex-wrap gap-4 items-end print:hidden">
-        <div className="flex-1 min-w-[200px]">
+      <div className="bg-white p-4 rounded-xl shadow-sm border border-outline-variant/20 flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
+        <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">Select Month</label>
           <div className="relative">
             <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
@@ -266,16 +266,16 @@ export default function MonthlyReport() {
                   setSelectedMonth(e.target.value);
                 }
               }}
-              className="w-full pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 outline-none"
+              className="w-full pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 outline-none h-10"
             />
           </div>
         </div>
-        <div className="flex-1 min-w-[200px]">
+        <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">Filter by MCC</label>
           <select
             value={selectedMccId}
             onChange={(e) => setSelectedMccId(e.target.value)}
-            className="w-full px-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 outline-none"
+            className="w-full px-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 outline-none h-10"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => (
@@ -287,8 +287,8 @@ export default function MonthlyReport() {
 
       {/* Report Table */}
       <div className="bg-white rounded-xl shadow-lg border border-outline-variant/20 overflow-hidden">
-        <div className="p-6 border-b border-outline-variant/20 bg-surface-dim/30">
-          <div className="flex items-center justify-between">
+        <div className="p-4 sm:p-6 border-b border-outline-variant/20 bg-surface-dim/30">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold text-primary">Monthly Collection Summary</h2>
               <p className="text-sm text-on-surface-variant">{reportData.monthLabel}</p>

@@ -1214,8 +1214,8 @@ export default function Admin() {
       {/* User Management */}
       {activeTab === 'users' && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-4 items-center">
-            <div className="flex-1 min-w-[200px] relative">
+          <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
+            <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
               <input 
                 placeholder="Search users by name or email..." 
@@ -1224,7 +1224,7 @@ export default function Admin() {
                   setUserSearchTerm(e.target.value);
                   setUserPage(1);
                 }}
-                className="w-full pl-10 bg-surface-container-low border-none rounded-lg text-sm"
+                className="w-full pl-10 h-10 bg-surface-container-low border-none rounded-lg text-sm"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -1272,7 +1272,8 @@ export default function Admin() {
             )}
           </div>
           <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
-            <table className="w-full text-left">
+            <div className="overflow-x-auto custom-scrollbar-light">
+            <table className="w-full text-left min-w-[640px]">
               <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
                 <tr>
                   <th className="px-6 py-3">User</th>
@@ -1337,15 +1338,16 @@ export default function Admin() {
                 </tr>
               </tfoot>
             </table>
+            </div>
           </div>
           
           {/* User Pagination */}
           {filteredUsers.length > pageSize && (
-            <div className="flex items-center justify-between px-6 py-4 bg-white border border-outline-variant/20 rounded-xl shadow-sm">
-              <p className="text-xs text-on-surface-variant">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-outline-variant/20 rounded-xl shadow-sm">
+              <p className="text-xs text-on-surface-variant text-center sm:text-left">
                 Showing <span className="font-bold text-on-surface">{(userPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(userPage * pageSize, filteredUsers.length)}</span> of <span className="font-bold text-on-surface">{filteredUsers.length}</span> users
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button 
                   disabled={userPage === 1}
                   onClick={() => setUserPage(p => p - 1)}
@@ -1353,7 +1355,7 @@ export default function Admin() {
                 >
                   <ChevronLeft size={16} />
                 </button>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-center gap-1">
                   {Array.from({ length: Math.ceil(filteredUsers.length / pageSize) }).map((_, i) => (
                     <button
                       key={i}
@@ -1383,36 +1385,36 @@ export default function Admin() {
       {/* MCC Management */}
       {activeTab === 'mccs' && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-4 items-center">
-            <div className="flex-1 min-w-[200px] relative">
+          <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
+            <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
               <input 
                 placeholder="Search MCCs by name or location..." 
                 value={mccSearchTerm}
                 onChange={e => setMccSearchTerm(e.target.value)}
-                className="w-full pl-10 bg-surface-container-low border-none rounded-lg text-sm"
+                className="w-full pl-10 h-10 bg-surface-container-low border-none rounded-lg text-sm"
               />
             </div>
-            <button onClick={() => setIsAddingMcc(true)} className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2">
+            <button onClick={() => setIsAddingMcc(true)} className="w-full sm:w-auto bg-primary text-white px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-2 text-sm">
               <Plus size={18} /> Add MCC
             </button>
           </div>
 
       {/* MCC Modal */}
       {(isAddingMcc || selectedMcc) && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-in fade-in duration-200">
-          <div className="bg-white rounded-[2rem] w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-6 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center bg-surface-container-low shrink-0">
-              <div>
-                <h2 className="text-2xl font-black tracking-tight">{selectedMcc ? 'Edit MCC' : 'Add New MCC'}</h2>
-                <p className="text-xs text-on-surface-variant font-bold uppercase tracking-widest">{selectedMcc ? 'Update existing collection center & public listing' : 'Register a new collection center & publish to locator'}</p>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 z-[100] animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-2xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-4 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-lg sm:text-2xl font-black tracking-tight truncate">{selectedMcc ? 'Edit MCC' : 'Add New MCC'}</h2>
+                <p className="text-[11px] sm:text-xs text-on-surface-variant font-bold uppercase tracking-widest truncate">{selectedMcc ? 'Update existing collection center & public listing' : 'Register a new collection center & publish to locator'}</p>
               </div>
-              <button onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors">
+              <button onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
                 <X size={24} />
               </button>
             </div>
             
-            <form onSubmit={selectedMcc ? handleUpdateMcc : handleAddMcc} className="p-6 sm:p-8 space-y-6 overflow-y-auto">
+            <form onSubmit={selectedMcc ? handleUpdateMcc : handleAddMcc} className="p-4 sm:p-8 space-y-6 overflow-y-auto flex-1">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">MCC Name</label>
@@ -1566,19 +1568,19 @@ export default function Admin() {
 
       {/* Driver Modal */}
       {(isAddingDriver || selectedDriver) && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-in fade-in duration-200">
-          <div className="bg-white rounded-[2rem] w-full max-w-lg shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-8 border-b border-outline-variant/10 flex justify-between items-center bg-surface-container-low">
-              <div>
-                <h2 className="text-2xl font-black tracking-tight">{selectedDriver ? 'Edit Driver' : 'Add New Driver'}</h2>
-                <p className="text-xs text-on-surface-variant font-bold uppercase tracking-widest">{selectedDriver ? 'Update tanker personnel' : 'Register a new tanker driver'}</p>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 z-[100] animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-lg max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-4 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-lg sm:text-2xl font-black tracking-tight truncate">{selectedDriver ? 'Edit Driver' : 'Add New Driver'}</h2>
+                <p className="text-[11px] sm:text-xs text-on-surface-variant font-bold uppercase tracking-widest truncate">{selectedDriver ? 'Update tanker personnel' : 'Register a new tanker driver'}</p>
               </div>
-              <button onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors">
+              <button onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
                 <X size={24} />
               </button>
             </div>
             
-            <form onSubmit={selectedDriver ? handleUpdateDriver : handleAddDriver} className="p-8 space-y-6">
+            <form onSubmit={selectedDriver ? handleUpdateDriver : handleAddDriver} className="p-4 sm:p-8 space-y-5 overflow-y-auto flex-1">
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Driver Name</label>
@@ -1701,7 +1703,8 @@ export default function Admin() {
             </form>
           )}
           <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
-            <table className="w-full text-left">
+            <div className="overflow-x-auto custom-scrollbar-light">
+            <table className="w-full text-left min-w-[540px]">
               <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
                 <tr>
                   <th className="px-6 py-3">Driver Name</th>
@@ -1726,6 +1729,7 @@ export default function Admin() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1765,19 +1769,19 @@ export default function Admin() {
             </div>
       {/* Seller Modal */}
       {(isAddingSeller || selectedSeller) && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100] animate-in fade-in duration-200">
-          <div className="bg-white rounded-[2rem] w-full max-w-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-8 border-b border-outline-variant/10 flex justify-between items-center bg-surface-container-low">
-              <div>
-                <h2 className="text-2xl font-black tracking-tight">{selectedSeller ? 'Edit Supplier' : 'Add New Supplier'}</h2>
-                <p className="text-xs text-on-surface-variant font-bold uppercase tracking-widest">{selectedSeller ? 'Update supplier information' : 'Register a new milk supplier'}</p>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 z-[100] animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-2xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-4 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-lg sm:text-2xl font-black tracking-tight truncate">{selectedSeller ? 'Edit Supplier' : 'Add New Supplier'}</h2>
+                <p className="text-[11px] sm:text-xs text-on-surface-variant font-bold uppercase tracking-widest truncate">{selectedSeller ? 'Update supplier information' : 'Register a new milk supplier'}</p>
               </div>
-              <button onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors">
+              <button onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
                 <X size={24} />
               </button>
             </div>
             
-            <form onSubmit={selectedSeller ? handleUpdateSeller : handleAddSeller} className="p-8 space-y-6">
+            <form onSubmit={selectedSeller ? handleUpdateSeller : handleAddSeller} className="p-4 sm:p-8 space-y-6 overflow-y-auto flex-1">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Supplier Name</label>
@@ -1894,7 +1898,8 @@ export default function Admin() {
             </form>
           )}
           <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
-            <table className="w-full text-left">
+            <div className="overflow-x-auto custom-scrollbar-light">
+            <table className="w-full text-left min-w-[640px]">
               <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
                 <tr>
                   <th className="px-6 py-3 w-16">S/N</th>
@@ -1969,15 +1974,16 @@ export default function Admin() {
                 </tr>
               </tfoot>
             </table>
+            </div>
           </div>
 
           {/* Seller Pagination */}
           {filteredSellers.length > pageSize && (
-            <div className="flex items-center justify-between px-6 py-4 bg-white border border-outline-variant/20 rounded-xl shadow-sm">
-              <p className="text-xs text-on-surface-variant">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-outline-variant/20 rounded-xl shadow-sm">
+              <p className="text-xs text-on-surface-variant text-center sm:text-left">
                 Showing <span className="font-bold text-on-surface">{(sellerPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(sellerPage * pageSize, filteredSellers.length)}</span> of <span className="font-bold text-on-surface">{filteredSellers.length}</span> sellers
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button 
                   disabled={sellerPage === 1}
                   onClick={() => setSellerPage(p => p - 1)}
@@ -1985,7 +1991,7 @@ export default function Admin() {
                 >
                   <ChevronLeft size={16} />
                 </button>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-center gap-1">
                   {Array.from({ length: Math.ceil(filteredSellers.length / pageSize) }).map((_, i) => (
                     <button
                       key={i}
@@ -2014,13 +2020,13 @@ export default function Admin() {
 
       {/* User Edit Modal */}
       {selectedUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">Edit User Details</h2>
-              <button onClick={() => setSelectedUser(null)} className="p-1 hover:bg-surface-container-low rounded-full"><X size={20} /></button>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2.5 sm:p-4 z-50">
+          <div className="bg-white rounded-2xl w-full max-w-md max-h-[92dvh] flex flex-col p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center mb-4 sm:mb-6 shrink-0">
+              <h2 className="text-lg sm:text-xl font-bold truncate">Edit User Details</h2>
+              <button onClick={() => setSelectedUser(null)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
             </div>
-            <form onSubmit={handleUpdateUser} className="space-y-4 max-h-[80vh] overflow-y-auto pr-2 custom-scrollbar">
+            <form onSubmit={handleUpdateUser} className="space-y-4 flex-1 overflow-y-auto pr-1 sm:pr-2 custom-scrollbar">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-bold uppercase tracking-wider opacity-60">Full Name</label>
@@ -2166,13 +2172,13 @@ export default function Admin() {
 
       {/* Driver Edit Modal */}
       {selectedDriver && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">Edit Driver Details</h2>
-              <button onClick={() => setSelectedDriver(null)} className="p-1 hover:bg-surface-container-low rounded-full"><X size={20} /></button>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2.5 sm:p-4 z-50">
+          <div className="bg-white rounded-2xl w-full max-w-md max-h-[92dvh] flex flex-col p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center mb-4 sm:mb-6 shrink-0">
+              <h2 className="text-lg sm:text-xl font-bold truncate">Edit Driver Details</h2>
+              <button onClick={() => setSelectedDriver(null)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
             </div>
-            <form onSubmit={handleUpdateDriver} className="space-y-4">
+            <form onSubmit={handleUpdateDriver} className="space-y-4 overflow-y-auto flex-1 pr-1">
               <div className="space-y-1">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">Full Name</label>
                 <input 
@@ -2211,13 +2217,13 @@ export default function Admin() {
 
       {/* Seller Edit Modal */}
       {selectedSeller && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">Edit Seller Details</h2>
-              <button onClick={() => setSelectedSeller(null)} className="p-1 hover:bg-surface-container-low rounded-full"><X size={20} /></button>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2.5 sm:p-4 z-50">
+          <div className="bg-white rounded-2xl w-full max-w-md max-h-[92dvh] flex flex-col p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center mb-4 sm:mb-6 shrink-0">
+              <h2 className="text-lg sm:text-xl font-bold truncate">Edit Seller Details</h2>
+              <button onClick={() => setSelectedSeller(null)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
             </div>
-            <form onSubmit={handleUpdateSeller} className="space-y-4">
+            <form onSubmit={handleUpdateSeller} className="space-y-4 overflow-y-auto flex-1 pr-1">
               <div className="space-y-1">
                 <label className="text-xs font-bold uppercase tracking-wider opacity-60">Full Name</label>
                 <input 
@@ -2601,22 +2607,22 @@ export default function Admin() {
 
             return (
               <div
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 z-50 animate-in fade-in duration-200"
+                className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6 z-50 animate-in fade-in duration-200"
                 onClick={() => setActiveSectionModalId(null)}
               >
                 <div
-                  className="bg-white rounded-[2rem] w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+                  className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-5xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
                   onClick={e => e.stopPropagation()}
                 >
                   {/* Modal Header */}
-                  <div className="p-5 sm:p-7 border-b border-outline-variant/15 flex items-center justify-between gap-4 bg-surface-container-low shrink-0">
+                  <div className="p-4 sm:p-7 border-b border-outline-variant/15 flex items-center justify-between gap-2 sm:gap-4 bg-surface-container-low shrink-0">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-9 h-9 rounded-xl bg-primary text-white text-sm font-black flex items-center justify-center shrink-0">
+                      <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary text-white text-sm font-black flex items-center justify-center shrink-0">
                         {modalIdx + 1}
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-lg sm:text-xl font-black tracking-tight text-on-surface truncate">
+                          <h2 className="text-base sm:text-xl font-black tracking-tight text-on-surface truncate">
                             {activeSec.label}
                           </h2>
                           <span className="text-[11px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-outline-variant/15">
@@ -2646,7 +2652,7 @@ export default function Admin() {
                   </div>
 
                   {/* Modal Scrollable Body */}
-                  <div className="p-5 sm:p-7 space-y-6 overflow-y-auto custom-scrollbar">
+                  <div className="p-4 sm:p-7 space-y-6 overflow-y-auto custom-scrollbar">
                     {homepageNotice && homepageNotice.type === 'error' && (
                       <div className="p-3.5 rounded-xl border bg-red-50 border-red-200 text-red-800 text-xs font-bold flex items-center justify-between gap-2">
                         <span>{homepageNotice.text}</span>
@@ -4144,11 +4150,11 @@ export default function Admin() {
                   </div>
 
                   {/* Modal Footer */}
-                  <div className="p-5 sm:p-6 border-t border-outline-variant/15 bg-surface-container-low flex flex-wrap items-center justify-between gap-3 shrink-0">
+                  <div className="p-4 sm:p-6 border-t border-outline-variant/15 bg-surface-container-low flex flex-wrap items-center justify-between gap-3 shrink-0">
                     <span className="text-xs text-on-surface-variant font-medium">
                       Changes are saved directly to the live Jamukaya database.
                     </span>
-                    <div className="flex items-center gap-3 ml-auto">
+                    <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 w-full sm:w-auto sm:ml-auto">
                       <button
                         type="button"
                         onClick={() => setActiveSectionModalId(null)}
@@ -4333,23 +4339,23 @@ export default function Admin() {
                   <h3 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">Appearance &amp; Branding</h3>
                   <div className="grid grid-cols-1 gap-4">
                     <div className="p-4 bg-surface-container-low rounded-xl border border-outline-variant/10">
-                      <div className="flex justify-between items-center mb-4">
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-4">
                         <span className="text-xs font-bold">Standard Logo (Red — Top Nav Bar)</span>
-                        <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'logoRed')} className="text-xs" />
+                        <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'logoRed')} className="text-xs max-w-full w-full sm:w-auto" />
                       </div>
                       {(settings.logoRed || settings.logoUrl) && <img src={settings.logoRed || settings.logoUrl} className="h-10 object-contain" />}
                     </div>
                     <div className="p-4 bg-red-600 rounded-xl">
-                      <div className="flex justify-between items-center mb-4 text-white">
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-4 text-white">
                         <span className="text-xs font-bold">Reverse Logo (White — Red Footer)</span>
-                        <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'logoWhite')} className="text-xs" />
+                        <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'logoWhite')} className="text-xs max-w-full w-full sm:w-auto" />
                       </div>
                       {(settings.logoWhite || settings.logoUrl) && <img src={settings.logoWhite || settings.logoUrl} className="h-10 object-contain" />}
                     </div>
                     <div className="p-4 bg-surface-container-low rounded-xl border border-outline-variant/10">
-                      <div className="flex justify-between items-center mb-4">
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-4">
                         <span className="text-xs font-bold">Login Background Image</span>
-                        <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'loginBgUrl')} className="text-xs" />
+                        <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'loginBgUrl')} className="text-xs max-w-full w-full sm:w-auto" />
                       </div>
                       {settings.loginBgUrl && <img src={settings.loginBgUrl} className="h-20 w-full object-cover rounded-lg" />}
                     </div>

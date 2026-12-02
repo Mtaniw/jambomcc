@@ -145,8 +145,8 @@ export default function MilkCansIssuedReport() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-4 items-end">
-        <div className="flex-1 min-w-[200px] space-y-1">
+      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+        <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-1">
           <label className="text-[10px] font-bold uppercase opacity-60">Search Seller or Driver</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
@@ -159,7 +159,7 @@ export default function MilkCansIssuedReport() {
           </div>
         </div>
 
-        <div className="w-44 space-y-1">
+        <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
           <DateInput 
             value={startDate} 
             onChange={setStartDate} 
@@ -167,7 +167,7 @@ export default function MilkCansIssuedReport() {
           />
         </div>
 
-        <div className="w-44 space-y-1">
+        <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
           <DateInput 
             value={endDate} 
             onChange={setEndDate} 
@@ -175,12 +175,12 @@ export default function MilkCansIssuedReport() {
           />
         </div>
         {isGlobalViewer && (
-          <select value={mccFilter} onChange={e => setMccFilter(e.target.value)} className="bg-surface-container-low border-none rounded-lg text-sm">
+          <select value={mccFilter} onChange={e => setMccFilter(e.target.value)} className="w-full sm:w-44 bg-surface-container-low border-none rounded-lg text-sm h-10 px-3">
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
           </select>
         )}
-        <div className="flex gap-2">
+        <div className="flex gap-2 w-full sm:w-auto justify-end">
           <button onClick={exportToExcel} className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors" title="Export to Excel">
             <Download size={20} />
           </button>
@@ -191,7 +191,8 @@ export default function MilkCansIssuedReport() {
       </div>
 
       <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
-        <table className="w-full text-left">
+        <div className="overflow-x-auto custom-scrollbar-light">
+        <table className="w-full text-left min-w-[640px]">
           <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
             <tr>
               <th className="px-6 py-3">Date</th>
@@ -236,6 +237,7 @@ export default function MilkCansIssuedReport() {
             ))}
           </tbody>
         </table>
+        </div>
         {filteredRecords.length === 0 && (
           <div className="text-center py-20">
             <Milk className="mx-auto text-outline-variant mb-4" size={48} />

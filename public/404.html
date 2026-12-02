@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <title>Jambo MCC Management System</title>
+    <script>
+      (function () {
+        var l = window.location;
+        // Do not redirect missing static asset files (.js, .css, .jpg, etc.)
+        if (/\.[a-z0-9]+$/i.test(l.pathname)) return;
+        var parts = l.pathname.split('/').filter(Boolean);
+        // Preserve GitHub Pages repository base segment (e.g. /jambomcc/) if present
+        var base = parts.length > 0 && l.hostname.endsWith('github.io') ? '/' + parts[0] + '/' : '/';
+        var route = parts.length > 0 && l.hostname.endsWith('github.io')
+          ? parts.slice(1).join('/')
+          : parts.join('/');
+        var hashTarget = route ? '#/' + route + (l.search || '') + (l.hash ? l.hash.replace(/^#/, '') : '') : (l.hash || '#/');
+        l.replace(l.origin + base + hashTarget);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

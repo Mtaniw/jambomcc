@@ -197,12 +197,12 @@ export default function TankerWeeklyReport() {
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
         </div>
       )}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Tanker Loading & Delivery Report</h1>
+          <h1 className="text-xl sm:text-2xl font-bold">Tanker Loading & Delivery Report</h1>
           <p className="text-on-surface-variant text-sm">Detailed analysis of milk transportation and arrival</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button onClick={() => window.print()} className="p-2 bg-white border border-outline-variant/30 rounded-lg hover:bg-surface-dim transition-colors"><Printer size={18} /></button>
           <button onClick={exportToExcel} className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 shadow-sm transition-colors"><FileSpreadsheet size={18} /></button>
           <button onClick={exportToPDF} className="p-2 bg-primary text-white rounded-lg hover:bg-primary-dim shadow-sm transition-colors"><FileDown size={18} /></button>
@@ -210,8 +210,8 @@ export default function TankerWeeklyReport() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-4 items-end">
-        <div className="w-48">
+      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+        <div className="w-[calc(50%-0.375rem)] sm:w-48">
           <DateInput 
             value={dateRange.start}
             onChange={val => setDateRange(prev => ({ ...prev, start: val }))}
@@ -219,7 +219,7 @@ export default function TankerWeeklyReport() {
           />
         </div>
 
-        <div className="w-48">
+        <div className="w-[calc(50%-0.375rem)] sm:w-48">
           <DateInput 
             value={dateRange.end}
             onChange={val => setDateRange(prev => ({ ...prev, end: val }))}
@@ -227,7 +227,7 @@ export default function TankerWeeklyReport() {
           />
         </div>
 
-        <div className="w-48">
+        <div className="w-full sm:w-48">
           <label className="text-[10px] font-bold uppercase opacity-60 mb-1 block">MCC Filter</label>
           <select 
             value={mccFilter} 
@@ -239,18 +239,18 @@ export default function TankerWeeklyReport() {
           </select>
         </div>
 
-        <div className="ml-auto flex items-center gap-6">
-          <div className="text-right">
+        <div className="w-full lg:w-auto lg:ml-auto grid grid-cols-3 sm:flex items-center gap-3 sm:gap-6 pt-2 lg:pt-0 border-t lg:border-t-0 border-outline-variant/10">
+          <div className="text-left sm:text-right">
             <p className="text-[10px] font-bold uppercase text-on-surface-variant">Total Sent</p>
-            <p className="font-bold text-primary">{formatNumber(reportData.totals.sent, 2)} L</p>
+            <p className="font-bold text-primary text-xs sm:text-sm">{formatNumber(reportData.totals.sent, 2)} L</p>
           </div>
-          <div className="text-right">
+          <div className="text-center sm:text-right">
             <p className="text-[10px] font-bold uppercase text-on-surface-variant">Total Received</p>
-            <p className="font-bold text-green-600">{formatNumber(reportData.totals.received, 2)} L</p>
+            <p className="font-bold text-green-600 text-xs sm:text-sm">{formatNumber(reportData.totals.received, 2)} L</p>
           </div>
           <div className="text-right">
             <p className="text-[10px] font-bold uppercase text-on-surface-variant">Total Diff</p>
-            <p className="font-bold text-error">{formatNumber(reportData.totals.diff, 2)} L</p>
+            <p className="font-bold text-error text-xs sm:text-sm">{formatNumber(reportData.totals.diff, 2)} L</p>
           </div>
         </div>
       </div>
@@ -296,29 +296,34 @@ export default function TankerWeeklyReport() {
                   </div>
                 </div>
                 
-                <div className="flex items-center gap-8">
-                  <div className="text-center">
+                <div className="w-full lg:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 sm:gap-8">
+                  <div className="text-left sm:text-center">
                     <p className="text-[10px] font-bold uppercase text-on-surface-variant">MCC</p>
-                    <p className="font-bold text-sm">{mcc?.name || 'Unknown'}</p>
+                    <p className="font-bold text-sm truncate">{mcc?.name || 'Unknown'}</p>
                   </div>
-                  <div className="text-center">
+                  <div className="text-left sm:text-center">
                     <p className="text-[10px] font-bold uppercase text-on-surface-variant">Sent</p>
                     <p className="font-bold text-sm">{formatNumber(row.litresLoaded, 2)} L</p>
                   </div>
-                  <div className="text-center">
+                  <div className="text-left sm:text-center">
                     <p className="text-[10px] font-bold uppercase text-on-surface-variant">Received</p>
                     <p className="font-bold text-green-600 text-sm">{formatNumber(row.qtyReceived, 2)} L</p>
                   </div>
-                  <div className="text-right min-w-[100px]">
-                    <p className="text-[10px] font-bold uppercase text-on-surface-variant">Status</p>
-                    <div className={cn(
-                      "px-3 py-1 rounded-full text-[10px] font-bold uppercase inline-block",
-                      row.receivedAt ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
-                    )}>
-                      {row.factoryStatus || (row.receivedAt ? 'Received' : 'In Transit')}
+                  <div className="text-left sm:text-right sm:min-w-[100px] flex items-center justify-between sm:block col-span-2 sm:col-span-1">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-on-surface-variant">Status</p>
+                      <div className={cn(
+                        "px-3 py-1 rounded-full text-[10px] font-bold uppercase inline-block",
+                        row.receivedAt ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
+                      )}>
+                        {row.factoryStatus || (row.receivedAt ? 'Received' : 'In Transit')}
+                      </div>
+                    </div>
+                    <div className="text-on-surface-variant sm:hidden">
+                      {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                     </div>
                   </div>
-                  <div className="text-on-surface-variant ml-2">
+                  <div className="hidden sm:block text-on-surface-variant ml-2">
                     {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                   </div>
                 </div>
@@ -487,19 +492,19 @@ export default function TankerWeeklyReport() {
 
       {/* Pagination Controls */}
       {totalPages > 1 && (
-        <div className="bg-white px-6 py-4 rounded-xl border border-outline-variant/20 shadow-sm flex items-center justify-between">
-          <div className="text-xs text-on-surface-variant">
+        <div className="bg-white px-4 sm:px-6 py-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-xs text-on-surface-variant text-center sm:text-left">
             Showing <span className="font-bold">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold">{Math.min(currentPage * pageSize, reportData.rows.length)}</span> of <span className="font-bold">{reportData.rows.length}</span> dispatches
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button 
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Previous
             </button>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center justify-center gap-1">
               {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                 let pageNum;
                 if (totalPages <= 5) pageNum = i + 1;
@@ -512,7 +517,7 @@ export default function TankerWeeklyReport() {
                     key={pageNum}
                     onClick={() => setCurrentPage(pageNum)}
                     className={cn(
-                      "w-10 h-10 rounded-lg text-xs font-bold transition-all",
+                      "w-8 h-8 sm:w-10 sm:h-10 rounded-lg text-xs font-bold transition-all",
                       currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-outline-variant/30 hover:bg-surface-dim"
                     )}
                   >

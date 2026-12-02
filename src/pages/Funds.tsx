@@ -451,8 +451,8 @@ export default function Funds() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-4 items-end">
-        <div className="w-44 space-y-1">
+      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+        <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
           <DateInput 
             value={startDate} 
             onChange={setStartDate}
@@ -460,7 +460,7 @@ export default function Funds() {
           />
         </div>
 
-        <div className="w-44 space-y-1">
+        <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
           <DateInput 
             value={endDate} 
             onChange={setEndDate}
@@ -468,7 +468,7 @@ export default function Funds() {
           />
         </div>
 
-        <div className="w-48">
+        <div className="w-full sm:w-48">
           <label className="text-[10px] font-bold uppercase opacity-60 mb-1 block">Sort Order</label>
           <select 
             value={sortOrder} 
@@ -480,7 +480,7 @@ export default function Funds() {
           </select>
         </div>
 
-        <div className="text-xs text-on-surface-variant font-medium ml-auto pb-2">
+        <div className="text-xs text-on-surface-variant font-medium w-full sm:w-auto sm:ml-auto pb-1 sm:pb-2">
           Filtered records reconcile the balance shown above.
         </div>
       </div>
@@ -601,19 +601,19 @@ export default function Funds() {
             onToggleRemoveExisting={setRemoveExistingReceipt}
           />
 
-          <div className="flex justify-end gap-3 pt-6 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-6 border-t border-outline-variant/10">
             <button 
               type="button" 
               onClick={resetModalState}
               disabled={isSaving}
-              className="px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest disabled:opacity-50"
+              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest disabled:opacity-50 text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
               disabled={isSaving}
-              className="bg-primary text-white px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2 disabled:opacity-50"
+              className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2 disabled:opacity-50"
             >
               {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
               {isSaving ? 'Saving...' : (editingFund ? 'Update Record' : 'Save Record')}
@@ -623,11 +623,12 @@ export default function Funds() {
       </Modal>
 
       <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-outline-variant/20 flex justify-between items-center">
+        <div className="px-4 sm:px-6 py-4 border-b border-outline-variant/20 flex flex-wrap justify-between items-center gap-2">
           <h3 className="font-bold text-on-surface">Funds History</h3>
           <p className="text-xs font-bold text-on-surface-variant print:block hidden">Total Records: {funds.length}</p>
         </div>
-        <table className="w-full text-left">
+        <div className="overflow-x-auto custom-scrollbar-light">
+        <table className="w-full text-left min-w-[680px]">
           <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
             <tr>
               <th className="px-6 py-3 w-10">#</th>
@@ -732,6 +733,7 @@ export default function Funds() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
       </div>
 

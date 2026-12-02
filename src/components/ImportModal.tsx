@@ -98,34 +98,34 @@ export function ImportModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[100]">
-      <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-        <div className="p-6 border-b border-outline-variant/10 flex justify-between items-center bg-surface-container-low">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary/10 text-primary rounded-lg">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2.5 sm:p-4 z-[100]">
+      <div className="bg-white rounded-2xl w-full max-w-xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="p-4 sm:p-6 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 bg-primary/10 text-primary rounded-lg shrink-0">
               <Upload size={20} />
             </div>
-            <h2 className="text-xl font-bold">{title}</h2>
+            <h2 className="text-base sm:text-xl font-bold truncate">{title}</h2>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-surface-container-high rounded-full transition-colors">
+          <button onClick={onClose} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
             <X size={20} />
           </button>
         </div>
 
-        <div className="p-8 space-y-6">
+        <div className="p-4 sm:p-8 space-y-5 sm:space-y-6 overflow-y-auto flex-1">
           {!success ? (
             <>
-              <div className="bg-primary/5 border border-primary/10 rounded-xl p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <FileText className="text-primary" size={24} />
-                  <div>
+              <div className="bg-primary/5 border border-primary/10 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <FileText className="text-primary shrink-0" size={24} />
+                  <div className="min-w-0">
                     <p className="text-sm font-bold">Need a template?</p>
                     <p className="text-xs text-on-surface-variant">Download our pre-formatted Excel template.</p>
                   </div>
                 </div>
                 <button 
                   onClick={downloadTemplate}
-                  className="flex items-center gap-2 text-xs font-bold text-primary hover:underline"
+                  className="flex items-center gap-2 text-xs font-bold text-primary hover:underline shrink-0"
                 >
                   <Download size={16} /> Download
                 </button>
@@ -134,7 +134,7 @@ export function ImportModal({
               <div 
                 onClick={() => fileInputRef.current?.click()}
                 className={cn(
-                  "border-2 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center gap-4 cursor-pointer transition-all",
+                  "border-2 border-dashed rounded-2xl p-6 sm:p-10 flex flex-col items-center justify-center gap-4 cursor-pointer transition-all",
                   file ? "border-primary bg-primary/5" : "border-outline-variant hover:border-primary hover:bg-surface-container-low"
                 )}
               >
@@ -152,14 +152,14 @@ export function ImportModal({
                   <Upload size={32} />
                 </div>
                 <div className="text-center">
-                  <p className="font-bold">{file ? file.name : "Click to upload or drag and drop"}</p>
+                  <p className="font-bold break-all">{file ? file.name : "Click to upload or drag and drop"}</p>
                   <p className="text-xs text-on-surface-variant mt-1">Excel or CSV files only (Max 10MB)</p>
                 </div>
               </div>
 
               {error && (
                 <div className="bg-error/10 border border-error/20 text-error p-4 rounded-xl flex items-center gap-3">
-                  <AlertCircle size={20} />
+                  <AlertCircle size={20} className="shrink-0" />
                   <p className="text-sm font-medium">{error}</p>
                 </div>
               )}
@@ -167,13 +167,13 @@ export function ImportModal({
               {data.length > 0 && !error && (
                 <div className="bg-green-50 border border-green-100 text-green-700 p-4 rounded-xl flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <Check size={20} />
+                    <Check size={20} className="shrink-0" />
                     <p className="text-sm font-medium">Ready to import {data.length} records</p>
                   </div>
                 </div>
               )}
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex flex-col-reverse sm:flex-row gap-3 pt-4">
                 <button 
                   onClick={onClose}
                   className="flex-1 py-3 font-bold text-on-surface-variant hover:bg-surface-container-low rounded-xl transition-colors"

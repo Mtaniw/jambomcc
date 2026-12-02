@@ -111,22 +111,22 @@ export default function Sellers() {
 
   return (
     <div className="space-y-8 pb-10">
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-4xl font-black text-on-surface tracking-tighter">Seller Directory</h1>
+          <h1 className="text-2xl sm:text-4xl font-black text-on-surface tracking-tighter">Seller Directory</h1>
           <p className="text-on-surface-variant font-medium mt-1">Manage registered milk suppliers</p>
         </div>
         <button 
           onClick={() => setIsAdding(true)}
-          className="bg-primary text-white px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-widest flex items-center gap-3 shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 transition-all"
+          className="bg-primary text-white px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 transition-all w-full sm:w-auto"
         >
           <Plus size={20} /> Add Seller
         </button>
       </div>
 
       {/* Filters- Branded rounded-2xl */}
-      <div className="bg-white p-6 rounded-[2rem] border border-outline-variant/20 shadow-sm flex flex-wrap gap-6 items-end">
-        <div className="flex-1 min-w-0 w-full sm:min-w-[240px]">
+      <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-[2rem] border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-6 items-end">
+        <div className="w-full sm:flex-1 sm:min-w-[240px]">
           <label className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant mb-2 block ml-1">Search Sellers</label>
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" size={20} />
@@ -138,24 +138,24 @@ export default function Sellers() {
             />
           </div>
         </div>
-        <div className="w-40">
+        <div className="w-[calc(50%-0.375rem)] sm:w-40">
           <label className="text-[10px] font-bold uppercase opacity-60 mb-1 block">Status</label>
           <select 
             value={statusFilter} 
             onChange={e => setStatusFilter(e.target.value as any)}
-            className="w-full p-2 bg-surface-container-low border-none rounded-lg text-sm font-bold"
+            className="w-full p-2 h-10 bg-surface-container-low border-none rounded-lg text-sm font-bold"
           >
             <option value="all">All Status</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
         </div>
-        <div className="w-48">
+        <div className="w-[calc(50%-0.375rem)] sm:w-48">
           <label className="text-[10px] font-bold uppercase opacity-60 mb-1 block">MCC</label>
           <select 
             value={mccFilter} 
             onChange={e => setMccFilter(e.target.value)}
-            className="w-full p-2 bg-surface-container-low border-none rounded-lg text-sm font-bold"
+            className="w-full p-2 h-10 bg-surface-container-low border-none rounded-lg text-sm font-bold"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -332,20 +332,20 @@ export default function Sellers() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
             <button 
               type="button" 
               onClick={() => {
                 setIsAdding(false);
                 setSelectedSeller(null);
               }}
-              className="px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest"
+              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
-              className="bg-primary text-white px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2"
+              className="w-full sm:w-auto bg-primary text-white px-8 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center justify-center gap-2"
             >
               <Check size={18} />
               {selectedSeller ? 'Update Supplier' : 'Register Supplier'}

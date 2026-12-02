@@ -22,12 +22,23 @@
 @layer base {
   html,
   body {
+    max-width: 100%;
     overflow-x: clip;
     min-height: 100%;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     @apply bg-surface text-on-surface font-sans antialiased;
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 }
 

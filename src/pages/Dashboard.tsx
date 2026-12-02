@@ -600,20 +600,20 @@ export default function Dashboard() {
           <h1 className="text-3xl md:text-4xl font-black tracking-tight text-on-surface">Dashboard Overview</h1>
           <p className="text-on-surface-variant font-medium text-sm">{globalSettings?.systemName || 'Real-time performance metrics for Jambo MCC'}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           {isGlobalViewer && (
             <select 
               value={selectedMccId} 
               onChange={e => setSelectedMccId(e.target.value)}
-              className="bg-white border border-outline-variant/20 rounded-lg px-4 py-2 text-sm font-bold shadow-sm focus:ring-2 focus:ring-primary/20 outline-none h-10"
+              className="w-full sm:w-auto bg-white border border-outline-variant/20 rounded-lg px-4 py-2 text-sm font-bold shadow-sm focus:ring-2 focus:ring-primary/20 outline-none h-10"
             >
               <option value="all">All MCCs</option>
               {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
             </select>
           )}
           
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center bg-surface-container-low p-1 rounded-lg">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center bg-surface-container-low p-1 rounded-lg w-full sm:w-auto gap-0.5">
               {(['daily', 'weekly', 'monthly', 'all', 'custom'] as const).map((t) => (
                 <button
                   key={t}
@@ -634,7 +634,7 @@ export default function Dashboard() {
                   }
                 }}
                   className={cn(
-                    "px-4 py-1.5 text-[10px] font-bold rounded-md transition-all capitalize",
+                    "px-3 sm:px-4 py-1.5 text-[10px] font-bold rounded-md transition-all capitalize",
                     timeframe === t ? "bg-white text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"
                   )}
                 >
@@ -643,7 +643,7 @@ export default function Dashboard() {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 bg-surface-container-low p-1 rounded-lg border border-outline-variant/30">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-surface-container-low p-1 rounded-lg border border-outline-variant/30 w-full sm:w-auto">
               <DateInput 
                 value={startDate} 
                 onChange={val => {
@@ -651,6 +651,7 @@ export default function Dashboard() {
                   setTimeframe('custom');
                 }}
                 label="From"
+                className="flex-1 min-w-[125px] sm:flex-none"
               />
               <div className="hidden sm:block w-px h-8 bg-outline-variant/30 self-end mb-1"></div>
               <DateInput 
@@ -660,6 +661,7 @@ export default function Dashboard() {
                   setTimeframe('custom');
                 }}
                 label="To"
+                className="flex-1 min-w-[125px] sm:flex-none"
               />
             </div>
           </div>
@@ -720,8 +722,8 @@ export default function Dashboard() {
 
       {/* Performance Chart */}
       {checkWidgetPerm('MCC Performance') && (
-        <div className="bg-white p-8 rounded-[2rem] border border-outline-variant/20 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div className="bg-white p-4 sm:p-8 rounded-2xl sm:rounded-[2rem] border border-outline-variant/20 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
             <div className="flex items-center gap-3">
               <div className="p-3 bg-primary/10 rounded-2xl text-primary">
                 <BarChart3 size={24} />
@@ -733,7 +735,7 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="h-[300px] w-full">
+          <div className="h-[240px] sm:h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
                 <defs>
@@ -812,37 +814,37 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Recent Activity */}
         {checkWidgetPerm('Recent Milk Intake') && (
-          <div className="lg:col-span-2 bg-white rounded-[2rem] border border-outline-variant/20 shadow-sm overflow-hidden">
-            <div className="px-8 py-6 border-b border-outline-variant/20 flex items-center justify-between">
-              <h3 className="font-black text-lg tracking-tight text-on-surface">Recent Milk Intake</h3>
+          <div className="lg:col-span-2 bg-white rounded-2xl sm:rounded-[2rem] border border-outline-variant/20 shadow-sm overflow-hidden">
+            <div className="px-4 sm:px-8 py-4 sm:py-6 border-b border-outline-variant/20 flex items-center justify-between gap-2">
+              <h3 className="font-black text-base sm:text-lg tracking-tight text-on-surface">Recent Milk Intake</h3>
               <button 
                 onClick={() => navigate(`/daily-register?mccId=${selectedMccId}`)}
-                className="text-xs font-black text-primary hover:underline bg-primary/5 px-3 py-1.5 rounded-full"
+                className="text-xs font-black text-primary hover:underline bg-primary/5 px-3 py-1.5 rounded-full shrink-0"
               >
                 View All
               </button>
             </div>
             <div className="overflow-x-auto max-h-[400px] overflow-y-auto custom-scrollbar-light">
-              <table className="w-full text-left">
+              <table className="w-full text-left min-w-[540px]">
                 <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-black">
                   <tr>
-                    <th className="px-8 py-4">Date</th>
-                    <th className="px-8 py-4">Seller Name</th>
-                    <th className="px-8 py-4">Quantity</th>
-                    <th className="px-8 py-4">Amount</th>
-                    <th className="px-8 py-4">Status</th>
+                    <th className="px-4 sm:px-8 py-4">Date</th>
+                    <th className="px-4 sm:px-8 py-4">Seller Name</th>
+                    <th className="px-4 sm:px-8 py-4">Quantity</th>
+                    <th className="px-4 sm:px-8 py-4">Amount</th>
+                    <th className="px-4 sm:px-8 py-4">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/10">
                   {recentEntries.map((entry) => (
                     <tr key={entry.id} className="hover:bg-primary/5 transition-colors">
-                      <td className="px-8 py-4 text-xs font-medium">{safeFormat(entry.date, 'dd/MM/yyyy')}</td>
-                      <td className="px-8 py-4 text-sm font-black">
+                      <td className="px-4 sm:px-8 py-4 text-xs font-medium">{safeFormat(entry.date, 'dd/MM/yyyy')}</td>
+                      <td className="px-4 sm:px-8 py-4 text-sm font-black">
                         {entry.manualSellerName || sellers.find(s => s.id === entry.sellerId)?.name || entry.sellerId || 'Unknown'}
                       </td>
-                      <td className="px-8 py-4 text-sm font-bold">{formatNumber(entry.quantity, 2, false, true)} {entry.unit}</td>
-                      <td className="px-8 py-4 text-sm font-black text-primary">TSh {formatNumber(entry.quantity * entry.pricePerUnit, 2, true, true)}</td>
-                      <td className="px-8 py-4">
+                      <td className="px-4 sm:px-8 py-4 text-sm font-bold">{formatNumber(entry.quantity, 2, false, true)} {entry.unit}</td>
+                      <td className="px-4 sm:px-8 py-4 text-sm font-black text-primary">TSh {formatNumber(entry.quantity * entry.pricePerUnit, 2, true, true)}</td>
+                      <td className="px-4 sm:px-8 py-4">
                         <span className={cn(
                           "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tight",
                           entry.status === 'PAID' ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
@@ -854,7 +856,7 @@ export default function Dashboard() {
                   ))}
                   {recentEntries.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-8 py-12 text-center text-on-surface-variant italic font-medium">No recent entries found</td>
+                      <td colSpan={5} className="px-4 sm:px-8 py-12 text-center text-on-surface-variant italic font-medium">No recent entries found</td>
                     </tr>
                   )}
                 </tbody>
@@ -865,9 +867,9 @@ export default function Dashboard() {
 
         {/* MCC Status */}
         {checkWidgetPerm('MCC Network Status') && (
-          <div className="bg-white rounded-[2rem] border border-outline-variant/20 shadow-sm p-8">
-            <div className="flex items-center justify-between mb-8">
-              <h3 className="font-black text-lg tracking-tight text-on-surface">Recent Tanker Movements</h3>
+          <div className="bg-white rounded-2xl sm:rounded-[2rem] border border-outline-variant/20 shadow-sm p-5 sm:p-8">
+            <div className="flex items-center justify-between gap-2 mb-6 sm:mb-8">
+              <h3 className="font-black text-base sm:text-lg tracking-tight text-on-surface">Recent Tanker Movements</h3>
               <button 
                 onClick={() => navigate('/factory-intake')}
                 className="text-[10px] font-black text-primary hover:underline bg-primary/5 px-3 py-1.5 rounded-full uppercase tracking-wider"

@@ -271,12 +271,12 @@ export default function FactoryIntake() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tight text-on-surface">Goods Received</h1>
-          <p className="text-on-surface-variant font-medium text-xs">Record liters received from MCC tankers (Factory Intake)</p>
+          <p className="text-on-surface-variant font-medium text-xs">Record liters received from MCC tankers (Milk Receiving Unit)</p>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <button 
             onClick={exportToPDF}
             className="bg-white border border-outline-variant/30 text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 hover:bg-surface-container-low transition-colors text-xs"
@@ -357,21 +357,21 @@ export default function FactoryIntake() {
       </div>
 
       <div className="space-y-4">
-        <div className="bg-white p-6 rounded-3xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-4 items-end">
-          <div className="flex-1 min-w-[200px] space-y-1">
+        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+          <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-1">
             <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 mb-1.5 block tracking-widest">Search</label>
             <div className="flex items-center gap-3 bg-surface-container-low px-3 h-9 rounded-lg">
-              <Search className="text-on-surface-variant" size={18} />
+              <Search className="text-on-surface-variant shrink-0" size={18} />
               <input 
                 placeholder="Truck Reg or Driver..." 
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="flex-1 bg-transparent border-none focus:ring-0 text-sm"
+                className="flex-1 min-w-0 bg-transparent border-none focus:ring-0 text-sm"
               />
             </div>
           </div>
           
-          <div className="w-36 space-y-1">
+          <div className="w-[calc(50%-0.375rem)] sm:w-36 space-y-1">
             <DateInput 
               value={startDate}
               onChange={setStartDate}
@@ -379,7 +379,7 @@ export default function FactoryIntake() {
             />
           </div>
 
-          <div className="w-36 space-y-1">
+          <div className="w-[calc(50%-0.375rem)] sm:w-36 space-y-1">
             <DateInput 
               value={endDate}
               onChange={setEndDate}
@@ -387,13 +387,13 @@ export default function FactoryIntake() {
             />
           </div>
 
-          <div className="w-40 space-y-1">
+          <div className="w-full sm:w-44 space-y-1">
             <label className="text-[10px] font-bold uppercase opacity-60">MCC Filter</label>
             <div className="flex items-center gap-2">
               <select 
                 value={mccFilter} 
                 onChange={e => setMccFilter(e.target.value)}
-                className="flex-1 bg-surface-container-low border-none rounded-lg text-sm font-bold h-9 px-3"
+                className="flex-1 min-w-0 bg-surface-container-low border-none rounded-lg text-sm font-bold h-9 px-3"
               >
                 <option value="all">All MCCs</option>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -401,7 +401,7 @@ export default function FactoryIntake() {
               <button 
                 onClick={() => setShowScanner(!showScanner)}
                 className={cn(
-                  "p-2 rounded-lg transition-colors h-9",
+                  "p-2 rounded-lg transition-colors h-9 shrink-0",
                   showScanner ? "bg-primary text-white" : "bg-surface-container-low text-primary hover:bg-primary/10"
                 )}
               >
@@ -515,7 +515,7 @@ export default function FactoryIntake() {
                       </span>
                     </td>
                     <td className="px-5 py-3 text-right">
-                      <div className="flex justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-all">
+                      <div className="flex justify-end gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
                         {isActualAdmin && (
                           <button 
                             onClick={(e) => { e.stopPropagation(); handleDelete(rec.id); }}
@@ -579,7 +579,7 @@ export default function FactoryIntake() {
       <Modal
         isOpen={!!editingId && expandedId === editingId}
         onClose={() => { setEditingId(null); setExpandedId(null); }}
-        title="Factory Intake & QA"
+        title="Milk Receiving Unit & QA"
         icon={<Truck size={20} />}
         maxWidth="max-w-4xl"
       >
@@ -638,7 +638,7 @@ export default function FactoryIntake() {
 
                   <div className="space-y-4">
                     <h3 className="text-sm font-black flex items-center gap-2 text-primary uppercase tracking-wider">
-                      <Save size={18} /> Record Intake QA Parameters
+                      <Save size={18} className="shrink-0" /> Record MRU & QA Parameters
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       <div className="space-y-1">
@@ -649,7 +649,7 @@ export default function FactoryIntake() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Qty Received (L)</label>
+                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Quantity Received (L)</label>
                         <input 
                           type="text" 
                           inputMode="decimal" 
@@ -707,7 +707,7 @@ export default function FactoryIntake() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Qty Rejected (L)</label>
+                        <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Quantity Rejected (L)</label>
                         <input 
                           type="text" 
                           inputMode="decimal" 
@@ -752,16 +752,16 @@ export default function FactoryIntake() {
                     </div>
                   </div>
 
-                  <div className="flex justify-end gap-3 pt-4 border-t border-outline-variant/10">
+                  <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
                     <button 
                       onClick={() => { setEditingId(null); setExpandedId(null); }}
-                      className="px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest"
+                      className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
                     >
                       Cancel
                     </button>
                     <button 
                       onClick={() => handleSave(rec.id, rec.litresLoaded)}
-                      className="bg-primary text-white px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2"
+                      className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2"
                     >
                       <Save size={18} /> Complete Intake Report
                     </button>
@@ -775,15 +775,15 @@ export default function FactoryIntake() {
 
       {/* Pagination Controls */}
       {filteredRecords.length > pageSize && (
-        <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm px-6 py-4 flex items-center justify-between">
-          <div className="text-xs text-on-surface-variant font-medium">
+        <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
             Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, filteredRecords.length)}</span> of <span className="font-bold text-on-surface">{filteredRecords.length}</span> records
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
             <button 
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Previous
             </button>
@@ -800,7 +800,7 @@ export default function FactoryIntake() {
                     key={pageNum}
                     onClick={() => setCurrentPage(pageNum)}
                     className={cn(
-                      "w-10 h-10 rounded-lg text-xs font-bold transition-all",
+                      "w-8 h-8 sm:w-10 sm:h-10 rounded-lg text-xs font-bold transition-all",
                       currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-outline-variant/30 hover:bg-surface-dim"
                     )}
                   >
@@ -812,7 +812,7 @@ export default function FactoryIntake() {
             <button 
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Next
             </button>

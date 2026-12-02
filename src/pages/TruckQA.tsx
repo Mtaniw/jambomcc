@@ -518,27 +518,27 @@ export default function TruckQA() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl md:text-4xl font-black tracking-tight text-on-surface">Truck & QA</h1>
-          <p className="text-on-surface-variant font-medium text-sm">Tanker dispatch and quality assurance pulse</p>
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-on-surface">Truck & QA</h1>
+          <p className="text-on-surface-variant font-medium text-xs sm:text-sm">Tanker dispatch and quality assurance pulse</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {canWrite && (
-            <button onClick={() => setShowImportModal(true)} className="bg-surface-container-high text-on-surface px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-surface-container-highest transition-all">
+            <button onClick={() => setShowImportModal(true)} className="bg-surface-container-high text-on-surface px-3.5 sm:px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-surface-container-highest transition-all text-xs sm:text-sm">
               <Upload size={18} /> Import
             </button>
           )}
           {canWrite && (
-            <button onClick={() => setIsAdding(true)} className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2">
+            <button onClick={() => setIsAdding(true)} className="bg-primary text-white px-3.5 sm:px-4 py-2 rounded-lg font-bold flex items-center gap-2 text-xs sm:text-sm">
               <Plus size={18} /> New Dispatch
             </button>
           )}
         </div>
       </div>
 
-      <div className="bg-white p-6 rounded-[2rem] border border-outline-variant/20 shadow-sm flex flex-wrap gap-4 items-end">
-        <div className="flex-1 min-w-[200px]">
+      <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-[2rem] border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+        <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="text-[9px] font-black uppercase text-on-surface-variant opacity-60 mb-2 block tracking-widest">Search Dispatch</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
@@ -551,7 +551,7 @@ export default function TruckQA() {
           </div>
         </div>
 
-        <div className="w-40">
+        <div className="w-[calc(50%-0.375rem)] sm:w-40">
           <label className="text-[9px] font-black uppercase opacity-60 mb-2 block tracking-widest">MCC Filter</label>
           <select 
             value={mccFilter} 
@@ -563,23 +563,7 @@ export default function TruckQA() {
           </select>
         </div>
 
-        <div className="w-36">
-          <DateInput 
-            value={dateRange.start} 
-            onChange={val => setDateRange(prev => ({ ...prev, start: val }))}
-            label="From"
-          />
-        </div>
-
-        <div className="w-36">
-          <DateInput 
-            value={dateRange.end} 
-            onChange={val => setDateRange(prev => ({ ...prev, end: val }))}
-            label="To"
-          />
-        </div>
-
-        <div className="w-36">
+        <div className="w-[calc(50%-0.375rem)] sm:w-36">
           <label className="text-[9px] font-black uppercase opacity-60 mb-2 block tracking-widest">Sort Order</label>
           <select 
             value={sortOrder} 
@@ -591,7 +575,23 @@ export default function TruckQA() {
           </select>
         </div>
 
-        <div className="flex gap-2">
+        <div className="w-[calc(50%-0.375rem)] sm:w-36">
+          <DateInput 
+            value={dateRange.start} 
+            onChange={val => setDateRange(prev => ({ ...prev, start: val }))}
+            label="From"
+          />
+        </div>
+
+        <div className="w-[calc(50%-0.375rem)] sm:w-36">
+          <DateInput 
+            value={dateRange.end} 
+            onChange={val => setDateRange(prev => ({ ...prev, end: val }))}
+            label="To"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-end">
           <button onClick={() => window.print()} className="p-2 bg-white border border-outline-variant/30 rounded-xl hover:bg-surface-dim transition-colors" title="Print List">
             <Printer size={18} />
           </button>
@@ -810,17 +810,17 @@ export default function TruckQA() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
             <button 
               type="button" 
               onClick={() => setIsAdding(false)} 
-              className="px-6 py-2 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-lg font-bold transition-colors"
+              className="w-full sm:w-auto px-6 py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-lg font-bold transition-colors text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
-              className="bg-primary hover:bg-primary-dark text-white px-8 py-2 rounded-lg font-bold shadow-lg transition-colors"
+              className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white px-6 sm:px-8 py-2.5 rounded-lg font-bold shadow-lg transition-colors text-center"
             >
               Save Dispatch & QA
             </button>
@@ -965,7 +965,7 @@ export default function TruckQA() {
                       </span>
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                      <div className="flex justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
                         {canWrite && (
                           <button 
                             onClick={(e) => { e.stopPropagation(); setExpandedId(isExpanded ? null : rec.id); setEditData({ ...rec, litresLoaded: formatNumber(rec.litresLoaded, 2, true, true), qtyReceived: rec.qtyReceived !== null && rec.qtyReceived !== undefined ? formatNumber(rec.qtyReceived, 2, true, true) : '', qtyRejected: rec.qtyRejected !== null && rec.qtyRejected !== undefined ? formatNumber(rec.qtyRejected, 2, true, true) : '0.00' }); }}
@@ -1127,9 +1127,9 @@ export default function TruckQA() {
               <textarea value={editData.remarks} onChange={e => setEditData({...editData, remarks: e.target.value})} className="w-full bg-surface-container-low border-none rounded-xl text-sm h-20 p-4 font-medium" />
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-outline-variant/10">
-              <button type="button" onClick={() => { setExpandedId(null); setEditData(null); }} className="px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest">Cancel</button>
-              <button type="submit" className="bg-primary text-white px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
+              <button type="button" onClick={() => { setExpandedId(null); setEditData(null); }} className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center">Cancel</button>
+              <button type="submit" className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2">
                 <Save size={18} /> Update Record
               </button>
             </div>
@@ -1139,15 +1139,15 @@ export default function TruckQA() {
 
       {/* Pagination Controls */}
       {filteredRecords.length > pageSize && (
-        <div className="bg-surface-container-low/30 px-6 py-4 border-t border-outline-variant/10 flex items-center justify-between">
-          <div className="text-xs text-on-surface-variant font-medium">
+        <div className="bg-surface-container-low/30 px-4 sm:px-6 py-4 border-t border-outline-variant/10 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl">
+          <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
             Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, filteredRecords.length)}</span> of <span className="font-bold text-on-surface">{filteredRecords.length}</span> dispatches
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
             <button 
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Previous
             </button>
@@ -1164,7 +1164,7 @@ export default function TruckQA() {
                     key={pageNum}
                     onClick={() => setCurrentPage(pageNum)}
                     className={cn(
-                      "w-10 h-10 rounded-lg text-xs font-bold transition-all",
+                      "w-8 h-8 sm:w-10 sm:h-10 rounded-lg text-xs font-bold transition-all",
                       currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-outline-variant/30 hover:bg-surface-dim"
                     )}
                   >
@@ -1176,7 +1176,7 @@ export default function TruckQA() {
             <button 
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Next
             </button>

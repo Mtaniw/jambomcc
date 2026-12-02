@@ -82,7 +82,7 @@ export default function Reports() {
   return (
     <div className="space-y-10 pb-12">
       <div>
-        <h1 className="text-4xl font-black text-on-surface tracking-tighter">Reports Center</h1>
+        <h1 className="text-2xl sm:text-4xl font-black text-on-surface tracking-tighter">Reports Center</h1>
         <p className="text-on-surface-variant font-medium mt-1">Central hub for all system reports and analytics</p>
       </div>
 
@@ -130,12 +130,12 @@ export default function Reports() {
             <p className="text-sm text-on-surface-variant">Access real-time data to monitor MCC performance and supplier quality.</p>
           </div>
         </div>
-        <div className="flex gap-4">
-          <div className="text-center px-6 border-r border-outline-variant/20">
+        <div className="flex flex-wrap justify-center gap-4 w-full md:w-auto">
+          <div className="text-center px-4 sm:px-6 sm:border-r border-outline-variant/20">
             <p className="text-2xl font-black text-primary">5+</p>
             <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Report Types</p>
           </div>
-          <div className="text-center px-6">
+          <div className="text-center px-4 sm:px-6">
             <p className="text-2xl font-black text-primary">Real-time</p>
             <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Data Sync</p>
           </div>
