@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, query, where, writeBatch, getDocs, getCountFromServer, getAggregateFromServer, sum, orderBy } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, normalizeRoleName } from '../hooks/useAuth';
 import { Link, useSearchParams } from 'react-router-dom';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
 import {
@@ -131,8 +131,8 @@ export default function Admin() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeSectionModalId, isAddingMcc, selectedMcc, mccToDelete]);
 
-  const roles = ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Factory Clerk', 'Viewer'];
-  const pages = ['Daily Register', 'Factory Intake', 'Truck & QA', 'Rejects', 'Dashboard', 'Expenses', 'Funds', 'Milk Cans', 'Reports', 'Sellers', 'Admin'];
+  const roles = ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Viewer'];
+  const pages = ['Daily Register', 'Factory Intake', 'Truck & QA', 'Cooling Monitor', 'Rejects', 'Dashboard', 'Expenses', 'Funds', 'Milk Cans', 'Reports', 'Sellers', 'Admin'];
   const widgets = [
     'Total Litres', 'Total Sent', 'Total Received', 'Dispatch Difference',
     'Total Paid', 'Total Unpaid', 'Station Expenses', 
@@ -1291,7 +1291,7 @@ export default function Admin() {
                       <p className="text-xs text-on-surface-variant">{user.email}</p>
                     </td>
                     <td className="px-6 py-4 text-sm font-medium text-primary">
-                      {user.role}
+                      {normalizeRoleName(user.role)}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex flex-wrap gap-1">
@@ -1313,7 +1313,7 @@ export default function Admin() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => setSelectedUser(user)} className="p-1 text-primary hover:bg-primary/5 rounded" title="Edit User"><Edit2 size={16} /></button>
+                        <button onClick={() => setSelectedUser({ ...user, role: normalizeRoleName(user.role) || user.role })} className="p-1 text-primary hover:bg-primary/5 rounded" title="Edit User"><Edit2 size={16} /></button>
                         {user.status === 'pending' && (
                           <button onClick={() => handleUserStatus(user.id, 'active')} className="p-1 text-green-600 hover:bg-green-50 rounded" title="Activate"><Check size={16} /></button>
                         )}
@@ -4242,7 +4242,7 @@ export default function Admin() {
                     >
                       Default
                     </button>
-                    {['Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Factory Clerk'].map(role => (
+                    {['Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Milk Receiving Unit (MRU)', 'Field Extension Officer'].map(role => (
                       <button 
                         key={role}
                         onClick={() => handleRoleOverride(role)}

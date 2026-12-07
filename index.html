@@ -12,17 +12,29 @@
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" />
     <script>
-      window.addEventListener('unhandledrejection', function (event) {
-        var reason = event && event.reason;
-        var msg = typeof reason === 'string' ? reason : (reason && reason.message) || '';
-        if (
-          msg.indexOf('WebSocket closed without opened') !== -1 ||
-          msg.indexOf('[vite] failed to connect to websocket') !== -1
-        ) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
+      (function () {
+        function isViteWsNoise(msg) {
+          return (
+            msg.indexOf('WebSocket closed without opened') !== -1 ||
+            msg.indexOf('[vite] failed to connect to websocket') !== -1
+          );
         }
-      }, true);
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event && event.reason;
+          var msg = typeof reason === 'string' ? reason : (reason && reason.message) || '';
+          if (isViteWsNoise(msg)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        }, true);
+        window.addEventListener('error', function (event) {
+          var msg = (event && event.message) || '';
+          if (isViteWsNoise(msg)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        }, true);
+      })();
     </script>
   </head>
   <body>

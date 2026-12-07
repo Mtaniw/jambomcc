@@ -171,7 +171,7 @@ export default function Dashboard() {
     return { litres, paid, unpaid };
   }, [allEntries, timeframe, startDate, endDate]);
 
-  const isGlobalViewer = profile && ['Super User', 'Admin', 'Factory Clerk', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string);
+  const isGlobalViewer = profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string);
 
   useEffect(() => {
     if (!profile) return;
@@ -735,8 +735,8 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="h-[240px] sm:h-[300px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[240px] sm:h-[300px] min-h-[240px] w-full min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
               <AreaChart data={chartData}>
                 <defs>
                   {mccs.map((mcc, index) => (

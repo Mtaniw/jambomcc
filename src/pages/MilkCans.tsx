@@ -33,8 +33,8 @@ export default function MilkCans() {
   const hasCleanedUp = React.useRef(false);
 
   const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const isGlobalViewer = isActualAdmin || (profile && ['Factory Clerk', 'Supervisor', 'Manager', 'Director', 'Viewer'].includes(effectiveRole as string));
-  const canWrite = isActualAdmin || (profile && ['Cashier', 'Quality Controller', 'Supervisor'].includes(effectiveRole as string));
+  const isGlobalViewer = isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Viewer'].includes(effectiveRole as string));
+  const canWrite = isActualAdmin || (profile && ['Cashier', 'Quality Controller', 'Supervisor', 'Field Extension Officer'].includes(effectiveRole as string));
 
   const [formData, setFormData] = useState({
     mccId: '',
@@ -373,7 +373,7 @@ export default function MilkCans() {
   return (
     <div className="space-y-6">
       {!isOnline && (
-        <div className="bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold animate-pulse flex items-center gap-2">
+        <div className="bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2">
           <AlertTriangle size={14} /> You are currently offline. Changes may not be saved.
         </div>
       )}

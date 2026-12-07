@@ -80,9 +80,9 @@ export default function DailyRegister() {
 
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const isGlobalViewer = isActualAdmin || (profile && ['Factory Clerk', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
+  const isGlobalViewer = isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
   const canWrite = isActualAdmin || (profile && !['Supervisor', 'Manager', 'Director', 'Viewer'].includes(effectiveRole as string));
-  const canDelete = isActualAdmin || (profile && ['Cashier', 'Quality Controller', 'Grader', 'Factory Clerk'].includes(effectiveRole as string));
+  const canDelete = isActualAdmin || (profile && ['Cashier', 'Quality Controller', 'Grader', 'Milk Receiving Unit (MRU)'].includes(effectiveRole as string));
 
   // Consolidated Listeners
   useEffect(() => {

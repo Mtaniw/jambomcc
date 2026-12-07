@@ -77,7 +77,7 @@ export default function RejectReport() {
   });
 
   const isActualAdmin = profile && (profile.role === 'Admin' || profile.role === 'Super User');
-  const isGlobalViewer = isActualAdmin || (profile && ['Super User', 'Admin', 'Factory Clerk', 'Supervisor', 'Manager', 'Director', 'Quality Controller'].includes(effectiveRole as string));
+  const isGlobalViewer = isActualAdmin || (profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Quality Controller'].includes(effectiveRole as string));
   const canWrite = isActualAdmin || (profile && ['Super User', 'Admin', 'Quality Controller', 'Cashier'].includes(effectiveRole as string));
 
   useEffect(() => {

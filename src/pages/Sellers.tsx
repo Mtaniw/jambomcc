@@ -11,7 +11,7 @@ import { Modal } from '../components/Modal';
 export default function Sellers() {
   const { profile, effectiveRole } = useAuth();
   const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const canWrite = isActualAdmin || (profile && ['Cashier', 'Supervisor', 'Manager', 'Director', 'Quality Controller'].includes(effectiveRole as string));
+  const canWrite = isActualAdmin || (profile && ['Cashier', 'Supervisor', 'Manager', 'Director', 'Quality Controller', 'Field Extension Officer'].includes(effectiveRole as string));
   const [sellers, setSellers] = useState<any[]>([]);
   const [mccs, setMccs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);

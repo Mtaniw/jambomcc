@@ -20,7 +20,8 @@ import {
   Users,
   AlertTriangle,
   FileText,
-  Calendar
+  Calendar,
+  ThermometerSnowflake
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Logo } from './Logo';
@@ -86,16 +87,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   };
 
   const navItems = [
-    { name: 'Home', path: '/', icon: HomeIcon, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer', 'Factory Clerk'] },
-    { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director'] },
-    { name: 'Daily Register', path: '/daily-register', icon: ClipboardList, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director'] },
+    { name: 'Home', path: '/', icon: HomeIcon, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer', 'Milk Receiving Unit (MRU)', 'Field Extension Officer'] },
+    { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
+    { name: 'Daily Register', path: '/daily-register', icon: ClipboardList, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
     { name: 'Expenses', path: '/expenses', icon: Receipt, roles: ['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director'] },
     { name: 'Funds Received', path: '/funds', icon: Wallet, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director'] },
-    { name: 'Truck & QA', path: '/truck-qa', icon: Truck, roles: ['Super User', 'Admin', 'Quality Controller', 'Supervisor', 'Cashier', 'Manager', 'Director'] },
-    { name: 'Milk Cans', path: '/milk-cans', icon: Milk, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director'] },
-    { name: 'Rejects', path: '/rejects', icon: AlertTriangle, roles: ['Super User', 'Admin', 'Quality Controller', 'Supervisor', 'Manager', 'Director'] },
-    { name: 'Reports', path: '/reports', icon: FileText, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer', 'Factory Clerk'] },
-    { name: 'Goods Received', path: '/factory-intake', icon: Truck, roles: ['Super User', 'Admin', 'Factory Clerk', 'Supervisor', 'Manager', 'Director'] },
+    { name: 'Truck & QA', path: '/truck-qa', icon: Truck, roles: ['Super User', 'Admin', 'Quality Controller', 'Supervisor', 'Cashier', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Manager', 'Director'] },
+    { name: 'Cooling Monitor', path: '/cooling-monitor', icon: ThermometerSnowflake, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Viewer'] },
+    { name: 'Milk Cans', path: '/milk-cans', icon: Milk, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
+    { name: 'Rejects', path: '/rejects', icon: AlertTriangle, roles: ['Super User', 'Admin', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
+    { name: 'Reports', path: '/reports', icon: FileText, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer', 'Milk Receiving Unit (MRU)', 'Field Extension Officer'] },
+    { name: 'Goods Received', path: '/factory-intake', icon: Truck, roles: ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Supervisor', 'Manager', 'Director'] },
     { name: 'Admin Panel', path: '/admin', icon: Settings, roles: ['Super User', 'Admin'] },
   ];
 
@@ -292,7 +294,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <div className="p-1 bg-primary/5 rounded text-primary group-hover:bg-primary group-hover:text-white transition-colors">
                     <Users size={14} />
                   </div>
-                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full border border-white animate-pulse"></span>
+                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full border border-white"></span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[8px] font-black text-on-surface uppercase tracking-widest leading-none">

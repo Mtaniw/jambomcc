@@ -25,7 +25,7 @@
       "properties": {
         "fullName": { "type": "string" },
         "username": { "type": "string" },
-        "role": { "type": "string", "enum": ["Super User", "Admin", "Cashier", "Grader", "Supervisor", "Manager", "Director", "Factory Clerk", "Viewer"] },
+        "role": { "type": "string", "enum": ["Super User", "Admin", "Cashier", "Quality Controller", "Grader", "Supervisor", "Manager", "Director", "Milk Receiving Unit (MRU)", "Field Extension Officer", "Viewer"] },
         "mccIds": { "type": "array", "items": { "type": "string" } },
         "status": { "type": "string", "enum": ["pending", "active", "inactive"] },
         "phone": { "type": "string" },
@@ -262,6 +262,28 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["activeFarmers", "activeMccs", "dailyLitersHq", "updatedAt"]
+    },
+    "CoolingLog": {
+      "title": "CoolingLog",
+      "description": "Hourly milk cooling tank monitoring log (Tank 1 and Tank 2)",
+      "type": "object",
+      "properties": {
+        "mccId": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "tank": { "type": "string", "enum": ["Tank 1", "Tank 2"] },
+        "time": { "type": "string" },
+        "temperature": { "type": "number" },
+        "ampere": { "type": "number" },
+        "quantity": { "type": "number" },
+        "systemBreakdown": { "type": "boolean" },
+        "breakdownNotes": { "type": "string" },
+        "remarks": { "type": "string" },
+        "recordedBy": { "type": "string" },
+        "recordedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mccId", "date", "tank", "time", "temperature", "ampere", "quantity", "systemBreakdown"]
     }
   },
   "firestore": {
@@ -300,6 +322,10 @@
     "/truck_qa/{qaId}": {
       "schema": "TruckQA",
       "description": "Collection of truck dispatch and QA records"
+    },
+    "/cooling_logs/{logId}": {
+      "schema": "CoolingLog",
+      "description": "Hourly milk cooling process logs for Tank 1 and Tank 2"
     },
     "/rejects/{rejectId}": {
       "schema": "Reject",

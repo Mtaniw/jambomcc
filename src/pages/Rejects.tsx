@@ -60,8 +60,8 @@ export default function Rejects() {
   }, [searchTerm, mccFilter]);
 
   const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const isGlobalViewer = isActualAdmin || (profile && ['Factory Clerk', 'Supervisor', 'Manager', 'Director', 'Quality Controller'].includes(effectiveRole as string));
-  const canWrite = isActualAdmin || (profile && ['Quality Controller', 'Cashier', 'Factory Clerk', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
+  const isGlobalViewer = isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Quality Controller'].includes(effectiveRole as string));
+  const canWrite = isActualAdmin || (profile && ['Quality Controller', 'Cashier', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
 
   const [formData, setFormData] = useState({
     mccId: '',

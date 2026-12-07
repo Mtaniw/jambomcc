@@ -55,7 +55,7 @@ export default function FactoryIntake() {
       setMccs(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
 
-    // Factory Clerk sees all truck dispatches
+    // Milk Receiving Unit (MRU) sees all truck dispatches
     const q = query(collection(db, 'truck_qa'), where('date', '>=', startDate), where('date', '<=', endDate));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       setRecords(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));

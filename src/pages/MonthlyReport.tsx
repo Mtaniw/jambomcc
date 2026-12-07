@@ -24,14 +24,14 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 
 export default function MonthlyReport() {
-  const { profile } = useAuth();
+  const { profile, effectiveRole } = useAuth();
   const [entries, setEntries] = useState<any[]>([]);
   const [mccs, setMccs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedMccId, setSelectedMccId] = useState<string>('all');
   const [selectedMonth, setSelectedMonth] = useState(format(getTanzaniaDate(), 'yyyy-MM'));
 
-  const isGlobalViewer = profile && ['Super User', 'Admin', 'Factory Clerk', 'Supervisor', 'Manager', 'Director'].includes(profile.role);
+  const isGlobalViewer = profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director'].includes((effectiveRole || profile.role) as string);
 
   useEffect(() => {
     if (!profile) return;

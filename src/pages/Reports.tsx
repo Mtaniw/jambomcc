@@ -17,7 +17,7 @@ import { useAuth } from '../hooks/useAuth';
 import { cn } from '../lib/utils';
 
 export default function Reports() {
-  const { profile } = useAuth();
+  const { profile, effectiveRole } = useAuth();
   const navigate = useNavigate();
 
   const reportGroups = [
@@ -30,21 +30,21 @@ export default function Reports() {
           path: '/reports/weekly', 
           icon: FileText, 
           description: 'Summary of milk collection by week',
-          roles: ['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director', 'Viewer'] 
+          roles: ['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer', 'Viewer'] 
         },
         { 
           name: 'Monthly Report', 
           path: '/reports/monthly', 
           icon: Calendar, 
           description: 'Detailed monthly collection breakdown',
-          roles: ['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director', 'Viewer'] 
+          roles: ['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer', 'Viewer'] 
         },
         { 
           name: 'Supplier Performance', 
           path: '/reports/supplier-performance', 
           icon: TrendingUp, 
           description: 'Monthly performance metrics per supplier',
-          roles: ['Super User', 'Admin', 'Supervisor', 'Manager', 'Director', 'Cashier', 'Quality Controller'] 
+          roles: ['Super User', 'Admin', 'Supervisor', 'Manager', 'Director', 'Cashier', 'Quality Controller', 'Field Extension Officer'] 
         }
       ]
     },
@@ -57,27 +57,27 @@ export default function Reports() {
           path: '/reports/rejects', 
           icon: AlertTriangle, 
           description: 'Summary of rejected milk with reasons',
-          roles: ['Super User', 'Admin', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer', 'Cashier', 'Factory Clerk'] 
+          roles: ['Super User', 'Admin', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer', 'Cashier', 'Milk Receiving Unit (MRU)', 'Field Extension Officer'] 
         },
         { 
           name: 'Milk Cans Issued Report', 
           path: '/reports/milk-cans-issued', 
           icon: Milk, 
           description: 'Tracking of milk cans issuance and returns',
-          roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer'] 
+          roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer', 'Viewer'] 
         },
-        {
+        { 
           name: 'Tanker Report', 
           path: '/reports/tanker-weekly', 
           icon: Truck, 
           description: 'Weekly tanker dispatch and receipt logs',
-          roles: ['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director'] 
+          roles: ['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director', 'Milk Receiving Unit (MRU)'] 
         }
       ]
     }
   ];
 
-  const hasAccess = (roles: string[]) => profile && roles.includes(profile.role);
+  const hasAccess = (roles: string[]) => profile && roles.includes((effectiveRole || profile.role) as string);
 
   return (
     <div className="space-y-10 pb-12">

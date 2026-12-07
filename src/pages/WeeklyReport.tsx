@@ -25,7 +25,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 
 export default function WeeklyReport() {
-  const { profile } = useAuth();
+  const { profile, effectiveRole } = useAuth();
   const navigate = useNavigate();
   const [entries, setEntries] = useState<any[]>([]);
   const [rejects, setRejects] = useState<any[]>([]);
@@ -35,7 +35,7 @@ export default function WeeklyReport() {
   const [startDate, setStartDate] = useState(format(startOfWeek(getTanzaniaDate(), { weekStartsOn: 0 }), 'yyyy-MM-dd'));
   const [endDate, setEndDate] = useState(format(getTanzaniaDate(), 'yyyy-MM-dd'));
 
-  const isGlobalViewer = profile && ['Super User', 'Admin', 'Factory Clerk', 'Supervisor', 'Manager', 'Director', 'Viewer'].includes(profile.role);
+  const isGlobalViewer = profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Viewer'].includes((effectiveRole || profile.role) as string);
 
   useEffect(() => {
     if (!profile) return;

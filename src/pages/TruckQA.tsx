@@ -43,12 +43,12 @@ export default function TruckQA() {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [settings, setSettings] = useState<any>(null);
 
-  const allowedRoles = ['Quality Controller', 'Cashier', 'Factory Clerk', 'Manager', 'Admin', 'Supervisor', 'Super User', 'Director'];
+  const allowedRoles = ['Quality Controller', 'Cashier', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Manager', 'Admin', 'Supervisor', 'Super User', 'Director'];
   const hasAccess = profile && (profile.role === 'Admin' || allowedRoles.includes(effectiveRole as string));
 
   const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const isGlobalViewer = isActualAdmin || (profile && ['Factory Clerk', 'Supervisor', 'Manager', 'Director', 'Quality Controller', 'Cashier'].includes(effectiveRole as string));
-  const canWrite = isActualAdmin || (profile && ['Quality Controller', 'Factory Clerk', 'Admin', 'Super User', 'Cashier'].includes(effectiveRole as string));
+  const isGlobalViewer = isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Quality Controller', 'Cashier'].includes(effectiveRole as string));
+  const canWrite = isActualAdmin || (profile && ['Quality Controller', 'Milk Receiving Unit (MRU)', 'Admin', 'Super User', 'Cashier'].includes(effectiveRole as string));
   const canDelete = isActualAdmin || (profile && ['Quality Controller', 'Cashier'].includes(effectiveRole as string));
 
   const filteredRecords = useMemo(() => {

@@ -13,6 +13,7 @@ export default function PresenceTracker() {
     const presenceRef = doc(db, 'presence', userId);
 
     const updatePresence = async (status: 'online' | 'offline') => {
+      if (!auth.currentUser || auth.currentUser.uid !== userId) return;
       try {
         await setDoc(presenceRef, {
           uid: userId,
@@ -21,8 +22,8 @@ export default function PresenceTracker() {
           lastSeen: serverTimestamp(),
           status: status
         }, { merge: true });
-      } catch (error) {
-        console.error('Error updating presence:', error);
+      } catch {
+        // Ignore transient offline or sign-out transitions
       }
     };
 
@@ -44,7 +45,9 @@ export default function PresenceTracker() {
     return () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      updatePresence('offline');
+      if (auth.currentUser && auth.currentUser.uid === userId) {
+        void updatePresence('offline');
+      }
     };
   }, [profile]);
 

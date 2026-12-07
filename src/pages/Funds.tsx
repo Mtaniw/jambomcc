@@ -67,7 +67,7 @@ export default function Funds() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const isActualAdmin = profile && (profile.role === 'Admin' || profile.role === 'Super User');
-  const isGlobalViewer = isActualAdmin || (profile && ['Super User', 'Admin', 'Factory Clerk', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
+  const isGlobalViewer = isActualAdmin || (profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
   const canWrite = isActualAdmin || (profile && !['Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
 
   const [formData, setFormData] = useState({

@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowRight,
   CheckCircle2,
@@ -19,6 +22,8 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger);
 import {
   addDoc,
   collection,
@@ -78,20 +83,56 @@ function resolveStaffSlideImage(imageUrl?: string): string {
   }
 }
 
-function renderStandardIcon(icon?: StaffStandardIcon) {
+function renderStandardIcon(icon?: StaffStandardIcon, onDark = false) {
   switch (icon) {
     case 'thermometer':
-      return <ThermometerSnowflake size={18} className="text-[#D9232E]" aria-hidden="true" />;
+      return (
+        <ThermometerSnowflake
+          size={18}
+          className={onDark ? 'text-[#FF6B74]' : 'text-[#D9232E]'}
+          aria-hidden="true"
+        />
+      );
     case 'flask':
-      return <FlaskConical size={18} className="text-[#1E7E34]" aria-hidden="true" />;
+      return (
+        <FlaskConical
+          size={18}
+          className={onDark ? 'text-[#4ADE80]' : 'text-[#1E7E34]'}
+          aria-hidden="true"
+        />
+      );
     case 'truck':
-      return <Truck size={18} className="text-[#171717]" aria-hidden="true" />;
+      return (
+        <Truck
+          size={18}
+          className={onDark ? 'text-white' : 'text-[#171717]'}
+          aria-hidden="true"
+        />
+      );
     case 'clock':
-      return <Clock size={18} className="text-[#D9232E]" aria-hidden="true" />;
+      return (
+        <Clock
+          size={18}
+          className={onDark ? 'text-[#F4B400]' : 'text-[#D9232E]'}
+          aria-hidden="true"
+        />
+      );
     case 'check':
-      return <CheckCircle2 size={18} className="text-[#1E7E34]" aria-hidden="true" />;
+      return (
+        <CheckCircle2
+          size={18}
+          className={onDark ? 'text-[#4ADE80]' : 'text-[#1E7E34]'}
+          aria-hidden="true"
+        />
+      );
     default:
-      return <ShieldCheck size={18} className="text-[#1E7E34]" aria-hidden="true" />;
+      return (
+        <ShieldCheck
+          size={18}
+          className={onDark ? 'text-[#4ADE80]' : 'text-[#1E7E34]'}
+          aria-hidden="true"
+        />
+      );
   }
 }
 
@@ -170,6 +211,8 @@ export default function Home() {
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
 
   const regionSelectRef = useRef<HTMLSelectElement>(null);
+  const homeRootRef = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
     setMccs(publicDirectory);
@@ -226,6 +269,11 @@ export default function Home() {
   const enabledSections = useMemo(() => {
     return (settings.homepageSections || DEFAULT_HOMEPAGE_SECTIONS).filter((s) => s.enabled !== false);
   }, [settings.homepageSections]);
+
+  const enabledSectionKey = useMemo(
+    () => enabledSections.map((s) => s.id).join('|'),
+    [enabledSections]
+  );
 
   const isSectionEnabled = (id: HomepageSectionId) => enabledSections.some((s) => s.id === id);
 
@@ -326,8 +374,20 @@ export default function Home() {
   const scrollToSection = (id: string) => {
     setMobileNavOpen(false);
     const el = document.getElementById(id);
-    if (el) {
+    if (!el) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(el, { offset: -64, duration: 1.1 });
+    } else {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const scrollToTop = () => {
+    setMobileNavOpen(false);
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { duration: 1.05 });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -438,15 +498,157 @@ export default function Home() {
   const impactCopy = hc.impact || DEFAULT_HOMEPAGE_CONTENT.impact;
   const footerCopy = hc.footer || DEFAULT_HOMEPAGE_CONTENT.footer;
 
+  // Lenis smooth scroll engine (initialized once)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      touchMultiplier: 1.4,
+    });
+    lenisRef.current = lenis;
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const tickerFn = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tickerFn);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(tickerFn);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
+  // GSAP entrance, hero photo parallax & ScrollTrigger section reveals
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.gsap-hero-item', {
+        y: 26,
+        opacity: 0,
+        duration: 0.72,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      });
+
+      gsap.from('.gsap-hero-photo-img', {
+        scale: 1.08,
+        duration: 1.1,
+        ease: 'power2.out',
+        clearProps: 'transform',
+      });
+
+      const heroEl = document.getElementById('hero');
+      if (heroEl) {
+        gsap.to('.gsap-hero-photo-img', {
+          yPercent: 6,
+          scale: 1.04,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroEl,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+      }
+
+      gsap.utils.toArray<HTMLElement>('[data-gsap-reveal]').forEach((el) => {
+        gsap.from(el, {
+          y: 28,
+          opacity: 0,
+          duration: 0.72,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 89%',
+            once: true,
+          },
+        });
+      });
+
+      gsap.utils.toArray<HTMLElement>('[data-gsap-stagger-group]').forEach((group) => {
+        const items = group.querySelectorAll<HTMLElement>('[data-gsap-stagger-item]');
+        if (items.length === 0) return;
+        gsap.from(items, {
+          y: 24,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.09,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: group,
+            start: 'top 88%',
+            once: true,
+          },
+        });
+      });
+
+      ScrollTrigger.refresh();
+    }, homeRootRef);
+
+    return () => {
+      ctx.revert();
+    };
+  }, [enabledSectionKey]);
+
+  // GSAP count-up for live impact strip figures
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = gsap.context(() => {
+      const counters = gsap.utils.toArray<HTMLElement>('[data-impact-target]');
+      if (counters.length === 0) return;
+      const impactSection = document.getElementById('impact');
+      if (!impactSection) return;
+
+      counters.forEach((el) => {
+        const target = Number(el.dataset.impactTarget || '0');
+        const suffix = el.dataset.impactSuffix || '';
+        const proxy = { val: 0 };
+        gsap.to(proxy, {
+          val: target,
+          duration: 1.35,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: impactSection,
+            start: 'top 88%',
+            once: true,
+          },
+          onUpdate: () => {
+            el.textContent = `${formatNumber(Math.round(proxy.val), 0)}${suffix}`;
+          },
+        });
+      });
+    }, homeRootRef);
+
+    return () => ctx.revert();
+  }, [impactStats.activeFarmers, impactStats.activeMccs, impactStats.dailyLitersHq]);
+
   return (
-    <div className="min-h-dvh bg-[#FFFFFF] text-[#171717] font-sans selection:bg-[#D9232E]/15 selection:text-[#D9232E]">
-      {/* Top Navigation Bar (White Background) */}
+    <div
+      ref={homeRootRef}
+      className="min-h-dvh bg-[#FFFFFF] text-[#171717] font-sans selection:bg-[#D9232E]/15 selection:text-[#D9232E]"
+    >
+      {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#FFFFFF]/95 backdrop-blur-md border-b border-neutral-200">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Left: Company Logo */}
           <button
             type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            onClick={scrollToTop}
             className="flex items-center gap-2.5 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9232E]/40 rounded"
             aria-label="Jamukaya Home"
           >
@@ -606,117 +808,113 @@ export default function Home() {
           switch (sec.id) {
             case 'hero':
               return (
-                <section key="hero" id="hero" className="bg-[#FFFFFF] border-b border-neutral-200">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-              <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-                <div className="flex items-center gap-2 text-xs font-semibold text-neutral-600">
-                  <span className="inline-flex items-center gap-1.5 text-[#1E7E34] font-bold">
-                    <CheckCircle2 size={14} aria-hidden="true" />
-                    {heroCopy.badgeText || 'Tested & Fresh Cold-Chain'}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{settings.companyName || 'Jambo Food Products Limited'}</span>
-                </div>
-
-                <h1 className="text-[clamp(2.75rem,5.5vw,4.5rem)] font-black tracking-tight leading-[1.02] text-[#D9232E] text-balance">
-                  {settings.heroHeadline || 'Jamukaya.'}
-                </h1>
-
-                <p className="text-base sm:text-lg text-neutral-700 leading-relaxed max-w-[54ch] font-medium">
-                  {settings.heroSubheadline ||
-                    'Connecting Tanzanian dairy farmers, modern Milk Collection Centers (MCCs), and pure dairy products.'}
-                </p>
-
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={handleFindNearestMcc}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9232E]/40"
-                  >
-                    {heroCopy.primaryCtaLabel || 'Find Nearest Collection Center'}
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleStaffPortalClick}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-bold text-[#171717] bg-[#FFFFFF] border-2 border-[#171717] hover:border-[#F4B400] hover:bg-[#F4B400]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400]"
-                  >
-                    {heroCopy.secondaryCtaLabel || 'MCC Staff Portal'}
-                  </button>
-                </div>
-
-                <div
-                  id="dropoff-rates"
-                  className={cn(
-                    'pt-4 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl transition-all duration-300 scroll-mt-24',
-                    highlightRates && 'bg-[#FFFBEB] p-4 ring-2 ring-[#F4B400]'
-                  )}
+                <section
+                  key="hero"
+                  id="hero"
+                  className="relative w-full min-h-[calc(100dvh-64px)] lg:min-h-[680px] overflow-hidden bg-[#111111] border-b border-neutral-200 flex flex-col justify-between"
                 >
-                  <div className="flex items-start gap-3">
+                  {/* Full-Bleed Hero Photograph Layer Occupying Entire Landing Viewport */}
+                  <div className="absolute inset-0 z-0 overflow-hidden">
+                    <div className="gsap-hero-photo-img w-full h-full">
+                      <MediaWithFallback
+                        src={heroCopy.imageUrl || heroDropoffImg}
+                        alt={settings.heroHeadline || 'Jamukaya Morning Milk Drop-Off'}
+                        fallbackTitle="Jamukaya Morning Milk Drop-Off"
+                        className="w-full h-full object-cover object-center"
+                      />
+                    </div>
                     <div
-                      className="w-2.5 h-10 rounded-full bg-[#F4B400] shrink-0 mt-0.5"
+                      className="absolute inset-0 bg-gradient-to-r from-black/82 via-black/52 to-black/25"
                       aria-hidden="true"
                     />
-                    <div>
-                      <p className="text-xs font-bold text-neutral-500">
-                        {heroCopy.rateLabel || 'Current Drop-Off Rate'}
-                      </p>
-                      <p className="text-lg font-black text-neutral-900 tabular-nums">
-                        TSh {formatNumber(milkPricePerLiter, 0)} / Liter
-                      </p>
-                      <p className="text-[11px] font-medium text-neutral-600">{payoutSchedule}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3">
                     <div
-                      className="w-2.5 h-10 rounded-full bg-[#1E7E34] shrink-0 mt-0.5"
+                      className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/35"
                       aria-hidden="true"
                     />
-                    <div>
-                      <p className="text-xs font-bold text-neutral-500">
-                        {heroCopy.qualityLabel || 'Quality Verification'}
-                      </p>
-                      <p className="text-lg font-black text-[#1E7E34]">
-                        {heroCopy.qualityValue || '100% Gate Tested'}
-                      </p>
-                      <p className="text-[11px] font-medium text-neutral-600 tabular-nums">
-                        Intake: {dropOffHours}
-                      </p>
-                    </div>
                   </div>
-                </div>
-              </div>
 
-              <div className="lg:col-span-6 flex">
-                <div className="relative w-full rounded-2xl overflow-hidden border border-neutral-200 bg-[#FAFAFA] min-h-[260px] sm:min-h-[360px]">
-                  <MediaWithFallback
-                    src={heroCopy.imageUrl || heroDropoffImg}
-                    alt={settings.heroHeadline || 'Jamukaya Morning Milk Drop-Off'}
-                    fallbackTitle="Jamukaya Morning Milk Drop-Off"
-                    className="w-full h-full object-cover aspect-video lg:aspect-auto"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent p-5 sm:p-6 text-white">
-                    <p className="text-xs font-bold text-[#F4B400] tabular-nums">
-                      {interpolate(heroCopy.imageCaptionEyebrow || 'Morning Milk Reception · {{dropOffHours}}')}
-                    </p>
-                    <p className="text-sm sm:text-base font-bold leading-snug mt-1">
-                      {interpolate(heroCopy.imageCaptionText)}
-                    </p>
+                  {/* Hero Foreground Overlay Content Stack */}
+                  <div className="relative z-10 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-12 sm:pb-16 flex-1 flex flex-col justify-center">
+                    <div className="max-w-2xl space-y-5 sm:space-y-6 py-2">
+                      <div className="gsap-hero-item flex flex-wrap items-center gap-2 text-xs font-semibold text-white/90">
+                        <span className="inline-flex items-center gap-1.5 text-[#4ADE80] font-bold">
+                          <CheckCircle2 size={14} aria-hidden="true" />
+                          {heroCopy.badgeText || 'Tested & Fresh Cold-Chain'}
+                        </span>
+                        <span aria-hidden="true" className="text-white/50">·</span>
+                        <span>{settings.companyName || 'Jambo Food Products Ltd'}</span>
+                      </div>
+
+                      <h1 className="gsap-hero-item text-[clamp(3rem,6.5vw,5.25rem)] font-black tracking-tight leading-[0.98] text-white text-balance drop-shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
+                        {settings.heroHeadline || 'Jamukaya.'}
+                      </h1>
+
+                      <p className="gsap-hero-item text-base sm:text-lg text-white/90 leading-relaxed max-w-[54ch] font-medium">
+                        {settings.heroSubheadline ||
+                          'Connecting Tanzanian dairy farmers, modern Milk Collection Centers (MCCs), and pure dairy products.'}
+                      </p>
+
+                      <div className="gsap-hero-item flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={handleFindNearestMcc}
+                          className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9232E]/50"
+                        >
+                          {heroCopy.primaryCtaLabel || 'Find Nearest Collection Center'}
+                          <ArrowRight size={16} aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <div
+                        id="dropoff-rates"
+                        className={cn(
+                          'gsap-hero-item p-4 sm:p-5 bg-black/45 backdrop-blur-md border border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl transition-all duration-300 scroll-mt-24',
+                          highlightRates && 'bg-black/75 ring-2 ring-[#F4B400]'
+                        )}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div
+                            className="w-2.5 h-10 rounded-full bg-[#F4B400] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <p className="text-xs font-bold text-white/75">
+                              {heroCopy.rateLabel || 'Current Drop-Off Rate'}
+                            </p>
+                            <p className="text-lg font-black text-white tabular-nums">
+                              TSh {formatNumber(milkPricePerLiter, 0)} / Liter
+                            </p>
+                            <p className="text-[11px] font-medium text-white/80">{payoutSchedule}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-3">
+                          <div
+                            className="w-2.5 h-10 rounded-full bg-[#22C55E] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <p className="text-xs font-bold text-white/75">
+                              {heroCopy.qualityLabel || 'Quality Verification'}
+                            </p>
+                            <p className="text-lg font-black text-[#4ADE80]">
+                              {heroCopy.qualityValue || '100% Gate Tested'}
+                            </p>
+                            <p className="text-[11px] font-medium text-white/80 tabular-nums">
+                              Intake: {dropOffHours}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+                </section>
               );
 
             case 'farmers':
               return (
                 <section key="farmers" id="farmers" className="bg-[#FAFAFA] border-b border-neutral-200 scroll-mt-16">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-10">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div data-gsap-reveal className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-2 max-w-2xl">
                 <p className="text-xs font-bold text-[#D9232E]">
                   {farmersCopy.eyebrow || 'For Dairy Farmers'}
@@ -735,6 +933,7 @@ export default function Home() {
 
             {Array.isArray(farmersCopy.steps) && farmersCopy.steps.length > 0 && (
               <div
+                data-gsap-stagger-group
                 className={cn(
                   'grid grid-cols-1 gap-6',
                   farmersCopy.steps.length === 1
@@ -753,7 +952,11 @@ export default function Home() {
                       : 'text-[#D9232E]';
                   const resolvedMeta = interpolate(step.metaText);
                   return (
-                    <div key={step.id || sIdx} className="bg-[#FFFFFF] border border-neutral-200 rounded-xl p-6 space-y-3">
+                    <div
+                      key={step.id || sIdx}
+                      data-gsap-stagger-item
+                      className="bg-[#FFFFFF] border border-neutral-200 rounded-xl p-6 space-y-3"
+                    >
                       <div className="flex items-center justify-between text-xs font-bold text-neutral-500">
                         <span className={cn('font-black text-sm tabular-nums', toneColor)}>
                           {step.stepNumber || `0${sIdx + 1}.`}
@@ -787,6 +990,7 @@ export default function Home() {
             {/* Interactive MCC Locator (#locations) */}
             <div
               id="locations"
+              data-gsap-reveal
               className="bg-[#FFFFFF] border border-neutral-200 rounded-2xl p-5 sm:p-8 space-y-6 scroll-mt-20"
             >
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-neutral-200">
@@ -918,131 +1122,133 @@ export default function Home() {
             case 'staff': {
               const highlightTone =
                 currentStaffSlide?.highlightColor === 'red'
-                  ? 'text-[#D9232E]'
+                  ? 'text-[#FF6B74]'
                   : currentStaffSlide?.highlightColor === 'green'
-                  ? 'text-[#1E7E34]'
+                  ? 'text-[#4ADE80]'
                   : currentStaffSlide?.highlightColor === 'gold'
-                  ? 'text-[#D49B1A]'
-                  : 'text-neutral-900';
+                  ? 'text-[#F4B400]'
+                  : 'text-white';
 
               return (
-                <section key="staff" id="staff" className="bg-[#FFFFFF] border-b border-neutral-200 scroll-mt-16">
-          <div
-            className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16"
-            onMouseEnter={() => setIsStaffSliderHovered(true)}
-            onMouseLeave={() => setIsStaffSliderHovered(false)}
-          >
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-              {/* Left: Auto-Sliding MCC Operations Photo Frame */}
-              <div className="lg:col-span-5 flex">
-                <div className="relative w-full rounded-2xl overflow-hidden border border-neutral-200 bg-[#FAFAFA] min-h-[280px] sm:min-h-[340px]">
-                  <div key={currentStaffSlide.id} className="w-full h-full animate-in fade-in duration-700">
-                    <MediaWithFallback
-                      src={resolveStaffSlideImage(currentStaffSlide.imageUrl)}
-                      alt={currentStaffSlide.header}
-                      fallbackTitle={currentStaffSlide.header}
-                      className="w-full h-full object-cover aspect-video lg:aspect-auto"
-                    />
-                  </div>
+                <section key="staff" id="staff" className="bg-[#111111] border-b border-neutral-200 scroll-mt-16">
+                  <div
+                    onMouseEnter={() => setIsStaffSliderHovered(true)}
+                    onMouseLeave={() => setIsStaffSliderHovered(false)}
+                    className="relative w-full min-h-[540px] sm:min-h-[600px] lg:min-h-[660px] overflow-hidden bg-[#111111] flex flex-col justify-between"
+                  >
+                    {/* Full-Bleed MCC Operations Slide Photograph */}
+                    <div key={currentStaffSlide.id} className="absolute inset-0 animate-in fade-in duration-700">
+                      <MediaWithFallback
+                        src={resolveStaffSlideImage(currentStaffSlide.imageUrl)}
+                        alt={currentStaffSlide.header}
+                        fallbackTitle={currentStaffSlide.header}
+                        className="w-full h-full object-cover object-center"
+                      />
+                      <div
+                        className="absolute inset-0 bg-gradient-to-r from-black/82 via-black/55 to-black/25"
+                        aria-hidden="true"
+                      />
+                      <div
+                        className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/40"
+                        aria-hidden="true"
+                      />
+                    </div>
 
-                  {staffSlides.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleStepStaffSlide('prev')}
-                        aria-label="Previous operations standard slide"
-                        className="absolute left-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 flex items-center justify-center rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-sm transition-colors cursor-pointer"
-                      >
-                        <ChevronLeft size={18} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleStepStaffSlide('next')}
-                        aria-label="Next operations standard slide"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 flex items-center justify-center rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-sm transition-colors cursor-pointer"
-                      >
-                        <ChevronRight size={18} />
-                      </button>
-                    </>
-                  )}
-
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-5 text-white">
-                    <p className="text-xs font-bold text-[#F4B400] tabular-nums">
-                      {String(currentStaffSlideIndex + 1).padStart(2, '0')} / {String(staffSlides.length).padStart(2, '0')}
-                      {currentStaffSlide.highlightLabel ? ` · ${currentStaffSlide.highlightLabel}` : ''}
-                    </p>
-                    <p className="text-sm font-bold mt-0.5 leading-snug">
-                      {currentStaffSlide.header}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right: Clean Editorial Content + Slide Controls + Direct Operational Portal */}
-              <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
-                <div className="space-y-4">
-                  <p className="text-xs font-bold text-[#1E7E34]">
-                    {staffCopy.eyebrow || 'For MCC Staff · Operations & Standards'}
-                  </p>
-
-                  <div key={currentStaffSlide.id} className="space-y-3 animate-in fade-in duration-500">
-                    {currentStaffSlide.highlightLabel && (
-                      <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-                        {renderStandardIcon(currentStaffSlide.icon)}
-                        <span className={cn('tabular-nums', highlightTone)}>
-                          {currentStaffSlide.highlightLabel}
-                        </span>
-                      </div>
+                    {staffSlides.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleStepStaffSlide('prev')}
+                          aria-label="Previous operations standard slide"
+                          className="absolute left-3 sm:left-4 lg:left-8 top-1/2 -translate-y-1/2 z-20 h-9 w-9 sm:h-11 sm:w-11 flex items-center justify-center rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-sm transition-colors cursor-pointer"
+                        >
+                          <ChevronLeft size={20} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleStepStaffSlide('next')}
+                          aria-label="Next operations standard slide"
+                          className="absolute right-3 sm:right-4 lg:right-8 top-1/2 -translate-y-1/2 z-20 h-9 w-9 sm:h-11 sm:w-11 flex items-center justify-center rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-sm transition-colors cursor-pointer"
+                        >
+                          <ChevronRight size={20} />
+                        </button>
+                      </>
                     )}
 
-                    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-neutral-900 text-balance">
-                      {currentStaffSlide.header}
-                    </h2>
+                    {/* Foreground Overlaid Standards Content & Controls */}
+                    <div
+                      data-gsap-reveal
+                      className="relative z-10 max-w-[1280px] w-full mx-auto px-14 sm:px-16 lg:px-20 py-12 sm:py-16 lg:py-20 flex-1 flex flex-col justify-between gap-10"
+                    >
+                      <div className="max-w-2xl space-y-4 my-auto py-2">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
+                          <span className="text-[#F4B400] tabular-nums">
+                            {String(currentStaffSlideIndex + 1).padStart(2, '0')} / {String(staffSlides.length).padStart(2, '0')}
+                            {currentStaffSlide.highlightLabel ? ` · ${currentStaffSlide.highlightLabel}` : ''}
+                          </span>
+                          <span aria-hidden="true" className="text-white/40">·</span>
+                          <span className="text-[#4ADE80]">
+                            {staffCopy.eyebrow || 'Operations & Standards'}
+                          </span>
+                        </div>
 
-                    <p className="text-sm sm:text-base text-neutral-700 leading-relaxed max-w-[60ch]">
-                      {currentStaffSlide.summary}
-                    </p>
-                  </div>
-                </div>
+                        <div key={currentStaffSlide.id} className="space-y-3 animate-in fade-in duration-500">
+                          {currentStaffSlide.highlightLabel && (
+                            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+                              {renderStandardIcon(currentStaffSlide.icon, true)}
+                              <span className={cn('tabular-nums', highlightTone)}>
+                                {currentStaffSlide.highlightLabel}
+                              </span>
+                            </div>
+                          )}
 
-                <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-                  {staffSlides.length > 1 ? (
-                    <div className="flex items-center gap-2" aria-label="Operations slide indicator">
-                      {staffSlides.map((slide, sIdx) => {
-                        const isActive = sIdx === currentStaffSlideIndex;
-                        return (
-                          <button
-                            key={slide.id}
-                            type="button"
-                            onClick={() => setCurrentStaffSlideIndex(sIdx)}
-                            aria-label={`View slide ${sIdx + 1}: ${slide.header}`}
-                            aria-current={isActive ? 'true' : undefined}
-                            className={cn(
-                              'h-2 rounded-full transition-all duration-300 cursor-pointer',
-                              isActive ? 'w-7 bg-[#1E7E34]' : 'w-2 bg-neutral-300 hover:bg-neutral-400'
-                            )}
-                          />
-                        );
-                      })}
+                          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white text-balance leading-[1.03] drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)]">
+                            {currentStaffSlide.header}
+                          </h2>
+
+                          <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-[58ch] font-medium">
+                            {currentStaffSlide.summary}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="pt-5 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+                        {staffSlides.length > 1 ? (
+                          <div className="flex items-center gap-2" aria-label="Operations slide indicator">
+                            {staffSlides.map((slide, sIdx) => {
+                              const isActive = sIdx === currentStaffSlideIndex;
+                              return (
+                                <button
+                                  key={slide.id}
+                                  type="button"
+                                  onClick={() => setCurrentStaffSlideIndex(sIdx)}
+                                  aria-label={`View slide ${sIdx + 1}: ${slide.header}`}
+                                  aria-current={isActive ? 'true' : undefined}
+                                  className={cn(
+                                    'h-2 rounded-full transition-all duration-300 cursor-pointer',
+                                    isActive ? 'w-8 bg-[#F4B400]' : 'w-2 bg-white/45 hover:bg-white/80'
+                                  )}
+                                />
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div />
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={handleStaffPortalClick}
+                          className="px-5 py-2.5 text-xs font-bold text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400]"
+                        >
+                          {user
+                            ? staffCopy.portalCtaLoggedIn || 'Open Operations Workspace'
+                            : staffCopy.portalCtaLoggedOut || 'Staff Portal Sign In'}
+                        </button>
+                      </div>
                     </div>
-                  ) : (
-                    <div />
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={handleStaffPortalClick}
-                    className="px-5 py-2.5 text-xs font-bold text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400]"
-                  >
-                    {user
-                      ? staffCopy.portalCtaLoggedIn || 'Open Operations Workspace'
-                      : staffCopy.portalCtaLoggedOut || 'Staff Portal Sign In'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+                  </div>
+                </section>
               );
             }
 
@@ -1089,7 +1295,7 @@ export default function Home() {
               </button>
 
               {/* Centered Apple-Style Top Content Stack */}
-              <div className="relative z-10 max-w-3xl mx-auto px-6 pt-12 sm:pt-16 text-center space-y-4">
+              <div data-gsap-reveal className="relative z-10 max-w-3xl mx-auto px-6 pt-12 sm:pt-16 text-center space-y-4">
                 <p className="text-xs sm:text-sm font-bold tracking-wide text-white/95 tabular-nums">
                   {[currentProduct.packSizes, currentProduct.shelfLife, currentProduct.storageType]
                     .filter(Boolean)
@@ -1159,7 +1365,7 @@ export default function Home() {
             case 'wholesale':
               return (
                 <section key="wholesale" id="wholesale" className="bg-[#FFFFFF] border-b border-neutral-200 scroll-mt-16">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+          <div data-gsap-reveal className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-5 space-y-4">
                 <p className="text-xs font-bold text-[#D9232E]">
@@ -1368,6 +1574,8 @@ export default function Home() {
                   key: 'farmers',
                   label: impactCopy.farmersLabel || 'Active Farmers',
                   value: `${formatNumber(impactStats.activeFarmers, 0)}+`,
+                  rawValue: impactStats.activeFarmers,
+                  suffix: '+',
                   desc:
                     impactCopy.farmersDesc ||
                     'Partner dairy farmers registered across the collection network.',
@@ -1376,6 +1584,8 @@ export default function Home() {
                   key: 'mccs',
                   label: impactCopy.mccsLabel || 'Collection Centers',
                   value: formatNumber(impactStats.activeMccs, 0),
+                  rawValue: impactStats.activeMccs,
+                  suffix: '',
                   desc:
                     impactCopy.mccsDesc ||
                     'Operational MCC chilling hubs verified with gate quality testing.',
@@ -1384,11 +1594,20 @@ export default function Home() {
                   key: 'liters',
                   label: impactCopy.litersLabel || 'Liters Processed Daily at HQ',
                   value: `${formatNumber(impactStats.dailyLitersHq, 0)}+ L`,
+                  rawValue: impactStats.dailyLitersHq,
+                  suffix: '+ L',
                   desc:
                     impactCopy.litersDesc ||
                     'Raw cold-chain intake processed into UHT, Yogurt, and Mtindi at HQ.',
                 },
-              ].filter(Boolean) as { key: string; label: string; value: string; desc: string }[];
+              ].filter(Boolean) as {
+                key: string;
+                label: string;
+                value: string;
+                rawValue: number;
+                suffix: string;
+                desc: string;
+              }[];
 
               if (visibleImpactItems.length === 0) return null;
 
@@ -1403,6 +1622,7 @@ export default function Home() {
                 >
                   <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
                     <div
+                      data-gsap-stagger-group
                       className={cn(
                         'grid grid-cols-1 gap-8',
                         visibleImpactItems.length === 2
@@ -1415,6 +1635,7 @@ export default function Home() {
                       {visibleImpactItems.map((item, i) => (
                         <div
                           key={item.key}
+                          data-gsap-stagger-item
                           className={cn(
                             'space-y-1',
                             i > 0 && 'md:border-l md:border-white/20 md:pl-8'
@@ -1423,7 +1644,11 @@ export default function Home() {
                           <p className="text-xs font-bold uppercase tracking-wider text-white/80">
                             {item.label}
                           </p>
-                          <p className="text-3xl sm:text-4xl font-black text-[#F4B400] tabular-nums">
+                          <p
+                            data-impact-target={item.rawValue}
+                            data-impact-suffix={item.suffix}
+                            className="text-3xl sm:text-4xl font-black text-[#F4B400] tabular-nums"
+                          >
                             {item.value}
                           </p>
                           <p className="text-xs text-white/85">{item.desc}</p>
@@ -1443,7 +1668,7 @@ export default function Home() {
 
       {/* Footer (Bold Red #D9232E, Quick Actions & Contacts) */}
       <footer className="bg-[#D9232E] text-white">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 space-y-10">
+        <div data-gsap-reveal className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 space-y-10">
           {/* Quick Actions & Branding + Address/Phone */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5 space-y-3">

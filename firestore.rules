@@ -131,14 +131,14 @@ service cloud.firestore {
 
     match /sellers/{sellerId} {
       allow read: if isAuthenticated();
-      allow create, update: if hasAnyRole(['cashier', 'supervisor', 'quality controller', 'manager', 'director', 'admin', 'super user']);
+      allow create, update: if hasAnyRole(['cashier', 'supervisor', 'quality controller', 'field extension officer', 'manager', 'director', 'admin', 'super user']);
       allow delete: if isAdmin();
     }
 
     match /daily_register/{entryId} {
       allow read: if isAuthenticated();
-      allow create, update: if hasAnyRole(['cashier', 'grader', 'supervisor', 'quality controller', 'factory clerk', 'manager', 'director', 'admin', 'super user']);
-      allow delete: if hasAnyRole(['cashier', 'grader', 'quality controller', 'factory clerk', 'admin', 'super user']);
+      allow create, update: if hasAnyRole(['cashier', 'grader', 'supervisor', 'quality controller', 'milk receiving unit (mru)', 'factory clerk', 'field extension officer', 'manager', 'director', 'admin', 'super user']);
+      allow delete: if hasAnyRole(['cashier', 'grader', 'quality controller', 'milk receiving unit (mru)', 'factory clerk', 'admin', 'super user']);
     }
 
     match /expenses/{expenseId} {
@@ -155,8 +155,43 @@ service cloud.firestore {
 
     match /truck_qa/{qaId} {
       allow read: if isAuthenticated();
-      allow create, update: if hasAnyRole(['grader', 'supervisor', 'factory clerk', 'quality controller', 'admin', 'super user', 'manager', 'director']);
+      allow create, update: if hasAnyRole(['grader', 'supervisor', 'milk receiving unit (mru)', 'factory clerk', 'quality controller', 'admin', 'super user', 'manager', 'director']);
       allow delete: if isAdmin();
+    }
+
+    function isValidCoolingLog(data) {
+      return data.keys().hasAll(['mccId', 'date', 'tank', 'time', 'temperature', 'ampere', 'quantity', 'systemBreakdown']) &&
+        data.keys().hasOnly([
+          'mccId', 'date', 'tank', 'time', 'temperature', 'ampere', 'quantity',
+          'systemBreakdown', 'breakdownNotes', 'remarks', 'recordedBy', 'recordedByUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.mccId, 1, 128) &&
+        isValidString(data.date, 8, 20) &&
+        data.tank in ['Tank 1', 'Tank 2'] &&
+        isValidString(data.time, 4, 8) &&
+        data.temperature is number && data.temperature >= -10 && data.temperature <= 100 &&
+        data.ampere is number && data.ampere >= 0 && data.ampere <= 1000 &&
+        data.quantity is number && data.quantity >= 0 && data.quantity <= 100000 &&
+        data.systemBreakdown is bool &&
+        (!('breakdownNotes' in data) || isValidString(data.breakdownNotes, 0, 500)) &&
+        (!('remarks' in data) || isValidString(data.remarks, 0, 500)) &&
+        (!('recordedBy' in data) || isValidString(data.recordedBy, 0, 150)) &&
+        (!('recordedByUid' in data) || isValidString(data.recordedByUid, 0, 128)) &&
+        (!('createdAt' in data) || isValidString(data.createdAt, 0, 64)) &&
+        (!('updatedAt' in data) || isValidString(data.updatedAt, 0, 64));
+    }
+
+    match /cooling_logs/{logId} {
+      allow read: if isAuthenticated();
+      allow create, update: if hasAnyRole([
+          'quality controller', 'cashier', 'supervisor',
+          'milk receiving unit (mru)', 'factory clerk', 'field extension officer',
+          'admin', 'super user'
+        ]) &&
+        isValidId(logId) &&
+        isValidCoolingLog(request.resource.data);
+      allow delete: if hasAnyRole(['quality controller', 'supervisor', 'cashier', 'admin', 'super user']);
     }
 
     match /drivers/{driverId} {
@@ -166,18 +201,18 @@ service cloud.firestore {
 
     match /milk_cans/{canId} {
       allow read: if isAuthenticated();
-      allow create, update: if hasAnyRole(['cashier', 'grader', 'supervisor', 'quality controller', 'admin', 'super user']);
+      allow create, update: if hasAnyRole(['cashier', 'grader', 'supervisor', 'quality controller', 'field extension officer', 'admin', 'super user']);
       allow delete: if isAdmin();
     }
 
     match /milk_can_inventory/{inventoryId} {
       allow read: if isAuthenticated();
-      allow write: if hasAnyRole(['cashier', 'supervisor', 'grader', 'quality controller', 'admin', 'super user']);
+      allow write: if hasAnyRole(['cashier', 'supervisor', 'grader', 'quality controller', 'field extension officer', 'admin', 'super user']);
     }
 
     match /rejects/{rejectId} {
       allow read: if isAuthenticated();
-      allow create, update: if hasAnyRole(['grader', 'cashier', 'supervisor', 'quality controller', 'factory clerk', 'manager', 'director', 'admin', 'super user']);
+      allow create, update: if hasAnyRole(['grader', 'cashier', 'supervisor', 'quality controller', 'milk receiving unit (mru)', 'factory clerk', 'field extension officer', 'manager', 'director', 'admin', 'super user']);
       allow delete: if isAdmin();
     }
 
@@ -197,7 +232,7 @@ service cloud.firestore {
 
     match /settings/public_stats {
       allow read: if true;
-      allow create, update: if hasAnyRole(['cashier', 'grader', 'supervisor', 'quality controller', 'factory clerk', 'manager', 'director', 'admin', 'super user']) &&
+      allow create, update: if hasAnyRole(['cashier', 'grader', 'supervisor', 'quality controller', 'milk receiving unit (mru)', 'factory clerk', 'field extension officer', 'manager', 'director', 'admin', 'super user']) &&
         isValidPublicStats(request.resource.data);
       allow delete: if isAdmin();
     }
@@ -222,23 +257,23 @@ service cloud.firestore {
 
     match /receipts/{receiptId} {
       allow read: if isAuthenticated();
-      allow create: if hasAnyRole(['cashier', 'grader', 'quality controller', 'supervisor', 'factory clerk', 'admin', 'super user', 'manager', 'director']) &&
+      allow create: if hasAnyRole(['cashier', 'grader', 'quality controller', 'supervisor', 'milk receiving unit (mru)', 'factory clerk', 'admin', 'super user', 'manager', 'director']) &&
         isValidId(receiptId) &&
         isValidReceipt(request.resource.data);
-      allow update: if hasAnyRole(['cashier', 'grader', 'quality controller', 'supervisor', 'factory clerk', 'admin', 'super user', 'manager', 'director']) &&
+      allow update: if hasAnyRole(['cashier', 'grader', 'quality controller', 'supervisor', 'milk receiving unit (mru)', 'factory clerk', 'admin', 'super user', 'manager', 'director']) &&
         isValidId(receiptId) &&
         isValidReceipt(request.resource.data);
-      allow delete: if hasAnyRole(['cashier', 'grader', 'quality controller', 'supervisor', 'factory clerk', 'admin', 'super user', 'manager', 'director']);
+      allow delete: if hasAnyRole(['cashier', 'grader', 'quality controller', 'supervisor', 'milk receiving unit (mru)', 'factory clerk', 'admin', 'super user', 'manager', 'director']);
 
       match /chunks/{chunkId} {
         allow read: if isAuthenticated();
-        allow create, update: if hasAnyRole(['cashier', 'grader', 'quality controller', 'supervisor', 'factory clerk', 'admin', 'super user', 'manager', 'director']) &&
+        allow create, update: if hasAnyRole(['cashier', 'grader', 'quality controller', 'supervisor', 'milk receiving unit (mru)', 'factory clerk', 'admin', 'super user', 'manager', 'director']) &&
           request.resource.data.keys().hasAll(['index', 'data']) &&
           request.resource.data.keys().hasOnly(['index', 'data']) &&
           request.resource.data.index is number &&
           request.resource.data.data is string &&
           request.resource.data.data.size() <= 900000;
-        allow delete: if hasAnyRole(['cashier', 'grader', 'quality controller', 'supervisor', 'factory clerk', 'admin', 'super user', 'manager', 'director']);
+        allow delete: if hasAnyRole(['cashier', 'grader', 'quality controller', 'supervisor', 'milk receiving unit (mru)', 'factory clerk', 'admin', 'super user', 'manager', 'director']);
       }
     }
 

@@ -39,7 +39,7 @@ export default function Expenses() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const isGlobalViewer = isActualAdmin || (profile && ['Factory Clerk', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
+  const isGlobalViewer = isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
   const canWrite = isActualAdmin || (profile && !['Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
 
   const [formData, setFormData] = useState({

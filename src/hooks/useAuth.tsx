@@ -4,12 +4,32 @@ import { doc, getDoc, onSnapshot, updateDoc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
 
+export type SystemRole =
+  | 'Super User'
+  | 'Admin'
+  | 'Cashier'
+  | 'Quality Controller'
+  | 'Supervisor'
+  | 'Manager'
+  | 'Director'
+  | 'Milk Receiving Unit (MRU)'
+  | 'Field Extension Officer'
+  | 'Viewer';
+
+export function normalizeRoleName(role?: string | null): string | null {
+  if (!role) return null;
+  if (role.trim().toLowerCase() === 'factory clerk') {
+    return 'Milk Receiving Unit (MRU)';
+  }
+  return role;
+}
+
 interface UserProfile {
   uid: string;
   fullName: string;
   username: string;
-  role: 'Super User' | 'Admin' | 'Cashier' | 'Quality Controller' | 'Supervisor' | 'Manager' | 'Director' | 'Factory Clerk' | 'Viewer';
-  roleOverride?: 'Super User' | 'Admin' | 'Cashier' | 'Quality Controller' | 'Supervisor' | 'Manager' | 'Director' | 'Factory Clerk' | 'Viewer';
+  role: SystemRole | 'Factory Clerk';
+  roleOverride?: SystemRole | 'Factory Clerk' | null;
   mccIds: string[];
   status: 'pending' | 'active' | 'inactive';
   email: string;
@@ -193,7 +213,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const effectiveRole = profile?.email?.toLowerCase() === 'mtaniwambura@gmail.com'
     ? 'Super User'
-    : (profile?.roleOverride || profile?.role || null);
+    : normalizeRoleName(profile?.roleOverride || profile?.role || null);
 
   return (
     <AuthContext.Provider value={{ user, profile, effectiveRole, permissions, loading, isAuthReady }}>
