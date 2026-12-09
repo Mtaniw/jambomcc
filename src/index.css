@@ -69,6 +69,266 @@
   }
 }
 
+/* Premium 3D Glossy Brand Neumorphism System Buttons */
+.btn,
+:is(
+  button:not([role="tab"]):not([class*="hover:underline"]),
+  nav[aria-label="Mobile navigation"] a,
+  a[class*="rounded-"][class~="bg-primary"],
+  a[class*="rounded-"][class~="bg-[#D9232E]"],
+  a[class*="rounded-"][class~="bg-[#C0171A]"],
+  a[class*="rounded-"][class~="bg-white"]
+):is(
+  .btn,
+  [class~="bg-primary"],
+  [class~="bg-primary-container"],
+  [class~="bg-[#D9232E]"],
+  [class~="bg-[#C0171A]"],
+  [class~="bg-[#98000b]"],
+  [class~="bg-secondary"],
+  [class~="bg-secondary-container"],
+  [class~="bg-[#FFD700]"],
+  [class~="bg-[#F4B400]"],
+  [class~="bg-green-600"],
+  [class~="bg-green-700"],
+  [class~="bg-emerald-600"],
+  [class~="bg-emerald-700"],
+  [class~="bg-[#1E7E34]"],
+  [class~="bg-red-600"],
+  [class~="bg-red-700"],
+  [class~="bg-error"],
+  [class~="bg-neutral-900"],
+  [class~="bg-[#171717]"],
+  [class~="bg-white"],
+  [class~="bg-[#FFFFFF]"],
+  [class~="bg-surface-container-low"],
+  [class~="bg-primary/10"],
+  [class~="bg-secondary/10"],
+  [class~="bg-green-50"],
+  [class~="bg-red-50"],
+  [class~="bg-amber-50"],
+  [class*="rounded-"][class*="border"],
+  [class*="rounded-"][class*="flex-1"]
+) {
+  transition:
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    translate 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+/* Primary Brand Crimson Glossy 3D */
+.btn,
+:is(button, a, nav[aria-label="Mobile navigation"] a):is(
+  [class~="bg-primary"],
+  [class~="bg-[#D9232E]"],
+  [class~="bg-[#C0171A]"]
+):not([role="tab"]) {
+  background-image: linear-gradient(180deg, #e0282b 0%, #c0171a 52%, #98000b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -2px 0 rgba(88, 0, 6, 0.45),
+    0 1px 2px rgba(0, 31, 42, 0.18),
+    0 8px 24px -6px rgba(192, 23, 26, 0.46);
+}
+
+/* Active / Deep Crimson Glossy 3D */
+:is(button, a, nav[aria-label="Mobile navigation"] a):is(
+  [class~="bg-primary-container"],
+  [class~="bg-[#98000b]"]
+):not([role="tab"]) {
+  background-image: linear-gradient(180deg, #b30915 0%, #98000b 55%, #730008 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -2px 0 rgba(45, 0, 3, 0.5),
+    0 1px 2px rgba(0, 31, 42, 0.2),
+    0 8px 24px -6px rgba(152, 0, 11, 0.48);
+}
+
+/* Brand Gold Accent Glossy 3D */
+:is(button, a):is(
+  [class~="bg-secondary-container"],
+  [class~="bg-[#FFD700]"],
+  [class~="bg-[#F4B400]"]
+):not([role="tab"]) {
+  background-image: linear-gradient(180deg, #ffe75c 0%, #ffd700 54%, #dfa800 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 0 rgba(146, 98, 0, 0.36),
+    0 1px 2px rgba(0, 31, 42, 0.14),
+    0 8px 24px -6px rgba(217, 155, 0, 0.4);
+}
+
+/* Emerald / Green Export & Confirm Glossy 3D */
+:is(button, a):is(
+  [class~="bg-green-600"],
+  [class~="bg-green-700"],
+  [class~="bg-emerald-600"],
+  [class~="bg-emerald-700"],
+  [class~="bg-[#1E7E34]"]
+):not([role="tab"]) {
+  background-image: linear-gradient(180deg, #279941 0%, #1e7e34 55%, #155c25 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -2px 0 rgba(8, 46, 17, 0.42),
+    0 1px 2px rgba(0, 31, 42, 0.16),
+    0 8px 24px -6px rgba(30, 126, 52, 0.42);
+}
+
+/* Alert / Delete Crimson-Red Glossy 3D */
+:is(button, a):is(
+  [class~="bg-red-600"],
+  [class~="bg-red-700"],
+  [class~="bg-error"]
+):not([role="tab"]) {
+  background-image: linear-gradient(180deg, #ef4444 0%, #dc2626 55%, #b91c1c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -2px 0 rgba(100, 12, 12, 0.42),
+    0 1px 2px rgba(0, 31, 42, 0.16),
+    0 8px 24px -6px rgba(220, 38, 38, 0.4);
+}
+
+/* Secondary / Dark Slate Glossy 3D */
+:is(button, a):is(
+  [class~="bg-secondary"],
+  [class~="bg-neutral-900"],
+  [class~="bg-[#171717]"]
+):not([role="tab"]) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(0, 0, 0, 0.22) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    0 8px 24px -6px rgba(0, 31, 42, 0.35);
+}
+
+/* Light Brand Ice-White Neumorphic Surface Buttons (White / Tint / Cancel / Secondary Controls) */
+:is(button, a[class*="rounded-"][class~="bg-white"]):is(
+  [class~="bg-white"],
+  [class~="bg-[#FFFFFF]"],
+  [class~="bg-surface-container-low"],
+  [class~="bg-primary/10"],
+  [class~="bg-secondary/10"],
+  [class~="bg-green-50"],
+  [class~="bg-red-50"],
+  [class~="bg-amber-50"],
+  [class*="rounded-"][class*="flex-1"]
+):not(
+  [role="tab"],
+  [class~="bg-primary"],
+  [class~="bg-primary-container"],
+  [class~="bg-[#D9232E]"],
+  [class~="bg-[#C0171A]"],
+  [class~="bg-[#98000b]"],
+  [class~="bg-secondary"],
+  [class~="bg-secondary-container"],
+  [class~="bg-green-600"],
+  [class~="bg-green-700"],
+  [class~="bg-emerald-600"],
+  [class~="bg-emerald-700"],
+  [class~="bg-red-600"],
+  [class~="bg-red-700"],
+  [class~="bg-error"],
+  [class~="bg-neutral-900"]
+) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(230, 246, 255, 0.72) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 0 rgba(0, 31, 42, 0.09),
+    0 1px 2px rgba(0, 31, 42, 0.08),
+    0 8px 24px -6px rgba(0, 31, 42, 0.14);
+}
+
+/* Hover Polish */
+:is(
+  .btn,
+  button:not([role="tab"]):not([class*="hover:underline"]),
+  nav[aria-label="Mobile navigation"] a,
+  a[class*="rounded-"][class~="bg-primary"],
+  a[class*="rounded-"][class~="bg-[#D9232E]"],
+  a[class*="rounded-"][class~="bg-[#C0171A]"],
+  a[class*="rounded-"][class~="bg-white"]
+):is(
+  .btn,
+  [class~="bg-primary"],
+  [class~="bg-primary-container"],
+  [class~="bg-[#D9232E]"],
+  [class~="bg-[#C0171A]"],
+  [class~="bg-[#98000b]"],
+  [class~="bg-secondary"],
+  [class~="bg-secondary-container"],
+  [class~="bg-[#FFD700]"],
+  [class~="bg-[#F4B400]"],
+  [class~="bg-green-600"],
+  [class~="bg-green-700"],
+  [class~="bg-emerald-600"],
+  [class~="bg-emerald-700"],
+  [class~="bg-[#1E7E34]"],
+  [class~="bg-red-600"],
+  [class~="bg-red-700"],
+  [class~="bg-error"],
+  [class~="bg-neutral-900"],
+  [class~="bg-[#171717]"],
+  [class~="bg-white"],
+  [class~="bg-[#FFFFFF]"],
+  [class~="bg-surface-container-low"],
+  [class~="bg-primary/10"],
+  [class~="bg-secondary/10"],
+  [class~="bg-green-50"],
+  [class~="bg-red-50"],
+  [class~="bg-amber-50"],
+  [class*="rounded-"][class*="flex-1"]
+):hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+/* Pressed / Active Tactile State (.btn:active) */
+:is(
+  .btn,
+  button:not([role="tab"]):not([class*="hover:underline"]):not([class*="-translate-y-"]),
+  nav[aria-label="Mobile navigation"] a,
+  a[class*="rounded-"][class~="bg-primary"],
+  a[class*="rounded-"][class~="bg-[#D9232E]"],
+  a[class*="rounded-"][class~="bg-[#C0171A]"],
+  a[class*="rounded-"][class~="bg-white"]
+):is(
+  .btn,
+  [class~="bg-primary"],
+  [class~="bg-primary-container"],
+  [class~="bg-[#D9232E]"],
+  [class~="bg-[#C0171A]"],
+  [class~="bg-[#98000b]"],
+  [class~="bg-secondary"],
+  [class~="bg-secondary-container"],
+  [class~="bg-[#FFD700]"],
+  [class~="bg-[#F4B400]"],
+  [class~="bg-green-600"],
+  [class~="bg-green-700"],
+  [class~="bg-emerald-600"],
+  [class~="bg-emerald-700"],
+  [class~="bg-[#1E7E34]"],
+  [class~="bg-red-600"],
+  [class~="bg-red-700"],
+  [class~="bg-error"],
+  [class~="bg-neutral-900"],
+  [class~="bg-[#171717]"],
+  [class~="bg-white"],
+  [class~="bg-[#FFFFFF]"],
+  [class~="bg-surface-container-low"],
+  [class~="bg-primary/10"],
+  [class~="bg-secondary/10"],
+  [class~="bg-green-50"],
+  [class~="bg-red-50"],
+  [class~="bg-amber-50"],
+  [class*="rounded-"][class*="flex-1"]
+):active:not(:disabled) {
+  translate: 0 1px;
+  box-shadow: inset 0 2px 4px rgba(0, 31, 42, 0.34);
+  filter: brightness(0.97);
+}
+
 /* Prevent mobile browser auto-zoom & horizontal crop on input focus while preserving user pinch-to-zoom */
 @media (max-width: 767px), (hover: none) and (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
