@@ -258,23 +258,23 @@ export default function Login() {
 
       {/* Login Card */}
       <div className="gsap-login-card relative z-10 w-full max-w-4xl flex flex-col md:flex-row items-stretch gap-0 md:shadow-2xl rounded-[1.5rem] md:rounded-[2rem] overflow-hidden bg-white">
-        {/* Sidebar Branding & Cold-Chain Visual */}
-        <div className="md:w-5/12 bg-gradient-to-b from-[#98000b] via-[#7A0912] to-[#111827] p-5 md:p-7 flex flex-col justify-between text-white border-b md:border-b-0 md:border-r border-white/10 shrink-0 relative overflow-hidden">
-          <div className="gsap-login-stagger relative z-10">
-            <Logo variant="white" className="h-9 md:h-11 w-auto mb-2" />
-            <div className="h-1 w-10 bg-secondary-container mb-3 rounded-full"></div>
-            <p className="text-base md:text-lg font-black leading-tight tracking-tighter mb-0.5">{settings.systemName || 'MCC Management System'}</p>
-            <p className="text-[9px] font-bold uppercase tracking-widest opacity-70">{settings.companyName || 'Jambo Food Products Ltd'}</p>
+        {/* Sidebar Branding */}
+        <div className="md:w-5/12 bg-gradient-to-br from-primary to-primary-container p-6 sm:p-7 md:p-8 flex flex-col justify-between gap-6 text-white border-b md:border-b-0 md:border-r border-white/15 shrink-0 relative overflow-hidden">
+          <div className="gsap-login-stagger relative z-10 flex-1 flex items-center justify-center py-2 md:py-4">
+            <Logo
+              variant="white"
+              className="w-full max-w-[260px] md:max-w-full h-24 sm:h-28 md:h-40 object-contain mx-auto"
+            />
           </div>
 
-          <div className="gsap-login-stagger relative z-10 mt-6 md:mt-0">
-            <div className="flex items-center gap-2.5 bg-white/10 p-3 rounded-xl border border-white/10">
-              <div className="p-1.5 bg-secondary-container rounded-lg text-primary shadow-inner shrink-0">
+          <div className="gsap-login-stagger relative z-10 shrink-0">
+            <div className="flex items-center gap-3 bg-white/12 p-3.5 rounded-xl border border-white/20">
+              <div className="p-2 bg-secondary-container rounded-lg text-primary shadow-inner shrink-0">
                 <ShieldCheck size={18} />
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-black leading-tight">Secure Cold-Chain Portal</p>
-                <p className="text-[8px] uppercase tracking-[0.2em] opacity-75">Authenticated Operations</p>
+                <p className="text-xs font-black leading-tight text-white">Secure Cold-Chain Portal</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/80 mt-0.5">Authenticated Operations</p>
               </div>
             </div>
           </div>
@@ -282,16 +282,18 @@ export default function Login() {
 
         {/* Form area */}
         <div className="md:flex-1 bg-white p-5 md:p-8 gsap-login-form-panel">
-          <div className="mb-4 gsap-login-stagger">
-            <h2 className="text-2xl font-black text-on-surface mb-0.5 tracking-tighter">
-              {showForgotPassword ? 'Reset Password' : isRegistering ? 'Karibu! 👋' : 'Karibu Tena! 👋'}
+          <div className="mb-5 gsap-login-stagger text-center">
+            <h2 className="text-xl sm:text-2xl font-black text-on-surface mb-1 tracking-tight text-balance">
+              {showForgotPassword
+                ? 'Reset Password'
+                : isRegistering
+                  ? 'Create Account'
+                  : (settings.systemName || 'MCC Management System')}
             </h2>
-            <p className="text-on-surface-variant font-medium text-xs">
-              {showForgotPassword 
-                ? 'Enter your email to receive a reset link' 
-                : isRegistering 
-                  ? 'Unda akaunti yako mpya (Create account)' 
-                  : 'Ingia kwenye akaunti yako (Sign in)'}
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
+              {showForgotPassword
+                ? 'Enter your email to receive a reset link'
+                : (settings.companyName || 'Jambo Food Products Ltd')}
             </p>
           </div>
 
