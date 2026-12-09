@@ -282,19 +282,20 @@ export default function Login() {
 
         {/* Form area */}
         <div className="md:flex-1 bg-white p-5 md:p-8 gsap-login-form-panel">
-          <div className="mb-5 gsap-login-stagger text-center">
-            <h2 className="text-xl sm:text-2xl font-black text-on-surface mb-1 tracking-tight text-balance">
+          <div className="mb-6 gsap-login-stagger text-center">
+            <h2 className="text-2xl sm:text-3xl md:text-[2rem] font-black text-primary leading-[1.12] tracking-tight text-balance">
               {showForgotPassword
                 ? 'Reset Password'
                 : isRegistering
                   ? 'Create Account'
                   : (settings.systemName || 'MCC Management System')}
             </h2>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-              {showForgotPassword
-                ? 'Enter your email to receive a reset link'
-                : (settings.companyName || 'Jambo Food Products Ltd')}
-            </p>
+            {showForgotPassword && (
+              <p className="text-xs font-semibold text-on-surface-variant mt-1.5">
+                Enter your email to receive a reset link
+              </p>
+            )}
+            <div className="h-1 w-16 bg-secondary-container mx-auto mt-3 rounded-full" aria-hidden="true" />
           </div>
 
           {error && (

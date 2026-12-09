@@ -26,25 +26,11 @@
     overflow-x: clip;
     min-height: 100%;
     -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
   }
 
   body {
     @apply bg-surface text-on-surface font-sans antialiased;
-    touch-action: manipulation;
-  }
-
-  @media (max-width: 639px) {
-    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
-    select,
-    textarea {
-      font-size: 16px;
-      max-width: 100%;
-      min-width: 0;
-    }
-
-    form .grid > * {
-      min-width: 0;
-    }
   }
 }
 
@@ -80,5 +66,20 @@
   }
   .custom-scrollbar-light::-webkit-scrollbar-thumb:hover {
     background: rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* Prevent mobile browser auto-zoom & horizontal crop on input focus while preserving user pinch-to-zoom */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  form .grid > * {
+    min-width: 0;
   }
 }
