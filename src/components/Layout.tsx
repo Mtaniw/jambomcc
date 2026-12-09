@@ -41,7 +41,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [showOnlineUsers, setShowOnlineUsers] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<any[]>([]);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
-  const mobileTabScrollRef = React.useRef<HTMLDivElement>(null);
 
   const LOGO_BASE = globalSettings?.logoUrl || LOGO_URL;
   const LOGO_RED = globalSettings?.logoRed || LOGO_BASE;
@@ -131,24 +130,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const isNavItemActive = (path: string) =>
     normalizedPath === path || (path === '/reports' && normalizedPath.startsWith('/reports/'));
 
-  const mobileDailyItems = filteredNavItems.filter(item => item.isDaily);
-  const visibleMobileTabs =
-    filteredNavItems.length <= 4 || mobileDailyItems.length === 0
-      ? filteredNavItems
-      : mobileDailyItems;
+  const mobilePrimaryPaths = ['/daily-register', '/dashboard', '/truck-qa', '/cooling-monitor'];
+  const visibleMobileTabs = mobilePrimaryPaths
+    .map(path => filteredNavItems.find(item => item.path === path))
+    .filter((item): item is (typeof navItems)[number] => Boolean(item));
   const secondaryMobileTabs = filteredNavItems.filter(
     item => !visibleMobileTabs.some(tab => tab.path === item.path)
   );
   const isSecondaryRouteActive = secondaryMobileTabs.some(item => isNavItemActive(item.path));
-
-  useEffect(() => {
-    const container = mobileTabScrollRef.current;
-    if (!container) return;
-    const activeTab = container.querySelector('[data-active="true"]') as HTMLElement | null;
-    if (activeTab) {
-      activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
-  }, [normalizedPath, visibleMobileTabs.length]);
 
   // Inactivity logout logic (10 minutes)
   useEffect(() => {
@@ -421,68 +410,59 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </footer>
       </div>
 
-      {/* Visible Mobile Bottom Tab Bar for Daily Operations */}
-      {visibleMobileTabs.length > 0 && (
+      {/* Visible Mobile Bottom Navigation (Register, Dashboard, Truck QA, Cooling + More) */}
+      {(visibleMobileTabs.length > 0 || secondaryMobileTabs.length > 0) && (
         <nav
-          aria-label="Daily operations navigation"
+          aria-label="Mobile navigation"
           className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-outline-variant/20 shadow-[0_-4px_20px_-4px_rgba(0,0,0,0.08)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
         >
-          <div className="flex items-center h-14 px-1">
-            <div
-              ref={mobileTabScrollRef}
-              className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {visibleMobileTabs.map((item) => {
-                const isActive = isNavItemActive(item.path);
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    data-active={isActive ? 'true' : undefined}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={cn(
-                      "relative min-h-[44px] h-12 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                      visibleMobileTabs.length <= 4 ? "flex-1 min-w-0" : "min-w-[64px] shrink-0",
-                      isActive
-                        ? "text-primary bg-primary/10 font-black"
-                        : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low/70 font-bold"
-                    )}
-                  >
-                    {isActive && (
-                      <span className="absolute top-0.5 inset-x-3 h-0.5 bg-primary rounded-full" aria-hidden="true" />
-                    )}
-                    <item.icon size={18} strokeWidth={isActive ? 2.4 : 2} className="shrink-0" />
-                    <span className="text-[10px] leading-none tracking-tight whitespace-nowrap">
-                      {item.mobileLabel}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {secondaryMobileTabs.length > 0 && (
-              <div className="border-l border-outline-variant/20 pl-1 pr-0.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsMobileMenuOpen(true)}
-                  aria-label="More pages (Reports, Admin, Home)"
-                  aria-expanded={isMobileMenuOpen}
+          <div className="flex items-center gap-1.5 h-14 px-2">
+            {visibleMobileTabs.map((item) => {
+              const isActive = isNavItemActive(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    "relative min-w-[54px] min-h-[44px] h-12 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                    isSecondaryRouteActive
-                      ? "text-primary bg-primary/10 font-black"
-                      : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low/70 font-bold"
+                    "relative flex-1 min-w-0 min-h-[44px] h-11 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container",
+                    isActive
+                      ? "bg-primary-container font-black shadow-md shadow-primary/25"
+                      : "bg-primary hover:bg-primary-container font-bold shadow-sm shadow-primary/15"
                   )}
                 >
-                  {isSecondaryRouteActive && (
-                    <span className="absolute top-0.5 inset-x-3 h-0.5 bg-primary rounded-full" aria-hidden="true" />
+                  {isActive && (
+                    <span className="absolute top-1 inset-x-3 h-0.5 bg-white rounded-full" aria-hidden="true" />
                   )}
-                  <MoreHorizontal size={18} strokeWidth={isSecondaryRouteActive ? 2.4 : 2} className="shrink-0" />
-                  <span className="text-[10px] leading-none tracking-tight whitespace-nowrap">
-                    More
+                  <item.icon size={17} strokeWidth={isActive ? 2.4 : 2} className="shrink-0 text-white" />
+                  <span className="text-[10px] leading-none tracking-tight text-white whitespace-nowrap">
+                    {item.mobileLabel}
                   </span>
-                </button>
-              </div>
+                </Link>
+              );
+            })}
+
+            {secondaryMobileTabs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(true)}
+                aria-label="More pages"
+                aria-expanded={isMobileMenuOpen}
+                className={cn(
+                  "relative flex-1 min-w-0 min-h-[44px] h-11 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white transition-all whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container",
+                  isSecondaryRouteActive
+                    ? "bg-primary-container font-black shadow-md shadow-primary/25"
+                    : "bg-primary hover:bg-primary-container font-bold shadow-sm shadow-primary/15"
+                )}
+              >
+                {isSecondaryRouteActive && (
+                  <span className="absolute top-1 inset-x-3 h-0.5 bg-white rounded-full" aria-hidden="true" />
+                )}
+                <MoreHorizontal size={17} strokeWidth={isSecondaryRouteActive ? 2.4 : 2} className="shrink-0 text-white" />
+                <span className="text-[10px] leading-none tracking-tight text-white whitespace-nowrap">
+                  More
+                </span>
+              </button>
             )}
           </div>
         </nav>
