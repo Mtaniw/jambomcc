@@ -581,7 +581,7 @@ export default function CoolingMonitor() {
       log.time,
       `${Number(log.temperature).toFixed(1)} °C`,
       `${Number(log.ampere).toFixed(1)} A`,
-      `${formatNumber(log.quantity, 0)} L`,
+      `${formatNumber(log.quantity, 3)} L`,
       log.systemBreakdown ? `BREAKDOWN: ${log.breakdownNotes || 'Reported'}` : 'Normal',
       log.remarks || '-',
     ]);
@@ -780,7 +780,7 @@ export default function CoolingMonitor() {
               <span>Latest Volume</span>
             </div>
             <span className="text-base font-black text-on-surface tabular-nums">
-              {overallSummary.count > 0 ? `${formatNumber(overallSummary.latestQuantity, 0)} Lts` : '—'}
+              {overallSummary.count > 0 ? `${formatNumber(overallSummary.latestQuantity, 3)} Lts` : '—'}
             </span>
           </div>
 
@@ -824,7 +824,7 @@ export default function CoolingMonitor() {
               <p className="text-lg font-black text-primary tabular-nums">{tSum.durationLabel}</p>
               {tSum.firstLog && tSum.lastLog && (
                 <p className="text-xs text-on-surface-variant tabular-nums">
-                  {tSum.firstLog.time} ({Number(tSum.firstLog.temperature).toFixed(1)} °C) → {tSum.lastLog.time} ({Number(tSum.lastLog.temperature).toFixed(1)} °C) · {formatNumber(tSum.latestQuantity, 0)} Lts
+                  {tSum.firstLog.time} ({Number(tSum.firstLog.temperature).toFixed(1)} °C) → {tSum.lastLog.time} ({Number(tSum.lastLog.temperature).toFixed(1)} °C) · {formatNumber(tSum.latestQuantity, 3)} Lts
                 </p>
               )}
             </div>
@@ -1086,7 +1086,7 @@ export default function CoolingMonitor() {
                       <div>
                         <span className="text-[10px] font-bold text-on-surface-variant block">Quantity</span>
                         <span className="font-black text-on-surface tabular-nums">
-                          {formatNumber(log.quantity, 0)} Lts
+                          {formatNumber(log.quantity, 3)} Lts
                         </span>
                       </div>
                     </div>
@@ -1159,7 +1159,7 @@ export default function CoolingMonitor() {
                           {Number(log.ampere).toFixed(1)} Amp
                         </td>
                         <td className="px-5 py-3.5 text-right font-bold tabular-nums">
-                          {formatNumber(log.quantity, 0)} Lts
+                          {formatNumber(log.quantity, 3)} Lts
                         </td>
                         <td className="px-5 py-3.5">
                           {log.systemBreakdown ? (
@@ -1368,11 +1368,12 @@ export default function CoolingMonitor() {
               <input
                 required
                 type="number"
-                step="0.5"
+                inputMode="decimal"
+                step="any"
                 min="0"
                 value={formData.quantity}
                 onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                placeholder="e.g. 2400"
+                placeholder="e.g. 0.5 or 2400"
                 className="w-full min-w-0 h-11 px-3 bg-surface-container-low rounded-xl text-sm font-bold tabular-nums border-none"
               />
             </div>

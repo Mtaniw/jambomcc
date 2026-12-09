@@ -11,7 +11,7 @@ import {
   Wallet, 
   Settings, 
   LogOut, 
-  Menu, 
+  MoreHorizontal, 
   X,
   User as UserIcon,
   ShieldCheck,
@@ -41,6 +41,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [showOnlineUsers, setShowOnlineUsers] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<any[]>([]);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
+  const mobileTabScrollRef = React.useRef<HTMLDivElement>(null);
 
   const LOGO_BASE = globalSettings?.logoUrl || LOGO_URL;
   const LOGO_RED = globalSettings?.logoRed || LOGO_BASE;
@@ -87,18 +88,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   };
 
   const navItems = [
-    { name: 'Home', path: '/', icon: HomeIcon, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer', 'Milk Receiving Unit (MRU)', 'Field Extension Officer'] },
-    { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
-    { name: 'Daily Register', path: '/daily-register', icon: ClipboardList, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
-    { name: 'Expenses', path: '/expenses', icon: Receipt, roles: ['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director'] },
-    { name: 'Funds Received', path: '/funds', icon: Wallet, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director'] },
-    { name: 'Truck & QA', path: '/truck-qa', icon: Truck, roles: ['Super User', 'Admin', 'Quality Controller', 'Supervisor', 'Cashier', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Manager', 'Director'] },
-    { name: 'Cooling Monitor', path: '/cooling-monitor', icon: ThermometerSnowflake, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Viewer'] },
-    { name: 'Milk Cans', path: '/milk-cans', icon: Milk, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
-    { name: 'Rejects', path: '/rejects', icon: AlertTriangle, roles: ['Super User', 'Admin', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
-    { name: 'Reports', path: '/reports', icon: FileText, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer', 'Milk Receiving Unit (MRU)', 'Field Extension Officer'] },
-    { name: 'Goods Received', path: '/factory-intake', icon: Truck, roles: ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Supervisor', 'Manager', 'Director'] },
-    { name: 'Admin Panel', path: '/admin', icon: Settings, roles: ['Super User', 'Admin'] },
+    { name: 'Home', mobileLabel: 'Home', isDaily: false, path: '/', icon: HomeIcon, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer', 'Milk Receiving Unit (MRU)', 'Field Extension Officer'] },
+    { name: 'Dashboard', mobileLabel: 'Dashboard', isDaily: true, path: '/dashboard', icon: LayoutDashboard, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
+    { name: 'Daily Register', mobileLabel: 'Register', isDaily: true, path: '/daily-register', icon: ClipboardList, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
+    { name: 'Expenses', mobileLabel: 'Expenses', isDaily: true, path: '/expenses', icon: Receipt, roles: ['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director'] },
+    { name: 'Funds Received', mobileLabel: 'Funds', isDaily: true, path: '/funds', icon: Wallet, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director'] },
+    { name: 'Truck & QA', mobileLabel: 'Truck QA', isDaily: true, path: '/truck-qa', icon: Truck, roles: ['Super User', 'Admin', 'Quality Controller', 'Supervisor', 'Cashier', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Manager', 'Director'] },
+    { name: 'Cooling Monitor', mobileLabel: 'Cooling', isDaily: true, path: '/cooling-monitor', icon: ThermometerSnowflake, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Viewer'] },
+    { name: 'Milk Cans', mobileLabel: 'Cans', isDaily: true, path: '/milk-cans', icon: Milk, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
+    { name: 'Rejects', mobileLabel: 'Rejects', isDaily: true, path: '/rejects', icon: AlertTriangle, roles: ['Super User', 'Admin', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer'] },
+    { name: 'Reports', mobileLabel: 'Reports', isDaily: false, path: '/reports', icon: FileText, roles: ['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Viewer', 'Milk Receiving Unit (MRU)', 'Field Extension Officer'] },
+    { name: 'Goods Received', mobileLabel: 'MRU', isDaily: true, path: '/factory-intake', icon: Truck, roles: ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Supervisor', 'Manager', 'Director'] },
+    { name: 'Admin Panel', mobileLabel: 'Admin', isDaily: false, path: '/admin', icon: Settings, roles: ['Super User', 'Admin'] },
   ];
 
   const filteredNavItems = navItems.filter(item => {
@@ -126,6 +127,28 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const normalizedPath = location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '');
   const currentPage = navItems.find(item => item.path === normalizedPath) || (normalizedPath.startsWith('/reports/') ? navItems.find(item => item.path === '/reports') : undefined);
+
+  const isNavItemActive = (path: string) =>
+    normalizedPath === path || (path === '/reports' && normalizedPath.startsWith('/reports/'));
+
+  const mobileDailyItems = filteredNavItems.filter(item => item.isDaily);
+  const visibleMobileTabs =
+    filteredNavItems.length <= 4 || mobileDailyItems.length === 0
+      ? filteredNavItems
+      : mobileDailyItems;
+  const secondaryMobileTabs = filteredNavItems.filter(
+    item => !visibleMobileTabs.some(tab => tab.path === item.path)
+  );
+  const isSecondaryRouteActive = secondaryMobileTabs.some(item => isNavItemActive(item.path));
+
+  useEffect(() => {
+    const container = mobileTabScrollRef.current;
+    if (!container) return;
+    const activeTab = container.querySelector('[data-active="true"]') as HTMLElement | null;
+    if (activeTab) {
+      activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [normalizedPath, visibleMobileTabs.length]);
 
   // Inactivity logout logic (10 minutes)
   useEffect(() => {
@@ -183,17 +206,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-surface flex flex-col md:flex-row font-sans">
-      {/* Mobile Sidebar Backdrop */}
+      {/* Mobile More Drawer Backdrop */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] md:hidden print:hidden"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] md:hidden print:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
-      {/* Sidebar - Enhanced for Brand Identity */}
+      {/* Sidebar - Desktop Sticky Rail & Mobile Secondary Drawer */}
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] md:w-64 lg:w-72 bg-primary text-white transform transition-transform duration-300 ease-in-out md:sticky md:top-0 md:h-dvh md:translate-x-0 overflow-hidden shadow-2xl print:hidden shrink-0",
+        "fixed inset-y-0 left-0 z-[55] w-72 max-w-[85vw] md:w-64 lg:w-72 bg-primary text-white transform transition-transform duration-300 ease-in-out md:sticky md:top-0 md:z-30 md:h-dvh md:translate-x-0 overflow-hidden shadow-2xl print:hidden shrink-0",
         isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="flex flex-col h-full overflow-hidden">
@@ -216,28 +239,31 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Navigation */}
           <nav className="flex-1 space-y-1.5 overflow-y-auto custom-scrollbar p-5 pr-3 min-h-0">
-            {filteredNavItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={cn(
-                  "flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-200 group relative",
-                  location.pathname === item.path 
-                    ? "bg-white text-primary shadow-lg shadow-black/20" 
-                    : "text-white/70 hover:bg-white/10 hover:text-white"
-                )}
-              >
-                <item.icon size={20} className={cn(
-                  "shrink-0 transition-transform duration-300",
-                  location.pathname === item.path ? "scale-110" : "group-hover:scale-110"
-                )} />
-                <span className="font-black text-sm tracking-tight">{item.name}</span>
-                {location.pathname === item.path && (
-                  <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-l-full"></div>
-                )}
-              </Link>
-            ))}
+            {filteredNavItems.map((item) => {
+              const isActive = isNavItemActive(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={cn(
+                    "flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-200 group relative",
+                    isActive
+                      ? "bg-white text-primary shadow-lg shadow-black/20" 
+                      : "text-white/70 hover:bg-white/10 hover:text-white"
+                  )}
+                >
+                  <item.icon size={20} className={cn(
+                    "shrink-0 transition-transform duration-300",
+                    isActive ? "scale-110" : "group-hover:scale-110"
+                  )} />
+                  <span className="font-black text-sm tracking-tight">{item.name}</span>
+                  {isActive && (
+                    <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-l-full"></div>
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
 {/* Sidebar Footer - Removed as requested */}
@@ -245,17 +271,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-surface">
+      <div className="flex-1 flex flex-col min-w-0 bg-surface pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
         {/* Modern Header */}
-        <header className="bg-white/80 backdrop-blur-md border-b border-outline-variant/10 px-3 sm:px-4 md:px-6 h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden">
+        <header className="bg-white/85 backdrop-blur-md border-b border-outline-variant/10 px-3 sm:px-4 md:px-6 h-12 md:h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden">
           <div className="flex items-center gap-2 sm:gap-4 md:gap-6 min-w-0">
-            <button 
-              onClick={() => setIsMobileMenuOpen(true)} 
-              className="md:hidden p-2 text-on-surface-variant hover:bg-surface-container-low rounded-xl transition-colors shrink-0"
-              aria-label="Open menu"
-            >
-              <Menu size={20} />
-            </button>
+            <div className="md:hidden p-1 bg-surface-container-low rounded-lg border border-outline-variant/10 shadow-sm shrink-0">
+              <img
+                src={LOGO_RED}
+                alt="Logo"
+                className="h-5 w-auto object-contain opacity-90"
+                referrerPolicy="no-referrer"
+              />
+            </div>
             <div className="hidden md:flex items-center gap-4 min-w-0">
               <div className="p-1 bg-surface-container-low rounded-lg border border-outline-variant/10 shadow-sm shrink-0">
                 <img 
@@ -271,7 +298,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <h1 className="text-base font-black tracking-tighter truncate">{currentPage?.name || 'Home'}</h1>
               </div>
             </div>
-            <h1 className="text-sm font-black md:hidden truncate tracking-tight">{currentPage?.name || 'Home'}</h1>
+            <h1 className="text-sm font-black md:hidden truncate tracking-tight text-on-surface">{currentPage?.name || 'Home'}</h1>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -394,6 +421,72 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </footer>
       </div>
 
+      {/* Visible Mobile Bottom Tab Bar for Daily Operations */}
+      {visibleMobileTabs.length > 0 && (
+        <nav
+          aria-label="Daily operations navigation"
+          className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-outline-variant/20 shadow-[0_-4px_20px_-4px_rgba(0,0,0,0.08)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+        >
+          <div className="flex items-center h-14 px-1">
+            <div
+              ref={mobileTabScrollRef}
+              className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {visibleMobileTabs.map((item) => {
+                const isActive = isNavItemActive(item.path);
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    data-active={isActive ? 'true' : undefined}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      "relative min-h-[44px] h-12 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                      visibleMobileTabs.length <= 4 ? "flex-1 min-w-0" : "min-w-[64px] shrink-0",
+                      isActive
+                        ? "text-primary bg-primary/10 font-black"
+                        : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low/70 font-bold"
+                    )}
+                  >
+                    {isActive && (
+                      <span className="absolute top-0.5 inset-x-3 h-0.5 bg-primary rounded-full" aria-hidden="true" />
+                    )}
+                    <item.icon size={18} strokeWidth={isActive ? 2.4 : 2} className="shrink-0" />
+                    <span className="text-[10px] leading-none tracking-tight whitespace-nowrap">
+                      {item.mobileLabel}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {secondaryMobileTabs.length > 0 && (
+              <div className="border-l border-outline-variant/20 pl-1 pr-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  aria-label="More pages (Reports, Admin, Home)"
+                  aria-expanded={isMobileMenuOpen}
+                  className={cn(
+                    "relative min-w-[54px] min-h-[44px] h-12 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                    isSecondaryRouteActive
+                      ? "text-primary bg-primary/10 font-black"
+                      : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low/70 font-bold"
+                  )}
+                >
+                  {isSecondaryRouteActive && (
+                    <span className="absolute top-0.5 inset-x-3 h-0.5 bg-primary rounded-full" aria-hidden="true" />
+                  )}
+                  <MoreHorizontal size={18} strokeWidth={isSecondaryRouteActive ? 2.4 : 2} className="shrink-0" />
+                  <span className="text-[10px] leading-none tracking-tight whitespace-nowrap">
+                    More
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }
