@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
-import { Search, Filter, Download, FileText, Table as TableIcon, FileDown, Printer, Share2, Calendar, AlertCircle, FileSpreadsheet } from 'lucide-react';
+import { cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { Search, FileDown, Printer, Share2, AlertCircle, FileSpreadsheet, X } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
 import { 
   format, 
@@ -15,20 +16,24 @@ import {
   parseISO,
   isWithinInterval
 } from 'date-fns';
-import { getTanzaniaDate, safeFormat, getSystemStartMonth, getSystemStartDate } from '../lib/dateUtils';
+import { getTanzaniaDate, getSystemStartMonth, getSystemStartDate } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { DownloadProgressButton } from '../components/MicroMotions';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 
 export default function SupplierMonthlyPerformance() {
-  const { profile, effectiveRole } = useAuth();
-  const [entries, setEntries] = useState<any[]>([]);
-  const [sellers, setSellers] = useState<any[]>([]);
-  const [mccs, setMccs] = useState<any[]>([]);
-  const [rejects, setRejects] = useState<any[]>([]);
+  const { profile, effectiveRole, permissions } = useAuth();
+  const [entries, setEntries] = useState<any[]>(() => readCachedCollection('daily_register'));
+  const [sellers, setSellers] = useState<any[]>(() => readCachedCollection('sellers'));
+  const [mccs, setMccs] = useState<any[]>(() => readCachedCollection('mccs'));
+  const [rejects, setRejects] = useState<any[]>(() => readCachedCollection('rejects'));
   const [loading, setLoading] = useState(true);
   const [selectedMccId, setSelectedMccId] = useState<string>('all');
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
   
   // Date selection states
   const [viewType, setViewType] = useState<'monthly' | 'custom'>('monthly');
@@ -42,7 +47,9 @@ export default function SupplierMonthlyPerformance() {
   const pageSize = 15;
 
   const allowedRoles = ['Manager', 'Supervisor', 'Director', 'Admin', 'Super User', 'Cashier', 'Quality Controller'];
-  const hasAccess = profile && allowedRoles.includes(effectiveRole as string);
+  const roleAllowed = Boolean(profile && allowedRoles.includes(effectiveRole as string));
+  const pageAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Reports', false);
+  const hasAccess = Boolean(profile && (pageAccess.hasCustomOverride ? pageAccess.canRead : (roleAllowed && pageAccess.canRead)));
 
   useEffect(() => {
     setCurrentPage(1);
@@ -52,7 +59,9 @@ export default function SupplierMonthlyPerformance() {
     if (!profile || !hasAccess) return;
 
     const unsubscribeMccs = onSnapshot(collection(db, 'mccs'), (snapshot) => {
-      setMccs(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('mccs', list);
+      setMccs(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
 
     const unsubscribeSellers = onSnapshot(collection(db, 'sellers'), (snapshot) => {
@@ -61,6 +70,7 @@ export default function SupplierMonthlyPerformance() {
         const smccIds = data.mccIds || (data.mccId ? [data.mccId] : []);
         return { id: doc.id, ...data, mccIds: smccIds };
       });
+      cacheLocalCollection('sellers', sellersData);
       // Filter sellers by MCC access and active status
       const filteredSellers = sellersData.filter((s: any) => {
         const matchesMcc = effectiveRole === 'Super User' || effectiveRole === 'Admin' || (profile.mccIds && s.mccIds && s.mccIds.some((id: string) => profile.mccIds.includes(id)));
@@ -70,7 +80,9 @@ export default function SupplierMonthlyPerformance() {
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'sellers'));
 
     const unsubscribeRejects = onSnapshot(collection(db, 'rejects'), (snapshot) => {
-      setRejects(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('rejects', list);
+      setRejects(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'rejects'));
 
     let q = query(collection(db, 'daily_register'));
@@ -86,7 +98,9 @@ export default function SupplierMonthlyPerformance() {
     }
 
     const unsubscribeEntries = onSnapshot(q, (snapshot) => {
-      setEntries(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('daily_register', list);
+      setEntries(list);
       setLoading(false);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'daily_register'));
 
@@ -348,12 +362,21 @@ export default function SupplierMonthlyPerformance() {
         console.error('Error sharing:', err);
       }
     } else {
-      alert('Sharing is not supported on this browser. Please use the Download buttons.');
+      setActionError('Sharing is not supported on this browser. Please use the download buttons.');
+      setErrorTick(n => n + 1);
     }
   };
 
-  if (!hasAccess) return <div className="p-10 text-center text-error font-bold">Access Denied</div>;
-  if (loading) return <div className="p-10 text-center">Loading...</div>;
+  if (!hasAccess) {
+    return (
+      <div className="flex flex-col items-center justify-center p-20 glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm">
+        <AlertCircle size={48} className="text-error mb-4" />
+        <h2 className="text-xl font-bold text-on-surface">Access Denied</h2>
+        <p className="text-on-surface-variant text-sm mt-1">You do not have permission to view this report.</p>
+      </div>
+    );
+  }
+  if (loading && entries.length === 0) return <div className="flex justify-center p-16"><LiquidPillLoader size="lg" label="Loading supplier performance..." /></div>;
 
   const totalPages = Math.ceil(reportData.rows.length / pageSize);
   const paginatedRows = reportData.rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -365,15 +388,33 @@ export default function SupplierMonthlyPerformance() {
           <h1 className="text-xl sm:text-2xl font-bold">Supplier Performance</h1>
           <p className="text-on-surface-variant text-sm">Detailed supplier collection summary</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => window.print()} className="p-2 bg-white border rounded-lg hover:bg-surface-dim"><Printer size={18} /></button>
-          <button onClick={exportToExcel} className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700"><FileSpreadsheet size={18} /></button>
-          <button onClick={exportToPDF} className="p-2 bg-primary text-white rounded-lg hover:bg-primary-dim"><FileDown size={18} /></button>
-          <button onClick={handleShare} className="p-2 bg-secondary text-white rounded-lg hover:bg-secondary-dim"><Share2 size={18} /></button>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <button onClick={() => window.print()} className="p-2 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 cursor-pointer"><Printer size={18} /></button>
+          <DownloadProgressButton
+            onDownload={exportToExcel}
+            icon={<FileSpreadsheet size={18} />}
+            className="p-2 bg-green-600 text-white border border-green-700 rounded-lg hover:bg-green-700"
+            title="Export to Excel"
+          />
+          <DownloadProgressButton
+            onDownload={exportToPDF}
+            icon={<FileDown size={18} />}
+            className="p-2 bg-primary text-white border border-primary rounded-lg hover:bg-primary-dim"
+            title="Export to PDF"
+          />
+          <button onClick={handleShare} className="p-2 bg-secondary text-white rounded-lg hover:bg-secondary-dim cursor-pointer"><Share2 size={18} /></button>
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      {actionError && (
+        <div key={errorTick} className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden animate-error-shake">
+          <AlertCircle size={18} />
+          <span className="text-sm font-medium">{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="ml-auto"><X size={16} /></button>
+        </div>
+      )}
+
+      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search Supplier</label>
           <div className="relative">
@@ -382,14 +423,14 @@ export default function SupplierMonthlyPerformance() {
               placeholder="Search name..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10"
+              className="w-full pl-10 pr-4 py-2 bg-white border border-primary/15 rounded-lg text-sm h-10"
             />
           </div>
         </div>
 
         <div className="flex flex-col gap-1 w-full sm:w-auto">
           <label className="text-xs font-semibold text-on-surface-variant block mb-1">View Type</label>
-          <div className="flex bg-surface-container-low border border-neutral-200 p-1 rounded-lg gap-1 h-10">
+          <div className="flex bg-primary/[0.05] border border-primary/15 p-1 rounded-lg gap-1 h-10">
             <button
               onClick={() => setViewType('monthly')}
               className={cn(
@@ -426,7 +467,7 @@ export default function SupplierMonthlyPerformance() {
                   setSelectedMonth(e.target.value);
                 }
               }} 
-              className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm font-semibold tabular-nums border border-neutral-200" 
+              className="w-full p-2 h-10 bg-white rounded-lg text-sm font-semibold tabular-nums border border-primary/15" 
             />
           </div>
         ) : (
@@ -448,14 +489,14 @@ export default function SupplierMonthlyPerformance() {
 
         <div className="w-[calc(50%-0.375rem)] sm:w-48">
           <label className="text-xs font-semibold text-on-surface-variant mb-1 block">MCC</label>
-          <select value={selectedMccId} onChange={e => setSelectedMccId(e.target.value)} className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm border border-neutral-200 font-semibold">
+          <select value={selectedMccId} onChange={e => setSelectedMccId(e.target.value)} className="w-full p-2 h-10 bg-white rounded-lg text-sm border border-primary/15 font-semibold">
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
           </select>
         </div>
         <div className="w-[calc(50%-0.375rem)] sm:w-48">
           <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Sort By Total</label>
-          <select value={sortOrder} onChange={e => setSortOrder(e.target.value as any)} className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm border border-neutral-200 font-semibold">
+          <select value={sortOrder} onChange={e => setSortOrder(e.target.value as any)} className="w-full p-2 h-10 bg-white rounded-lg text-sm border border-primary/15 font-semibold">
             <option value="none">Default</option>
             <option value="high">High to Low</option>
             <option value="low">Low to High</option>
@@ -463,7 +504,7 @@ export default function SupplierMonthlyPerformance() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-sm">
+      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-primary/[0.06] font-bold uppercase text-[11px] tracking-wider text-[#98000b] border-b border-primary/20">
@@ -486,11 +527,11 @@ export default function SupplierMonthlyPerformance() {
                 <th className="px-6 py-3.5 text-right">Net Paid (TZS)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200">
+            <tbody className="divide-y divide-primary/10">
               {paginatedRows.map(row => (
                 <tr 
                   key={row.no} 
-                  className="hover:bg-neutral-50 transition-colors cursor-pointer group"
+                  className="hover:bg-primary/[0.04] transition-colors cursor-pointer group"
                   onClick={() => {/* Potential drill down to seller history */}}
                 >
                   <td className="px-6 py-4 text-on-surface-variant tabular-nums">{row.no}</td>
@@ -504,7 +545,7 @@ export default function SupplierMonthlyPerformance() {
                 </tr>
               ))}
             </tbody>
-            <tfoot className="bg-surface-container-low font-bold border-t border-neutral-200">
+            <tfoot className="bg-white font-bold border-t border-primary/15">
               <tr className="tabular-nums">
                 <td colSpan={2} className="px-6 py-4 text-right text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
                 {reportData.totals.weekTotals.map((w: number, i: number) => (
@@ -519,7 +560,7 @@ export default function SupplierMonthlyPerformance() {
         </div>
         
         {/* Pagination Controls */}
-        <div className="bg-neutral-50 px-4 sm:px-6 py-4 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="bg-primary/[0.03] px-4 sm:px-6 py-4 border-t border-primary/15 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left tabular-nums">
             Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, reportData.rows.length)}</span> of <span className="font-bold text-on-surface">{reportData.rows.length}</span> suppliers
           </div>
@@ -527,7 +568,7 @@ export default function SupplierMonthlyPerformance() {
             <button 
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-3 sm:px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold hover:bg-primary/[0.04] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Previous
             </button>
@@ -545,7 +586,7 @@ export default function SupplierMonthlyPerformance() {
                     onClick={() => setCurrentPage(pageNum)}
                     className={cn(
                       "w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-xs font-bold tabular-nums transition-all",
-                      currentPage === pageNum ? "bg-primary text-white shadow-sm" : "bg-white border border-neutral-200 hover:bg-neutral-50"
+                      currentPage === pageNum ? "bg-primary text-white shadow-sm" : "bg-white border border-primary/15 hover:bg-primary/[0.04]"
                     )}
                   >
                     {pageNum}
@@ -556,7 +597,7 @@ export default function SupplierMonthlyPerformance() {
             <button 
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages || totalPages === 0}
-              className="px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-4 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold hover:bg-primary/[0.04] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Next
             </button>

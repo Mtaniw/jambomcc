@@ -27,7 +27,6 @@ import {
   Receipt,
   BarChart3,
   Calendar,
-  Loader2,
   Truck,
   CheckCircle2
 } from 'lucide-react';
@@ -35,6 +34,7 @@ import { cn, formatNumber } from '../lib/utils';
 import { format, startOfDay, subDays, subMonths, startOfWeek, startOfMonth, eachDayOfInterval, isSameDay, isSameWeek, isSameMonth } from 'date-fns';
 import { safeFormat, getTanzaniaTodayStr, getTanzaniaDate, getSystemStartDate, parseTanzaniaDate } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { 
   BarChart, 
   Bar, 
@@ -60,14 +60,14 @@ interface Stats {
 }
 
 const MCC_COLORS = [
-  '#0066CC', // Blue
-  '#22C55E', // Green
-  '#F59E0B', // Amber
-  '#EF4444', // Red
-  '#8B5CF6', // Violet
-  '#EC4899', // Pink
-  '#06B6D4', // Cyan
-  '#10B981', // Emerald
+  '#C0171A', // Jamukaya Crimson
+  '#1E7E34', // Forest Green
+  '#F4B400', // Brand Gold
+  '#98000b', // Deep Crimson
+  '#D97706', // Warm Amber
+  '#047857', // Emerald
+  '#B45309', // Copper Gold
+  '#DC2626', // Scarlet
 ];
 
 export default function Dashboard() {
@@ -590,7 +590,7 @@ export default function Dashboard() {
     <div className={cn("space-y-8", loading && "opacity-60")}>
       {loading && allEntries.length === 0 && (
         <div className="flex justify-center p-20">
-          <Loader2 className="animate-spin h-10 w-10 text-primary" />
+          <LiquidPillLoader size="lg" label="Loading dashboard overview..." />
         </div>
       )}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -603,7 +603,7 @@ export default function Dashboard() {
             <select 
               value={selectedMccId} 
               onChange={e => setSelectedMccId(e.target.value)}
-              className="w-full sm:w-auto bg-white border border-outline-variant/20 rounded-lg px-4 py-2 text-sm font-bold shadow-sm focus:ring-2 focus:ring-primary/20 outline-none h-10"
+              className="w-full sm:w-auto bg-white border border-primary/20 rounded-lg px-4 py-2 text-sm font-bold shadow-sm focus:ring-2 focus:ring-primary/20 outline-none h-10"
             >
               <option value="all">All MCCs</option>
               {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -641,7 +641,7 @@ export default function Dashboard() {
               ))}
             </div>
 
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-surface-container-low p-1 rounded-lg border border-outline-variant/30 w-full sm:w-auto">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 glass-surface bg-white/95 p-1 rounded-lg border border-primary/20 w-full sm:w-auto">
               <DateInput 
                 value={startDate} 
                 onChange={val => {
@@ -651,7 +651,7 @@ export default function Dashboard() {
                 label="From"
                 className="flex-1 min-w-[125px] sm:flex-none"
               />
-              <div className="hidden sm:block w-px h-8 bg-outline-variant/30 self-end mb-1"></div>
+              <div className="hidden sm:block w-px h-8 bg-primary/15 self-end mb-1"></div>
               <DateInput 
                 value={endDate} 
                 onChange={val => {
@@ -705,7 +705,7 @@ export default function Dashboard() {
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         {statCards.filter(stat => !stat.hide).map((stat) => (
-          <div key={stat.name} className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm hover:border-primary/35 transition-colors">
+          <div key={stat.name} className="glass-card bg-white p-5 rounded-xl border border-primary/15 shadow-sm hover:border-primary/40 transition-colors">
             <div className="flex items-center justify-between mb-3">
               <div className={cn("p-2.5 rounded-lg", stat.bg)}>
                 <stat.icon className={stat.color} size={18} />
@@ -719,7 +719,7 @@ export default function Dashboard() {
 
       {/* Performance Chart */}
       {checkWidgetPerm('MCC Performance') && (
-        <div className="bg-white p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-neutral-200 shadow-sm">
+        <div className="glass-surface bg-white p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-primary/20 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-xl text-primary">
@@ -743,30 +743,30 @@ export default function Dashboard() {
                     </linearGradient>
                   ))}
                   <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6B7280" stopOpacity={0.1}/>
-                    <stop offset="95%" stopColor="#6B7280" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#C0171A" stopOpacity={0.16}/>
+                    <stop offset="95%" stopColor="#C0171A" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(192,23,26,0.12)" />
                 <XAxis 
                   dataKey="name" 
                   axisLine={false} 
                   tickLine={false} 
-                  tick={{ fontSize: 10, fill: '#6B7280', fontWeight: 500 }}
+                  tick={{ fontSize: 10, fill: '#525252', fontWeight: 600 }}
                   dy={10}
                 />
                 <YAxis 
                   axisLine={false} 
                   tickLine={false} 
-                  tick={{ fontSize: 10, fill: '#6B7280', fontWeight: 500 }}
+                  tick={{ fontSize: 10, fill: '#525252', fontWeight: 600 }}
                   tickFormatter={(value) => `${value}L`}
                 />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: '#FFFFFF', 
                     borderRadius: '12px', 
-                    border: '1px solid #E5E7EB',
-                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                    border: '1px solid rgba(192,23,26,0.2)',
+                    boxShadow: '0 8px 20px -6px rgba(192,23,26,0.16)',
                     fontSize: '12px',
                     padding: '8px 12px'
                   }}
@@ -775,7 +775,7 @@ export default function Dashboard() {
                     const data = payload[0]?.payload;
                     return data?.fullDate || label;
                   }}
-                  cursor={{ stroke: '#6B7280', strokeWidth: 1, strokeDasharray: '4 4' }}
+                  cursor={{ stroke: '#C0171A', strokeWidth: 1, strokeDasharray: '4 4' }}
                 />
                 {selectedMccId === 'all' ? (
                   mccs.map((mcc, index) => (
@@ -795,7 +795,7 @@ export default function Dashboard() {
                   <Area 
                     type="monotone" 
                     dataKey={mccs.find(m => m.id === selectedMccId)?.name || 'litres'} 
-                    stroke="#0066CC" 
+                    stroke="#C0171A" 
                     strokeWidth={3}
                     fillOpacity={1} 
                     fill="url(#colorTotal)" 
@@ -811,8 +811,8 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Activity */}
         {checkWidgetPerm('Recent Milk Intake') && (
-          <div className="lg:col-span-2 bg-white rounded-xl sm:rounded-2xl border border-neutral-200 shadow-sm overflow-hidden">
-            <div className="px-4 sm:px-6 py-4 border-b border-neutral-200 flex items-center justify-between gap-2">
+          <div className="lg:col-span-2 glass-surface bg-white rounded-xl sm:rounded-2xl border border-primary/20 shadow-sm overflow-hidden">
+            <div className="px-4 sm:px-6 py-4 border-b border-primary/15 flex items-center justify-between gap-2">
               <h3 className="font-bold text-base sm:text-lg tracking-tight text-on-surface">Recent Milk Intake</h3>
               <button 
                 onClick={() => navigate(`/daily-register?mccId=${selectedMccId}`)}
@@ -832,9 +832,9 @@ export default function Dashboard() {
                     <th className="px-4 sm:px-6 py-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-100">
+                <tbody className="divide-y divide-primary/10">
                   {recentEntries.map((entry) => (
-                    <tr key={entry.id} className="hover:bg-neutral-50 transition-colors">
+                    <tr key={entry.id} className="hover:bg-primary/[0.03] transition-colors">
                       <td className="px-4 sm:px-6 py-3.5 text-xs font-medium tabular-nums">{safeFormat(entry.date, 'dd/MM/yyyy')}</td>
                       <td className="px-4 sm:px-6 py-3.5 text-sm font-bold">
                         {entry.manualSellerName || sellers.find(s => s.id === entry.sellerId)?.name || entry.sellerId || 'Unknown'}
@@ -864,8 +864,8 @@ export default function Dashboard() {
 
         {/* MCC Status */}
         {checkWidgetPerm('MCC Network Status') && (
-          <div className="bg-white rounded-xl sm:rounded-2xl border border-neutral-200 shadow-sm p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-neutral-100">
+          <div className="glass-surface bg-white rounded-xl sm:rounded-2xl border border-primary/20 shadow-sm p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-primary/15">
               <h3 className="font-bold text-base sm:text-lg tracking-tight text-on-surface">Recent Tanker Movements</h3>
               <button 
                 onClick={() => navigate('/factory-intake')}
@@ -874,7 +874,7 @@ export default function Dashboard() {
                 Dispatches
               </button>
             </div>
-            <div className="divide-y divide-neutral-100 max-h-[340px] overflow-y-auto pr-1 custom-scrollbar-light">
+            <div className="divide-y divide-primary/10 max-h-[340px] overflow-y-auto pr-1 custom-scrollbar-light">
               {recentTankers.map((tanker) => (
                 <div key={tanker.id} className="py-3 first:pt-0 last:pb-0 flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
@@ -906,12 +906,12 @@ export default function Dashboard() {
               )}
             </div>
             
-            <div className="mt-6 pt-5 border-t border-neutral-200">
+            <div className="mt-6 pt-5 border-t border-primary/15">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-bold text-base tracking-tight text-on-surface">MCC Network Status</h3>
                 <span className="text-xs font-semibold text-on-surface-variant tabular-nums">{mccs.length} Total</span>
               </div>
-              <div className="divide-y divide-neutral-100 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar-light">
+              <div className="divide-y divide-primary/10 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar-light">
                 {mccs.map((mcc) => (
                   <div key={mcc.id} className="flex items-center justify-between py-2.5">
                     <span className="text-sm font-semibold text-on-surface">{mcc.name}</span>
@@ -919,7 +919,7 @@ export default function Dashboard() {
                       "text-[11px] font-bold uppercase px-2 py-0.5 rounded-md",
                       mcc.status === 'Active' ? 'bg-green-100 text-green-700' : 
                       mcc.status === 'Closed' ? 'bg-red-100 text-red-700' :
-                      mcc.status === 'Coming Soon' ? 'bg-amber-100 text-amber-700' : 'bg-neutral-100 text-neutral-700'
+                      mcc.status === 'Coming Soon' ? 'bg-amber-100 text-amber-700' : 'bg-primary/10 text-primary'
                     )}>{mcc.status}</span>
                   </div>
                 ))}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock,
   FlaskConical,
+  Globe,
   Headphones,
   Mail,
   MapPin,
@@ -33,20 +34,33 @@ import { db } from '../firebase';
 import { useAuth } from '../hooks/useAuth';
 import {
   DEFAULT_HOMEPAGE_CONTENT,
+  DEFAULT_HOMEPAGE_CONTENT_SW,
   DEFAULT_HOMEPAGE_SECTIONS,
   DEFAULT_STAFF_SLIDES,
+  DEFAULT_STAFF_SLIDES_SW,
   DairyProductConfig,
   HomepageSectionId,
   PublicMccItem,
   StaffSlideItem,
   StaffStandardIcon,
+  getResolvedFooterText,
   usePublicDirectory,
   usePublicStats,
   useSettings,
 } from '../hooks/useSettings';
 import { Logo } from '../components/Logo';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { CopyActionButton } from '../components/MicroMotions';
 import { cn, formatNumber } from '../lib/utils';
 import { syncPublicStatsToFirestore } from '../lib/syncPublicStats';
+import {
+  detectClientEastAfricaLanguage,
+  fetchServerLocaleLanguage,
+  readSavedLanguage,
+  saveLanguagePreference,
+  SiteLanguage,
+} from '../lib/locale';
+import { HOME_TRANSLATIONS } from '../lib/homeTranslations';
 
 import heroDropoffImg from '../assets/images/hero_milk_dropoff_1795078323173.jpg';
 import coolingTanksImg from '../assets/images/mcc_cooling_tanks_1795078323678.jpg';
@@ -157,7 +171,7 @@ function MediaWithFallback({
     return (
       <div
         className={cn(
-          'flex flex-col items-center justify-center bg-[#FAFAFA] border border-neutral-200 text-neutral-700 p-6 text-center',
+          'flex flex-col items-center justify-center bg-white border border-primary/20 text-neutral-700 p-6 text-center',
           className
         )}
       >
@@ -184,7 +198,15 @@ export default function Home() {
   const { directory: publicDirectory, fromDb: directoryFromDb } = usePublicDirectory();
   const { stats: livePublicStats } = usePublicStats();
   const navigate = useNavigate();
+  const location = useLocation();
 
+  const urlLangParam = new URLSearchParams(location.search).get('lang');
+  const initialLang: SiteLanguage =
+    urlLangParam === 'sw' || urlLangParam === 'en'
+      ? urlLangParam
+      : detectClientEastAfricaLanguage();
+
+  const [lang, setLang] = useState<SiteLanguage>(initialLang);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mccs, setMccs] = useState<PublicMccItem[]>(publicDirectory);
   const [selectedRegion, setSelectedRegion] = useState<string>('All Regions');
@@ -207,12 +229,38 @@ export default function Home() {
     region: '',
   });
   const [inquiryError, setInquiryError] = useState('');
+  const [inquiryErrorTick, setInquiryErrorTick] = useState(0);
   const [inquirySubmitting, setInquirySubmitting] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
 
   const regionSelectRef = useRef<HTMLSelectElement>(null);
   const homeRootRef = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
+
+  useEffect(() => {
+    const qLang = new URLSearchParams(location.search).get('lang');
+    if (qLang === 'sw' || qLang === 'en') {
+      setLang(qLang);
+      return;
+    }
+    if (readSavedLanguage()) return;
+    let active = true;
+    fetchServerLocaleLanguage().then((serverLang) => {
+      if (active && serverLang && !readSavedLanguage()) {
+        setLang(serverLang);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [location.search]);
+
+  const handleLanguageChange = (nextLang: SiteLanguage) => {
+    setLang(nextLang);
+    saveLanguagePreference(nextLang);
+  };
+
+  const t = HOME_TRANSLATIONS[lang];
 
   useEffect(() => {
     setMccs(publicDirectory);
@@ -283,7 +331,11 @@ export default function Home() {
     }
   }, [activeProducts.length, currentSlideIndex]);
 
-  const hc = settings.homepageContent || DEFAULT_HOMEPAGE_CONTENT;
+  const defaultContent = lang === 'sw' ? DEFAULT_HOMEPAGE_CONTENT_SW : DEFAULT_HOMEPAGE_CONTENT;
+  const hc =
+    lang === 'sw'
+      ? (settings.homepageContentSw || DEFAULT_HOMEPAGE_CONTENT_SW)
+      : (settings.homepageContent || DEFAULT_HOMEPAGE_CONTENT);
   const slideIntervalMs = Math.max(1500, Number(hc.products?.slideIntervalMs) || 3500);
 
   // Auto-advance product slides at configurable interval unless hovered
@@ -299,8 +351,9 @@ export default function Home() {
 
   const staffSlides: StaffSlideItem[] = useMemo(() => {
     const configured = hc.staff?.slides;
-    return Array.isArray(configured) && configured.length > 0 ? configured : DEFAULT_STAFF_SLIDES;
-  }, [hc.staff?.slides]);
+    const fallbackSlides = lang === 'sw' ? DEFAULT_STAFF_SLIDES_SW : DEFAULT_STAFF_SLIDES;
+    return Array.isArray(configured) && configured.length > 0 ? configured : fallbackSlides;
+  }, [hc.staff?.slides, lang]);
   const staffSlideIntervalMs = Math.max(1500, Number(hc.staff?.slideIntervalMs) || 3800);
 
   useEffect(() => {
@@ -440,7 +493,8 @@ export default function Home() {
     const region = inquiryForm.region.trim();
 
     if (businessName.length < 2 || contactName.length < 2) {
-      setInquiryError('Please provide your business name and contact person.');
+      setInquiryError(t.wholesale.errBusinessContact);
+      setInquiryErrorTick((n) => n + 1);
       return;
     }
 
@@ -448,7 +502,8 @@ export default function Home() {
     const isValidPhone = /^[+\d\s()[\]-]{7,24}$/.test(phoneOrEmail);
 
     if (!isValidEmail && !isValidPhone) {
-      setInquiryError('Please enter a valid Tanzanian phone number or email address.');
+      setInquiryError(t.wholesale.errPhoneEmail);
+      setInquiryErrorTick((n) => n + 1);
       return;
     }
 
@@ -467,8 +522,9 @@ export default function Home() {
     } catch (err) {
       console.error('Failed to submit wholesale inquiry:', err);
       setInquiryError(
-        `Could not submit right now. Please contact ${settings.wholesaleEmail || settings.supportEmail} directly.`
+        `${t.wholesale.errSubmitFailed} ${settings.wholesaleEmail || settings.supportEmail}`
       );
+      setInquiryErrorTick((n) => n + 1);
     } finally {
       setInquirySubmitting(false);
     }
@@ -480,8 +536,14 @@ export default function Home() {
   const wholesaleEmail = settings.wholesaleEmail || supportEmail;
   const companyAddress =
     settings.companyAddress || 'P.O Box 71. Ibadakuli, Mwanza Road, Shinyanya - Tanzania';
-  const dropOffHours = settings.dropOffCutoffHours || '06:00 – 10:30 EAT · 16:00 – 18:00 EAT';
-  const payoutSchedule = settings.payoutSchedule || 'Bi-Weekly & Direct Mobile/Bank Settlement';
+  const dropOffHours =
+    lang === 'sw'
+      ? (settings.dropOffCutoffHoursSw || settings.dropOffCutoffHours || '06:00 – 10:30 EAT · 16:00 – 18:00 EAT')
+      : (settings.dropOffCutoffHours || '06:00 – 10:30 EAT · 16:00 – 18:00 EAT');
+  const payoutSchedule =
+    lang === 'sw'
+      ? (settings.payoutScheduleSw || t.hero.payoutSchedule)
+      : (settings.payoutSchedule || 'Bi-Weekly & Direct Mobile/Bank Settlement');
 
   const interpolate = (text?: string) =>
     (text || '')
@@ -489,14 +551,14 @@ export default function Home() {
       .replace(/\{\{milkPrice\}\}/g, formatNumber(milkPricePerLiter, 0))
       .replace(/\{\{payoutSchedule\}\}/g, payoutSchedule);
 
-  const navCopy = hc.nav || DEFAULT_HOMEPAGE_CONTENT.nav;
-  const heroCopy = hc.hero || DEFAULT_HOMEPAGE_CONTENT.hero;
-  const farmersCopy = hc.farmers || DEFAULT_HOMEPAGE_CONTENT.farmers;
-  const staffCopy = hc.staff || DEFAULT_HOMEPAGE_CONTENT.staff;
-  const productsCopy = hc.products || DEFAULT_HOMEPAGE_CONTENT.products;
-  const wholesaleCopy = hc.wholesale || DEFAULT_HOMEPAGE_CONTENT.wholesale;
-  const impactCopy = hc.impact || DEFAULT_HOMEPAGE_CONTENT.impact;
-  const footerCopy = hc.footer || DEFAULT_HOMEPAGE_CONTENT.footer;
+  const navCopy = hc.nav || defaultContent.nav;
+  const heroCopy = hc.hero || defaultContent.hero;
+  const farmersCopy = hc.farmers || defaultContent.farmers;
+  const staffCopy = hc.staff || defaultContent.staff;
+  const productsCopy = hc.products || defaultContent.products;
+  const wholesaleCopy = hc.wholesale || defaultContent.wholesale;
+  const impactCopy = hc.impact || defaultContent.impact;
+  const footerCopy = hc.footer || defaultContent.footer;
 
   // Lenis smooth scroll engine (initialized once)
   useEffect(() => {
@@ -643,7 +705,7 @@ export default function Home() {
       className="min-h-dvh bg-[#FFFFFF] text-[#171717] font-sans selection:bg-[#D9232E]/15 selection:text-[#D9232E]"
     >
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[#FFFFFF]/95 backdrop-blur-md border-b border-neutral-200">
+      <header className="sticky top-0 z-40 glass-bar border-b border-primary/15">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Left: Company Logo */}
           <button
@@ -672,7 +734,7 @@ export default function Home() {
                 onClick={() => scrollToSection('farmers')}
                 className="hover:text-[#D9232E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {navCopy.farmersLabel || 'For Farmers'}
+                {navCopy.farmersLabel || t.nav.farmers}
               </button>
             )}
             {isSectionEnabled('farmers') && isSectionEnabled('staff') && (
@@ -686,7 +748,7 @@ export default function Home() {
                 onClick={() => scrollToSection('staff')}
                 className="hover:text-[#D9232E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {navCopy.staffLabel || 'MCC Staff'}
+                {navCopy.staffLabel || t.nav.staff}
               </button>
             )}
             {(isSectionEnabled('farmers') || isSectionEnabled('staff')) && isSectionEnabled('products') && (
@@ -700,7 +762,7 @@ export default function Home() {
                 onClick={() => scrollToSection('products')}
                 className="hover:text-[#D9232E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {navCopy.productsLabel || 'Our Products'}
+                {navCopy.productsLabel || t.nav.products}
               </button>
             )}
             {isSectionEnabled('farmers') && (
@@ -713,20 +775,54 @@ export default function Home() {
                   onClick={() => scrollToSection('locations')}
                   className="hover:text-[#D9232E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  {navCopy.locationsLabel || 'Locations'}
+                  {navCopy.locationsLabel || t.nav.locations}
                 </button>
               </>
             )}
           </nav>
 
-          {/* Right: Staff Login (Outlined Yellow) + Drop-Off Rates (Solid Red) */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Right: Language Switcher + Staff Login + Drop-Off Rates */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div
+              role="group"
+              aria-label={t.nav.langSwitchAria}
+              className="inline-flex items-center p-0.5 rounded-lg bg-white/80 backdrop-blur-md border border-primary/20 shadow-xs"
+            >
+              <Globe size={13} className="text-primary mx-1.5 shrink-0 hidden sm:block" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => handleLanguageChange('sw')}
+                className={cn(
+                  'px-2 py-1 text-[11px] font-black rounded-md transition-colors cursor-pointer',
+                  lang === 'sw'
+                    ? 'bg-primary text-white shadow-xs'
+                    : 'text-neutral-700 hover:text-primary'
+                )}
+              >
+                SW
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLanguageChange('en')}
+                className={cn(
+                  'px-2 py-1 text-[11px] font-black rounded-md transition-colors cursor-pointer',
+                  lang === 'en'
+                    ? 'bg-primary text-white shadow-xs'
+                    : 'text-neutral-700 hover:text-primary'
+                )}
+              >
+                EN
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={handleStaffPortalClick}
-              className="px-3.5 sm:px-4 py-2 text-xs font-bold text-[#171717] bg-[#FFFFFF] border-2 border-[#F4B400] hover:bg-[#F4B400]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400]"
+              className="px-3 sm:px-4 py-2 text-xs font-bold text-[#171717] bg-[#FFFFFF]/90 backdrop-blur-md border-2 border-[#F4B400] hover:bg-[#F4B400]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400]"
             >
-              {user ? navCopy.staffPortalLabel || 'Staff Portal' : navCopy.staffLoginLabel || 'Staff Login'}
+              {user
+                ? (navCopy.staffPortalLabel || t.nav.staffPortal)
+                : (navCopy.staffLoginLabel || t.nav.staffLogin)}
             </button>
 
             {isSectionEnabled('hero') && (
@@ -735,14 +831,14 @@ export default function Home() {
                 onClick={handleDropOffRatesClick}
                 className="hidden sm:inline-flex items-center px-4 py-2 text-xs font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9232E]/40"
               >
-                {navCopy.ratesButtonLabel || 'Drop-Off Rates'}
+                {navCopy.ratesButtonLabel || t.nav.ratesButton}
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
-              className="lg:hidden p-2 text-neutral-800 hover:bg-neutral-100 rounded-lg transition-colors"
+              className="lg:hidden p-2 text-neutral-800 hover:bg-primary/5 rounded-lg transition-colors"
               aria-label="Toggle navigation menu"
             >
               {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
@@ -752,14 +848,14 @@ export default function Home() {
 
         {/* Mobile Drawer Navigation */}
         {mobileNavOpen && (
-          <div className="lg:hidden border-t border-neutral-200 bg-[#FFFFFF] px-4 py-3 flex flex-wrap items-center gap-2">
+          <div className="lg:hidden border-t border-primary/15 glass-surface px-4 py-3 flex flex-wrap items-center gap-2">
             {isSectionEnabled('farmers') && (
               <button
                 type="button"
                 onClick={() => scrollToSection('farmers')}
                 className="px-3 py-2 text-xs font-bold text-neutral-800 hover:text-[#D9232E] whitespace-nowrap"
               >
-                {navCopy.farmersLabel || 'For Farmers'}
+                {navCopy.farmersLabel || t.nav.farmers}
               </button>
             )}
             {isSectionEnabled('staff') && (
@@ -768,7 +864,7 @@ export default function Home() {
                 onClick={() => scrollToSection('staff')}
                 className="px-3 py-2 text-xs font-bold text-neutral-800 hover:text-[#D9232E] whitespace-nowrap"
               >
-                {navCopy.staffLabel || 'MCC Staff'}
+                {navCopy.staffLabel || t.nav.staff}
               </button>
             )}
             {isSectionEnabled('products') && (
@@ -777,7 +873,7 @@ export default function Home() {
                 onClick={() => scrollToSection('products')}
                 className="px-3 py-2 text-xs font-bold text-neutral-800 hover:text-[#D9232E] whitespace-nowrap"
               >
-                {navCopy.productsLabel || 'Our Products'}
+                {navCopy.productsLabel || t.nav.products}
               </button>
             )}
             {isSectionEnabled('farmers') && (
@@ -786,7 +882,7 @@ export default function Home() {
                 onClick={() => scrollToSection('locations')}
                 className="px-3 py-2 text-xs font-bold text-neutral-800 hover:text-[#D9232E] whitespace-nowrap"
               >
-                {navCopy.locationsLabel || 'Locations'}
+                {navCopy.locationsLabel || t.nav.locations}
               </button>
             )}
             {isSectionEnabled('hero') && (
@@ -795,7 +891,7 @@ export default function Home() {
                 onClick={handleDropOffRatesClick}
                 className="sm:hidden ml-auto px-3 py-2 text-xs font-bold text-white bg-[#D9232E] rounded-lg whitespace-nowrap"
               >
-                {navCopy.ratesButtonLabel || 'Drop-Off Rates'}
+                {navCopy.ratesButtonLabel || t.nav.ratesButton}
               </button>
             )}
           </div>
@@ -811,7 +907,7 @@ export default function Home() {
                 <section
                   key="hero"
                   id="hero"
-                  className="relative w-full min-h-[calc(100dvh-64px)] lg:min-h-[680px] overflow-hidden bg-[#111111] border-b border-neutral-200 flex flex-col justify-between"
+                  className="relative w-full min-h-[calc(100dvh-64px)] lg:min-h-[680px] overflow-hidden bg-[#111111] border-b border-primary/20 flex flex-col justify-between"
                 >
                   {/* Full-Bleed Hero Photograph Layer Occupying Entire Landing Viewport */}
                   <div className="absolute inset-0 z-0 overflow-hidden">
@@ -837,12 +933,13 @@ export default function Home() {
                   <div className="relative z-10 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-12 sm:pb-16 flex-1 flex flex-col justify-center">
                     <div className="max-w-2xl space-y-5 sm:space-y-6 py-2">
                       <h1 className="gsap-hero-item text-[clamp(3rem,6.5vw,5.25rem)] font-black tracking-tight leading-[0.98] text-white text-balance drop-shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
-                        {settings.heroHeadline || 'Jamukaya.'}
+                        {(lang === 'sw' ? settings.heroHeadlineSw : settings.heroHeadline) || settings.heroHeadline || 'Jamukaya.'}
                       </h1>
 
                       <p className="gsap-hero-item text-base sm:text-lg text-white/90 leading-relaxed max-w-[54ch] font-medium">
-                        {settings.heroSubheadline ||
-                          'Connecting Tanzanian dairy farmers, modern Milk Collection Centers (MCCs), and pure dairy products.'}
+                        {lang === 'sw'
+                          ? (settings.heroSubheadlineSw || t.hero.subheadline)
+                          : (settings.heroSubheadline || t.hero.subheadline)}
                       </p>
 
                       <div className="gsap-hero-item flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
@@ -851,7 +948,7 @@ export default function Home() {
                           onClick={handleFindNearestMcc}
                           className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9232E]/50"
                         >
-                          {heroCopy.primaryCtaLabel || 'Find Nearest Collection Center'}
+                          {heroCopy.primaryCtaLabel || t.hero.primaryCta}
                           <ArrowRight size={16} aria-hidden="true" />
                         </button>
                       </div>
@@ -859,7 +956,7 @@ export default function Home() {
                       <div
                         id="dropoff-rates"
                         className={cn(
-                          'gsap-hero-item p-4 sm:p-5 bg-black/45 backdrop-blur-md border border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl transition-all duration-300 scroll-mt-24',
+                          'gsap-hero-item p-4 sm:p-5 bg-black/45 backdrop-blur-xl border border-white/20 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl transition-all duration-300 scroll-mt-24 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]',
                           highlightRates && 'bg-black/75 ring-2 ring-[#F4B400]'
                         )}
                       >
@@ -870,12 +967,14 @@ export default function Home() {
                           />
                           <div>
                             <p className="text-xs font-bold text-white/75">
-                              {heroCopy.rateLabel || 'Current Drop-Off Rate'}
+                              {heroCopy.rateLabel || t.hero.rateLabel}
                             </p>
                             <p className="text-lg font-black text-white tabular-nums">
-                              TSh {formatNumber(milkPricePerLiter, 0)} / Liter
+                              TSh {formatNumber(milkPricePerLiter, 0)} / {t.hero.perLiter}
                             </p>
-                            <p className="text-[11px] font-medium text-white/80">{payoutSchedule}</p>
+                            <p className="text-[11px] font-medium text-white/80">
+                              {payoutSchedule}
+                            </p>
                           </div>
                         </div>
                         <div className="flex items-start gap-3">
@@ -885,13 +984,13 @@ export default function Home() {
                           />
                           <div>
                             <p className="text-xs font-bold text-white/75">
-                              {heroCopy.qualityLabel || 'Quality Verification'}
+                              {heroCopy.qualityLabel || t.hero.qualityLabel}
                             </p>
                             <p className="text-lg font-black text-[#4ADE80]">
-                              {heroCopy.qualityValue || '100% Gate Tested'}
+                              {heroCopy.qualityValue || t.hero.qualityValue}
                             </p>
                             <p className="text-[11px] font-medium text-white/80 tabular-nums">
-                              Intake: {dropOffHours}
+                              {t.hero.intakePrefix}: {dropOffHours}
                             </p>
                           </div>
                         </div>
@@ -901,37 +1000,39 @@ export default function Home() {
                 </section>
               );
 
-            case 'farmers':
+            case 'farmers': {
+              const stepItems = farmersCopy.steps || [];
+
               return (
-                <section key="farmers" id="farmers" className="bg-[#FAFAFA] border-b border-neutral-200 scroll-mt-16">
+                <section key="farmers" id="farmers" className="bg-[#FFFFFF] border-b border-primary/15 scroll-mt-16">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-10">
             <div data-gsap-reveal className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-2 max-w-2xl">
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-neutral-900 text-balance">
-                  {farmersCopy.headline || 'Simple Morning Drop-Off, Verified Quality, Predictable Payouts'}
+                  {farmersCopy.headline || t.farmers.headline}
                 </h2>
               </div>
-              {farmersCopy.trustBadge && (
+              {(farmersCopy.trustBadge || t.farmers.trustBadge) && (
                 <div className="inline-flex items-center gap-2 text-xs font-bold text-[#1E7E34]">
                   <ShieldCheck size={16} aria-hidden="true" />
-                  <span>{farmersCopy.trustBadge}</span>
+                  <span>{farmersCopy.trustBadge || t.farmers.trustBadge}</span>
                 </div>
               )}
             </div>
 
-            {Array.isArray(farmersCopy.steps) && farmersCopy.steps.length > 0 && (
+            {Array.isArray(stepItems) && stepItems.length > 0 && (
               <div
                 data-gsap-stagger-group
                 className={cn(
                   'grid grid-cols-1 gap-6',
-                  farmersCopy.steps.length === 1
+                  stepItems.length === 1
                     ? 'md:grid-cols-1'
-                    : farmersCopy.steps.length === 2
+                    : stepItems.length === 2
                     ? 'md:grid-cols-2'
                     : 'md:grid-cols-3'
                 )}
               >
-                {farmersCopy.steps.map((step, sIdx) => {
+                {stepItems.map((step, sIdx) => {
                   const toneColor =
                     step.accentTone === 'green'
                       ? 'text-[#1E7E34]'
@@ -943,7 +1044,7 @@ export default function Home() {
                     <div
                       key={step.id || sIdx}
                       data-gsap-stagger-item
-                      className="bg-[#FFFFFF] border border-neutral-200 rounded-xl p-6 space-y-3"
+                      className="glass-card border border-primary/15 rounded-xl p-6 space-y-3"
                     >
                       <div className="flex items-center justify-between text-xs font-bold text-neutral-500">
                         <span className={cn('font-black text-sm tabular-nums', toneColor)}>
@@ -979,34 +1080,33 @@ export default function Home() {
             <div
               id="locations"
               data-gsap-reveal
-              className="bg-[#FFFFFF] border border-neutral-200 rounded-2xl p-5 sm:p-8 space-y-6 scroll-mt-20"
+              className="glass-surface border border-primary/15 rounded-2xl p-5 sm:p-8 space-y-6 scroll-mt-20"
             >
-              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-neutral-200">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-primary/15">
                 <div className="space-y-1">
                   <h3 className="text-xl font-black text-neutral-900">
-                    {farmersCopy.locatorHeadline || 'Interactive MCC Locator'}
+                    {farmersCopy.locatorHeadline || t.farmers.locatorHeadline}
                   </h3>
                   <p className="text-sm text-neutral-600">
-                    {farmersCopy.locatorSubheadline ||
-                      'Filter Milk Collection Centers by region or district for intake hours and gate contacts.'}
+                    {farmersCopy.locatorSubheadline || t.farmers.locatorSubheadline}
                   </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
                   <div className="flex flex-col gap-1 min-w-[170px]">
                     <label htmlFor="mcc-region-filter" className="text-xs font-bold text-neutral-600">
-                      Region
+                      {t.farmers.regionLabel}
                     </label>
                     <select
                       ref={regionSelectRef}
                       id="mcc-region-filter"
                       value={selectedRegion}
                       onChange={(e) => setSelectedRegion(e.target.value)}
-                      className="h-10 px-3 bg-[#FAFAFA] border border-neutral-300 rounded-lg text-sm font-semibold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                      className="h-10 px-3 bg-white/95 border border-primary/20 rounded-lg text-sm font-semibold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                     >
                       {regions.map((region) => (
                         <option key={region} value={region}>
-                          {region}
+                          {region === 'All Regions' ? t.farmers.allRegionsLabel : region}
                         </option>
                       ))}
                     </select>
@@ -1017,15 +1117,15 @@ export default function Home() {
                       htmlFor="mcc-district-filter"
                       className="text-xs font-bold text-neutral-600"
                     >
-                      District or Center
+                      {t.farmers.districtLabel}
                     </label>
                     <input
                       id="mcc-district-filter"
                       type="text"
                       value={districtFilter}
                       onChange={(e) => setDistrictFilter(e.target.value)}
-                      placeholder="e.g. Nyamagana, Tarime..."
-                      className="h-10 px-3 bg-[#FAFAFA] border border-neutral-300 rounded-lg text-sm font-medium text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                      placeholder={t.farmers.districtPlaceholder}
+                      className="h-10 px-3 bg-white/95 border border-primary/20 rounded-lg text-sm font-medium text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                     />
                   </div>
                 </div>
@@ -1039,7 +1139,7 @@ export default function Home() {
                     return (
                       <div
                         key={mcc.id}
-                        className="p-4 sm:p-5 rounded-xl bg-[#FAFAFA] border border-neutral-200 flex flex-col justify-between gap-4"
+                        className="p-4 sm:p-5 rounded-xl glass-card border border-primary/15 flex flex-col justify-between gap-4"
                       >
                         <div className="space-y-2">
                           <div className="flex items-start justify-between gap-2">
@@ -1053,7 +1153,7 @@ export default function Home() {
                               )}
                             >
                               <CheckCircle2 size={13} aria-hidden="true" />
-                              {mcc.status}
+                              {isOpen ? t.farmers.statusActive : t.farmers.statusPlanned}
                             </span>
                           </div>
 
@@ -1065,18 +1165,21 @@ export default function Home() {
                           </div>
                         </div>
 
-                        <div className="pt-3 border-t border-neutral-200 space-y-2 text-xs">
+                        <div className="pt-3 border-t border-primary/10 space-y-2 text-xs">
                           <div className="flex items-center gap-2 text-neutral-700 font-medium tabular-nums">
                             <Clock size={13} className="text-neutral-500 shrink-0" aria-hidden="true" />
                             <span>{mcc.hours || dropOffHours}</span>
                           </div>
-                          <a
-                            href={toTelHref(mccPhone)}
-                            className="inline-flex items-center gap-2 font-bold text-[#D9232E] hover:underline tabular-nums"
-                          >
-                            <Phone size={13} aria-hidden="true" />
-                            <span>{mccPhone}</span>
-                          </a>
+                          <div className="flex items-center justify-between gap-2">
+                            <a
+                              href={toTelHref(mccPhone)}
+                              className="inline-flex items-center gap-2 font-bold text-[#D9232E] hover:underline tabular-nums"
+                            >
+                              <Phone size={13} aria-hidden="true" />
+                              <span>{mccPhone}</span>
+                            </a>
+                            <CopyActionButton value={mccPhone} iconOnly title={t.footer.copyContactLabel} />
+                          </div>
                         </div>
                       </div>
                     );
@@ -1085,7 +1188,7 @@ export default function Home() {
               ) : (
                 <div className="py-10 text-center space-y-3">
                   <p className="text-sm font-semibold text-neutral-700">
-                    No collection centers matched that filter.
+                    {t.farmers.emptyFilter}
                   </p>
                   <button
                     type="button"
@@ -1095,7 +1198,7 @@ export default function Home() {
                     }}
                     className="px-4 py-2 text-xs font-bold text-[#D9232E] border border-[#D9232E] rounded-lg hover:bg-[#D9232E]/5 transition-colors cursor-pointer"
                   >
-                    Reset Filter
+                    {t.farmers.resetFilter}
                   </button>
                 </div>
               )}
@@ -1103,8 +1206,13 @@ export default function Home() {
           </div>
         </section>
               );
+            }
 
             case 'staff': {
+              const slideHeader = currentStaffSlide.header;
+              const slideHighlight = currentStaffSlide.highlightLabel;
+              const slideSummary = currentStaffSlide.summary;
+
               const highlightTone =
                 currentStaffSlide?.highlightColor === 'red'
                   ? 'text-[#FF6B74]'
@@ -1115,7 +1223,7 @@ export default function Home() {
                   : 'text-white';
 
               return (
-                <section key="staff" id="staff" className="bg-[#111111] border-b border-neutral-200 scroll-mt-16">
+                <section key="staff" id="staff" className="bg-[#111111] border-b border-primary/20 scroll-mt-16">
                   <div
                     onMouseEnter={() => setIsStaffSliderHovered(true)}
                     onMouseLeave={() => setIsStaffSliderHovered(false)}
@@ -1125,8 +1233,8 @@ export default function Home() {
                     <div key={currentStaffSlide.id} className="absolute inset-0 animate-in fade-in duration-700">
                       <MediaWithFallback
                         src={resolveStaffSlideImage(currentStaffSlide.imageUrl)}
-                        alt={currentStaffSlide.header}
-                        fallbackTitle={currentStaffSlide.header}
+                        alt={slideHeader}
+                        fallbackTitle={slideHeader}
                         className="w-full h-full object-cover object-center"
                       />
                       <div
@@ -1167,21 +1275,21 @@ export default function Home() {
                     >
                       <div className="max-w-2xl space-y-4 my-auto py-2">
                         <div key={currentStaffSlide.id} className="space-y-3 animate-in fade-in duration-500">
-                          {currentStaffSlide.highlightLabel && (
+                          {slideHighlight && (
                             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
                               {renderStandardIcon(currentStaffSlide.icon, true)}
                               <span className={cn('tabular-nums', highlightTone)}>
-                                {currentStaffSlide.highlightLabel}
+                                {slideHighlight}
                               </span>
                             </div>
                           )}
 
                           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white text-balance leading-[1.03] drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)]">
-                            {currentStaffSlide.header}
+                            {slideHeader}
                           </h2>
 
                           <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-[58ch] font-medium">
-                            {currentStaffSlide.summary}
+                            {slideSummary}
                           </p>
                         </div>
                       </div>
@@ -1216,8 +1324,8 @@ export default function Home() {
                           className="px-5 py-2.5 text-xs font-bold text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400]"
                         >
                           {user
-                            ? staffCopy.portalCtaLoggedIn || 'Open Operations Workspace'
-                            : staffCopy.portalCtaLoggedOut || 'Staff Portal Sign In'}
+                            ? (staffCopy.portalCtaLoggedIn || t.staff.portalLoggedIn)
+                            : (staffCopy.portalCtaLoggedOut || t.staff.portalLoggedOut)}
                         </button>
                       </div>
                     </div>
@@ -1226,9 +1334,19 @@ export default function Home() {
               );
             }
 
-            case 'products':
+            case 'products': {
+              const prodShelfLife = lang === 'sw'
+                ? (currentProduct?.shelfLifeSw || t.products.shelfLifeMap[currentProduct?.shelfLife || ''] || currentProduct?.shelfLife)
+                : currentProduct?.shelfLife;
+              const prodStorage = lang === 'sw'
+                ? (currentProduct?.storageTypeSw || t.products.storageMap[currentProduct?.storageType || ''] || currentProduct?.storageType)
+                : currentProduct?.storageType;
+              const prodTagline = lang === 'sw'
+                ? (currentProduct?.taglineSw || t.products.taglineMap[currentProduct?.id || ''] || currentProduct?.tagline)
+                : currentProduct?.tagline;
+
               return (
-                <section key="products" id="products" className="bg-[#FFFFFF] border-b border-neutral-200 scroll-mt-16">
+                <section key="products" id="products" className="bg-[#FFFFFF] border-b border-primary/15 scroll-mt-16">
           {/* Auto-Sliding Product Spotlight */}
           {currentProduct && (
             <div
@@ -1240,7 +1358,7 @@ export default function Home() {
               <div key={currentProduct.id} className="absolute inset-0 animate-in fade-in duration-700">
                 <MediaWithFallback
                   src={resolveProductImage(currentProduct)}
-                  alt={`${currentProduct.name} — ${currentProduct.tagline}`}
+                  alt={`${currentProduct.name} — ${prodTagline}`}
                   fallbackTitle={currentProduct.name}
                   className="w-full h-full object-cover"
                 />
@@ -1268,10 +1386,10 @@ export default function Home() {
                 <ChevronRight size={22} />
               </button>
 
-              {/* Centered Apple-Style Top Content Stack */}
+              {/* Centered Top Content Stack */}
               <div data-gsap-reveal className="relative z-10 max-w-3xl mx-auto px-6 pt-12 sm:pt-16 text-center space-y-4">
                 <p className="text-xs sm:text-sm font-bold tracking-wide text-white/95 tabular-nums">
-                  {[currentProduct.packSizes, currentProduct.shelfLife, currentProduct.storageType]
+                  {[currentProduct.packSizes, prodShelfLife, prodStorage]
                     .filter(Boolean)
                     .join('  ·  ')}
                 </p>
@@ -1279,24 +1397,24 @@ export default function Home() {
                   {currentProduct.name}
                 </h2>
                 <p className="text-lg sm:text-2xl font-medium text-white/95 leading-snug max-w-2xl mx-auto">
-                  {currentProduct.tagline}
+                  {prodTagline}
                 </p>
 
-                {/* Centered Apple-Style CTAs */}
+                {/* Centered CTAs */}
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
                   <button
                     type="button"
                     onClick={() => handleSelectProductInquiry(currentProduct.name)}
                     className="px-6 py-2.5 rounded-full text-sm font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] transition-colors cursor-pointer"
                   >
-                    {productsCopy.primaryCtaLabel || 'Learn more'}
+                    {productsCopy.primaryCtaLabel || t.products.primaryCta}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSelectProductInquiry(currentProduct.name)}
                     className="px-6 py-2.5 rounded-full text-sm font-bold text-white border border-white/80 hover:bg-white hover:text-[#171717] transition-colors cursor-pointer"
                   >
-                    {productsCopy.secondaryCtaLabel || 'Order Wholesale'}
+                    {productsCopy.secondaryCtaLabel || t.products.secondaryCta}
                   </button>
                 </div>
               </div>
@@ -1335,10 +1453,11 @@ export default function Home() {
           )}
         </section>
               );
+            }
 
             case 'wholesale':
               return (
-                <section key="wholesale" id="wholesale" className="bg-[#FFFFFF] border-b border-neutral-200 scroll-mt-16">
+                <section key="wholesale" id="wholesale" className="bg-[#FFFFFF] border-b border-primary/15 scroll-mt-16">
           <div data-gsap-reveal className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-5 space-y-4">
@@ -1347,25 +1466,26 @@ export default function Home() {
                   wholesaleCopy.headline !==
                     'Stock Jamukaya Dairy Across Schools, Retailers & Regional Depots'
                     ? wholesaleCopy.headline
-                    : 'Wholesale & Distributor Inquiries'}
+                    : t.wholesale.headline}
                 </h2>
                 <p className="text-sm text-neutral-700 leading-relaxed">
-                  {wholesaleCopy.description ||
-                    'Submit a trade inquiry directly to our headquarters database for wholesale case pricing, chilled delivery schedules, or UHT carton allocations.'}
+                  {wholesaleCopy.description || t.wholesale.description}
                 </p>
                 <div className="pt-2 space-y-2.5 text-xs font-semibold text-neutral-700">
-                  <p className="flex items-center gap-2 tabular-nums">
+                  <div className="flex items-center gap-2 tabular-nums">
                     <Phone size={14} className="text-[#D9232E] shrink-0" aria-hidden="true" />
                     <a href={toTelHref(supportPhone)} className="hover:text-[#D9232E] font-bold">
                       {supportPhone}
                     </a>
-                  </p>
-                  <p className="flex items-center gap-2">
+                    <CopyActionButton value={supportPhone} iconOnly title={t.footer.copyContactLabel} />
+                  </div>
+                  <div className="flex items-center gap-2">
                     <Mail size={14} className="text-[#D9232E] shrink-0" aria-hidden="true" />
                     <a href={`mailto:${wholesaleEmail}`} className="hover:text-[#D9232E] font-bold">
                       {wholesaleEmail}
                     </a>
-                  </p>
+                    <CopyActionButton value={wholesaleEmail} iconOnly title={t.footer.copyContactLabel} />
+                  </div>
                   <p className="flex items-start gap-2">
                     <MapPin size={14} className="text-[#D9232E] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{companyAddress}</span>
@@ -1373,19 +1493,19 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="lg:col-span-7 bg-[#FAFAFA] border border-neutral-200 rounded-2xl p-6 sm:p-8">
+              <div className="lg:col-span-7 glass-surface border border-primary/15 rounded-2xl p-6 sm:p-8">
                 {inquirySubmitted ? (
-                  <div className="space-y-4 py-4">
+                  <div className="space-y-4 py-4 animate-micro-pop">
                     <div className="inline-flex items-center gap-2 text-sm font-black text-[#1E7E34]">
-                      <CheckCircle2 size={18} aria-hidden="true" />
-                      Wholesale Inquiry Saved to HQ Queue
+                      <CheckCircle2 size={18} className="animate-check-draw" aria-hidden="true" />
+                      {t.wholesale.submittedTitle}
                     </div>
                     <p className="text-sm text-neutral-700 leading-relaxed">
-                      Thank you, <span className="font-bold">{inquiryForm.contactName}</span>. Your
-                      request for <span className="font-bold">{inquiryForm.productFocus}</span> (
-                      {inquiryForm.businessName}) has been recorded for our HQ distribution desk and
-                      we will contact <span className="font-bold">{inquiryForm.phoneOrEmail}</span>{' '}
-                      shortly.
+                      {t.wholesale.submittedBodyPrefix} <span className="font-bold">{inquiryForm.contactName}</span>.{' '}
+                      {t.wholesale.submittedBodyMid} <span className="font-bold">{inquiryForm.productFocus}</span> (
+                      {inquiryForm.businessName}) {t.wholesale.submittedBodyRecorded}{' '}
+                      <span className="font-bold">{inquiryForm.phoneOrEmail}</span>{' '}
+                      {t.wholesale.submittedBodyEnd}
                     </p>
                     <button
                       type="button"
@@ -1399,15 +1519,18 @@ export default function Home() {
                           region: '',
                         });
                       }}
-                      className="px-4 py-2 text-xs font-bold text-[#171717] bg-[#FFFFFF] border border-neutral-300 rounded-lg hover:bg-neutral-100 transition-colors cursor-pointer"
+                      className="px-4 py-2 text-xs font-bold text-[#171717] bg-[#FFFFFF] border border-primary/20 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"
                     >
-                      Submit Another Inquiry
+                      {t.wholesale.submitAnother}
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={handleWholesaleSubmit} className="space-y-4" noValidate>
                     {inquiryError && (
-                      <p className="text-xs font-bold text-[#D9232E] bg-[#FFF5F5] border border-[#D9232E]/20 rounded-lg px-3 py-2">
+                      <p
+                        key={inquiryErrorTick}
+                        className="animate-error-shake text-xs font-bold text-[#D9232E] bg-[#FFF5F5] border border-[#D9232E]/25 rounded-lg px-3 py-2"
+                      >
                         {inquiryError}
                       </p>
                     )}
@@ -1418,7 +1541,7 @@ export default function Home() {
                           htmlFor="wholesale-business"
                           className="text-xs font-bold text-neutral-700"
                         >
-                          Shop / Distributor Name
+                          {t.wholesale.businessLabel}
                         </label>
                         <input
                           id="wholesale-business"
@@ -1428,8 +1551,8 @@ export default function Home() {
                           onChange={(e) =>
                             setInquiryForm({ ...inquiryForm, businessName: e.target.value })
                           }
-                          placeholder="e.g. Mwanza Mart Distributors"
-                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                          placeholder={t.wholesale.businessPlaceholder}
+                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-primary/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                         />
                       </div>
 
@@ -1438,7 +1561,7 @@ export default function Home() {
                           htmlFor="wholesale-contact"
                           className="text-xs font-bold text-neutral-700"
                         >
-                          Contact Person
+                          {t.wholesale.contactLabel}
                         </label>
                         <input
                           id="wholesale-contact"
@@ -1448,8 +1571,8 @@ export default function Home() {
                           onChange={(e) =>
                             setInquiryForm({ ...inquiryForm, contactName: e.target.value })
                           }
-                          placeholder="Full name"
-                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                          placeholder={t.wholesale.contactPlaceholder}
+                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-primary/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                         />
                       </div>
                     </div>
@@ -1460,7 +1583,7 @@ export default function Home() {
                           htmlFor="wholesale-phone-email"
                           className="text-xs font-bold text-neutral-700"
                         >
-                          Phone or Email
+                          {t.wholesale.phoneEmailLabel}
                         </label>
                         <input
                           id="wholesale-phone-email"
@@ -1471,7 +1594,7 @@ export default function Home() {
                             setInquiryForm({ ...inquiryForm, phoneOrEmail: e.target.value })
                           }
                           placeholder="+255 6XX XXX XXX"
-                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-primary/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                         />
                       </div>
 
@@ -1480,7 +1603,7 @@ export default function Home() {
                           htmlFor="wholesale-region"
                           className="text-xs font-bold text-neutral-700"
                         >
-                          Delivery Region
+                          {t.wholesale.regionLabel}
                         </label>
                         <input
                           id="wholesale-region"
@@ -1489,8 +1612,8 @@ export default function Home() {
                           onChange={(e) =>
                             setInquiryForm({ ...inquiryForm, region: e.target.value })
                           }
-                          placeholder="e.g. Shinyanga / Mwanza"
-                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                          placeholder={t.wholesale.regionPlaceholder}
+                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-primary/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                         />
                       </div>
 
@@ -1499,7 +1622,7 @@ export default function Home() {
                           htmlFor="wholesale-product"
                           className="text-xs font-bold text-neutral-700"
                         >
-                          Product Lineup
+                          {t.wholesale.productLabel}
                         </label>
                         <select
                           id="wholesale-product"
@@ -1507,10 +1630,10 @@ export default function Home() {
                           onChange={(e) =>
                             setInquiryForm({ ...inquiryForm, productFocus: e.target.value })
                           }
-                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-neutral-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-primary/20 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                         >
                           <option value="Full Jamukaya Product Lineup">
-                            Full Jamukaya Product Lineup
+                            {t.wholesale.allLineupOption}
                           </option>
                           {(settings.products || []).map((p) => (
                             <option key={p.id} value={p.name}>
@@ -1523,16 +1646,18 @@ export default function Home() {
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
                       <span className="text-xs text-neutral-500">
-                        {wholesaleCopy.footerNote || 'Direct factory dispatch & cold-chain delivery scheduling.'}
+                        {wholesaleCopy.footerNote || t.wholesale.footerNote}
                       </span>
                       <button
                         type="submit"
                         disabled={inquirySubmitting}
-                        className="px-6 py-2.5 text-xs font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                        className="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
                       >
-                        {inquirySubmitting
-                          ? 'Submitting Inquiry...'
-                          : wholesaleCopy.submitButtonLabel || 'Request Wholesale Quote'}
+                        {inquirySubmitting ? (
+                          <LiquidPillLoader inline tone="white" size="xs" label={t.wholesale.submitting} />
+                        ) : (
+                          wholesaleCopy.submitButtonLabel || t.wholesale.submitButton
+                        )}
                       </button>
                     </div>
                   </form>
@@ -1547,33 +1672,27 @@ export default function Home() {
               const visibleImpactItems = [
                 impactStats.showActiveFarmers && {
                   key: 'farmers',
-                  label: impactCopy.farmersLabel || 'Active Farmers',
+                  label: impactCopy.farmersLabel || t.impact.farmersLabel,
                   value: `${formatNumber(impactStats.activeFarmers, 0)}+`,
                   rawValue: impactStats.activeFarmers,
                   suffix: '+',
-                  desc:
-                    impactCopy.farmersDesc ||
-                    'Partner dairy farmers registered across the collection network.',
+                  desc: impactCopy.farmersDesc || t.impact.farmersDesc,
                 },
                 impactStats.showActiveMccs && {
                   key: 'mccs',
-                  label: impactCopy.mccsLabel || 'Collection Centers',
+                  label: impactCopy.mccsLabel || t.impact.mccsLabel,
                   value: formatNumber(impactStats.activeMccs, 0),
                   rawValue: impactStats.activeMccs,
                   suffix: '',
-                  desc:
-                    impactCopy.mccsDesc ||
-                    'Operational MCC chilling hubs verified with gate quality testing.',
+                  desc: impactCopy.mccsDesc || t.impact.mccsDesc,
                 },
                 impactStats.showDailyLitersHq && {
                   key: 'liters',
-                  label: impactCopy.litersLabel || 'Liters Processed Daily at HQ',
+                  label: impactCopy.litersLabel || t.impact.litersLabel,
                   value: `${formatNumber(impactStats.dailyLitersHq, 0)}+ L`,
                   rawValue: impactStats.dailyLitersHq,
                   suffix: '+ L',
-                  desc:
-                    impactCopy.litersDesc ||
-                    'Raw cold-chain intake processed into UHT, Yogurt, and Mtindi at HQ.',
+                  desc: impactCopy.litersDesc || t.impact.litersDesc,
                 },
               ].filter(Boolean) as {
                 key: string;
@@ -1685,7 +1804,7 @@ export default function Home() {
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-black text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors text-center whitespace-normal sm:whitespace-nowrap cursor-pointer"
                 >
                   <PackageCheck size={16} aria-hidden="true" className="shrink-0" />
-                  {footerCopy.wholesaleCtaLabel || 'Wholesale/Distributor Inquiries'}
+                  {footerCopy.wholesaleCtaLabel || t.footer.wholesaleCta}
                 </button>
               ) : (
                 <a
@@ -1693,30 +1812,32 @@ export default function Home() {
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-black text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors text-center whitespace-normal sm:whitespace-nowrap"
                 >
                   <PackageCheck size={16} aria-hidden="true" className="shrink-0" />
-                  {footerCopy.wholesaleCtaLabel || 'Wholesale/Distributor Inquiries'}
+                  {footerCopy.wholesaleCtaLabel || t.footer.wholesaleCta}
                 </a>
               )}
 
               <a
                 href={toTelHref(supportPhone)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-bold text-white bg-white/15 hover:bg-white/25 border border-white/30 rounded-lg transition-colors text-center whitespace-normal sm:whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-bold text-white bg-white/15 backdrop-blur-md hover:bg-white/25 border border-white/30 rounded-lg transition-colors text-center whitespace-normal sm:whitespace-nowrap"
               >
                 <Headphones size={16} aria-hidden="true" className="shrink-0" />
-                {footerCopy.supportDeskPrefix || 'MCC Support Desk'} · {supportPhone}
+                {footerCopy.supportDeskPrefix || t.footer.supportDeskPrefix} · {supportPhone}
               </a>
 
               <Link
                 to={user ? '/dashboard' : '/login'}
                 className="inline-flex items-center justify-center px-4 py-3 text-xs font-bold text-white border border-white/40 hover:bg-white/10 rounded-lg transition-colors text-center whitespace-nowrap"
               >
-                {user ? 'Operations Portal' : navCopy.staffLoginLabel || 'Staff Login'}
+                {user
+                  ? (navCopy.staffPortalLabel || t.footer.operationsPortal)
+                  : (navCopy.staffLoginLabel || t.footer.staffLogin)}
               </Link>
             </div>
           </div>
 
-          <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-white/75">
-            <p>
-              © {new Date().getFullYear()} {settings.companyName || 'Jambo Food Products Limited'}
+          <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-white/80">
+            <p className="font-semibold">
+              {getResolvedFooterText(settings)}
             </p>
             <div className="flex flex-wrap items-center gap-5 font-semibold">
               {isSectionEnabled('farmers') && (
@@ -1725,7 +1846,7 @@ export default function Home() {
                   onClick={() => scrollToSection('farmers')}
                   className="hover:text-white cursor-pointer"
                 >
-                  {navCopy.farmersLabel || 'For Farmers'}
+                  {navCopy.farmersLabel || t.nav.farmers}
                 </button>
               )}
               {isSectionEnabled('staff') && (
@@ -1734,7 +1855,7 @@ export default function Home() {
                   onClick={() => scrollToSection('staff')}
                   className="hover:text-white cursor-pointer"
                 >
-                  {navCopy.staffLabel || 'MCC Staff'}
+                  {navCopy.staffLabel || t.nav.staff}
                 </button>
               )}
               {isSectionEnabled('products') && (
@@ -1743,7 +1864,7 @@ export default function Home() {
                   onClick={() => scrollToSection('products')}
                   className="hover:text-white cursor-pointer"
                 >
-                  {navCopy.productsLabel || 'Our Products'}
+                  {navCopy.productsLabel || t.nav.products}
                 </button>
               )}
               {isSectionEnabled('farmers') && (
@@ -1752,7 +1873,7 @@ export default function Home() {
                   onClick={() => scrollToSection('locations')}
                   className="hover:text-white cursor-pointer"
                 >
-                  {navCopy.locationsLabel || 'Locations'}
+                  {navCopy.locationsLabel || t.nav.locations}
                 </button>
               )}
               <a href={`mailto:${supportEmail}`} className="hover:text-[#F4B400]">

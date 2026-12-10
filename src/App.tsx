@@ -1,14 +1,14 @@
 import React, { Suspense } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './hooks/useAuth';
+import { AuthProvider, resolvePageAccess, useAuth } from './hooks/useAuth';
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 import PresenceTracker from './components/PresenceTracker';
 import BrandingManager from './components/BrandingManager';
 import { lazyWithRetry } from './lib/chunkRetry';
 import Home from './pages/Home';
-
-const Login = lazyWithRetry(() => import('./pages/Login'));
+import Login from './pages/Login';
+import NotFound from './pages/NotFound';
 
 // Lazy load secondary workspace & report pages with automatic stale-chunk recovery
 const Dashboard = lazyWithRetry(() => import('./pages/Dashboard'));
@@ -29,7 +29,6 @@ const TankerWeeklyReport = lazyWithRetry(() => import('./pages/TankerWeeklyRepor
 const Reports = lazyWithRetry(() => import('./pages/Reports'));
 const RejectReport = lazyWithRetry(() => import('./pages/RejectReport'));
 const MilkCansIssuedReport = lazyWithRetry(() => import('./pages/MilkCansIssuedReport'));
-const NotFound = lazyWithRetry(() => import('./pages/NotFound'));
 
 if (
   typeof window !== 'undefined' &&
@@ -43,19 +42,11 @@ if (
   window.history.replaceState(null, '', `/${targetHash}`);
 }
 
-function LoadingScreen() {
-  return (
-    <div className="min-h-dvh flex items-center justify-center bg-surface">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-    </div>
-  );
-}
-
 function PrivateRoute({ children, roles, pageName }: { children: React.ReactNode; roles?: string[]; pageName?: string }) {
   const { user, profile, loading, isAuthReady, effectiveRole, permissions } = useAuth();
 
   if (!isAuthReady || loading) {
-    return <LoadingScreen />;
+    return null;
   }
 
   if (!user) {
@@ -64,8 +55,8 @@ function PrivateRoute({ children, roles, pageName }: { children: React.ReactNode
 
   if (profile?.status === 'pending' && profile.email?.toLowerCase() !== 'mtaniwambura@gmail.com') {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-surface p-6 text-center">
-        <div className="max-w-md bg-white p-8 rounded-xl shadow-lg border border-outline-variant/20">
+      <div className="min-h-dvh flex items-center justify-center bg-white p-6 text-center">
+        <div className="max-w-md glass-surface p-8 rounded-2xl border border-primary/20">
           <h2 className="text-2xl font-bold text-primary mb-4">Account Pending Approval</h2>
           <p className="text-on-surface-variant">Your account is pending approval by an administrator. You will be notified once approved.</p>
         </div>
@@ -84,17 +75,14 @@ function PrivateRoute({ children, roles, pageName }: { children: React.ReactNode
     return <Layout>{children}</Layout>;
   }
 
-  // Check custom user permissions first
-  if (profile?.customPermissions?.pages && pageName) {
-    const hasCustomPerm = profile.customPermissions.pages[pageName];
-    if (hasCustomPerm === false) return <Navigate to="/" replace />;
-    if (hasCustomPerm === true) return <Layout>{children}</Layout>;
-  }
-
-  // Check granular role-based permissions
-  if (permissions && effectiveRole && pageName && permissions[effectiveRole]) {
-    const hasPerm = permissions[effectiveRole].pages?.[pageName];
-    if (hasPerm === false) return <Navigate to="/" replace />;
+  if (pageName) {
+    const resolved = resolvePageAccess(profile, effectiveRole, permissions, pageName);
+    if (!resolved.canViewPage) {
+      return <Navigate to="/" replace />;
+    }
+    if (resolved.hasCustomOverride) {
+      return <Layout>{children}</Layout>;
+    }
   }
 
   if (roles && effectiveRole && !roles.includes(effectiveRole)) {
@@ -111,7 +99,7 @@ export default function App() {
         <BrandingManager />
         <PresenceTracker />
         <Router>
-          <Suspense fallback={<LoadingScreen />}>
+          <Suspense fallback={null}>
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/" element={<Home />} />

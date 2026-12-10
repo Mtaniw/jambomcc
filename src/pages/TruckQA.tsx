@@ -1,18 +1,22 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, addDoc, updateDoc, doc, deleteDoc, orderBy, limit } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, updateDoc, doc, deleteDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
-import { Plus, Trash2, Edit2, X, Truck, Beaker, CheckCircle2, AlertCircle, QrCode, FileText, Download, Eye, Save, Search, FileSpreadsheet, Printer, Share2, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
+import { offlineSafeWrite, cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { useOfflineSync } from '../hooks/useOfflineSync';
+import { Plus, Trash2, Edit2, Truck, Beaker, CheckCircle2, AlertCircle, QrCode, FileText, Save, Search, FileSpreadsheet, Printer, Share2, ArrowUp, ArrowDown, ArrowUpDown, WifiOff, CloudUpload, Check, X, Eye, PenTool } from 'lucide-react';
 import { cn, formatNumber, formatNumberInput, parseDecimal } from '../lib/utils';
-import { format, isWithinInterval, startOfDay, endOfDay, startOfMonth } from 'date-fns';
-import { getTanzaniaTodayStr, parseTanzaniaDate, safeFormat, getTanzaniaDate, getSystemStartDate } from '../lib/dateUtils';
+import { format, startOfMonth } from 'date-fns';
+import { getTanzaniaTodayStr, safeFormat, getSystemStartDate } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
 import { RESAZURIN_SCALE, getResazurinGrade } from '../lib/qualityConstants';
 import { ResazurinBadge } from '../components/ResazurinBadge';
 import { TypeAhead } from '../components/TypeAhead';
 import { ImportModal } from '../components/ImportModal';
 import { Modal } from '../components/Modal';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
 import { Upload } from 'lucide-react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import jsPDF from 'jspdf';
@@ -20,10 +24,11 @@ import 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
 export default function TruckQA() {
-  const { profile, effectiveRole } = useAuth();
-  const [records, setRecords] = useState<any[]>([]);
-  const [mccs, setMccs] = useState<any[]>([]);
-  const [drivers, setDrivers] = useState<any[]>([]);
+  const { profile, effectiveRole, permissions } = useAuth();
+  const offlineSync = useOfflineSync();
+  const [records, setRecords] = useState<any[]>(() => readCachedCollection('truck_qa'));
+  const [mccs, setMccs] = useState<any[]>(() => readCachedCollection('mccs'));
+  const [drivers, setDrivers] = useState<any[]>(() => readCachedCollection('drivers'));
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
@@ -42,14 +47,26 @@ export default function TruckQA() {
   const [sortField, setSortField] = useState<'date' | 'litresLoaded'>('date');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [settings, setSettings] = useState<any>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [lastUpdatedId, setLastUpdatedId] = useState<string | null>(null);
+  const [undoDeleted, setUndoDeleted] = useState<{ id: string; payload: Record<string, any>; label: string } | null>(null);
 
-  const allowedRoles = ['Quality Controller', 'Cashier', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Manager', 'Admin', 'Supervisor', 'Super User', 'Director'];
-  const hasAccess = profile && (profile.role === 'Admin' || allowedRoles.includes(effectiveRole as string));
+  const raiseError = (msg: string) => {
+    setActionError(msg);
+    setErrorTick(n => n + 1);
+  };
 
-  const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const isGlobalViewer = isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Quality Controller', 'Cashier'].includes(effectiveRole as string));
-  const canWrite = isActualAdmin || (profile && ['Quality Controller', 'Milk Receiving Unit (MRU)', 'Admin', 'Super User', 'Cashier'].includes(effectiveRole as string));
-  const canDelete = isActualAdmin || (profile && ['Quality Controller', 'Cashier'].includes(effectiveRole as string));
+  const isActualAdmin = Boolean(profile && ['Admin', 'Super User'].includes(profile.role));
+  const isGlobalViewer = Boolean(isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Quality Controller', 'Cashier'].includes(effectiveRole as string)));
+  const roleDefaultCanWrite = Boolean(isActualAdmin || (profile && ['Quality Controller', 'Milk Receiving Unit (MRU)', 'Admin', 'Super User', 'Cashier'].includes(effectiveRole as string)));
+  const pageAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Truck & QA', roleDefaultCanWrite);
+  const hasAccess = Boolean(profile && pageAccess.canViewPage);
+  const canRead = pageAccess.canRead;
+  const canWrite = pageAccess.canWrite;
+  const canDelete = isActualAdmin ? true : (pageAccess.hasCustomOverride ? pageAccess.canDelete : Boolean(profile && ['Quality Controller', 'Cashier'].includes(effectiveRole as string)));
 
   const filteredRecords = useMemo(() => {
     return records.filter(rec => {
@@ -84,30 +101,31 @@ export default function TruckQA() {
 
   const handleUpdateRecord = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editData || !canWrite) return;
+    if (!editData || !canWrite || isSaving) return;
 
+    const { id, _pendingSync, ...updatePayload } = editData;
+
+    const parsedTemp = parseDecimal(updatePayload.tempAtLoading);
+    const parsedPh = parseDecimal(updatePayload.ph);
+    const parsedDensity = parseDecimal(updatePayload.density);
+
+    if (isNaN(parsedTemp) || parsedTemp < 0 || parsedTemp > 40) {
+      raiseError('Temperature must be between 0 and 40°C.');
+      return;
+    }
+    if (isNaN(parsedPh) || parsedPh < 0 || parsedPh > 14) {
+      raiseError('pH must be between 0 and 14.');
+      return;
+    }
+    if (isNaN(parsedDensity) || parsedDensity < 1 || parsedDensity > 1.1) {
+      raiseError('Density must be between 1.000 and 1.100.');
+      return;
+    }
+
+    setIsSaving(true);
+    setActionError(null);
     try {
-      const docRef = doc(db, 'truck_qa', editData.id);
-      const { id, ...updatePayload } = editData;
-      
-      // Validation
-      const parsedTemp = parseDecimal(updatePayload.tempAtLoading);
-      const parsedPh = parseDecimal(updatePayload.ph);
-      const parsedDensity = parseDecimal(updatePayload.density);
-
-      if (isNaN(parsedTemp) || parsedTemp < 0 || parsedTemp > 40) {
-        alert('Temperature must be between 0 and 40°C');
-        return;
-      }
-      if (isNaN(parsedPh) || parsedPh < 0 || parsedPh > 14) {
-        alert('pH must be between 0 and 14');
-        return;
-      }
-      if (isNaN(parsedDensity) || parsedDensity < 1 || parsedDensity > 1.1) {
-        alert('Density must be between 1.000 and 1.100');
-        return;
-      }
-
+      const docRef = doc(db, 'truck_qa', id);
       const finalData = {
         ...updatePayload,
         litresLoaded: parseDecimal(updatePayload.litresLoaded),
@@ -117,14 +135,48 @@ export default function TruckQA() {
         density: parsedDensity,
         qtyReceived: parseDecimal(updatePayload.qtyReceived || 0),
         qtyRejected: parseDecimal(updatePayload.qtyRejected || 0),
+        updatedAt: new Date().toISOString(),
       };
 
-      await updateDoc(docRef, finalData);
+      const res = await offlineSafeWrite(updateDoc(docRef, finalData), 'truck_qa_update');
       setExpandedId(null);
       setEditData(null);
+      setLastUpdatedId(id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === id ? null : prev)), 1800);
+      setSuccessMsg(res.queuedOffline ? 'QA dispatch updated offline — queued for sync.' : 'QA dispatch updated.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, 'truck_qa');
-      alert('Failed to update record. Please try again.');
+      raiseError('Failed to update record. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteRecord = async (rec: any) => {
+    if (!canDelete) return;
+    const { id, _pendingSync, ...restorePayload } = rec;
+    try {
+      await offlineSafeWrite(deleteDoc(doc(db, 'truck_qa', id)), 'truck_qa_delete');
+      setUndoDeleted({ id, payload: restorePayload, label: rec.truckReg || 'Dispatch record' });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `truck_qa/${id}`);
+      raiseError('Could not delete record.');
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undoDeleted) return;
+    const item = undoDeleted;
+    setUndoDeleted(null);
+    try {
+      await offlineSafeWrite(setDoc(doc(db, 'truck_qa', item.id), item.payload), 'truck_qa_restore');
+      setLastUpdatedId(item.id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === item.id ? null : prev)), 1800);
+      setSuccessMsg('Deleted dispatch record restored.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (error: any) {
+      raiseError('Failed to restore dispatch record: ' + error.message);
     }
   };
 
@@ -157,12 +209,15 @@ export default function TruckQA() {
 
     const unsubscribeMccs = onSnapshot(collection(db, 'mccs'), (snapshot) => {
       const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('mccs', list);
       setMccs(list);
       if (list.length > 0 && !formData.mccId) setFormData(prev => ({ ...prev, mccId: list[0].id }));
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
 
     const unsubscribeDrivers = onSnapshot(collection(db, 'drivers'), (snapshot) => {
-      setDrivers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('drivers', list);
+      setDrivers(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'drivers'));
 
     let q = query(collection(db, 'truck_qa'), where('date', '>=', dateRange.start), where('date', '<=', dateRange.end));
@@ -179,8 +234,14 @@ export default function TruckQA() {
 
     let unsubscribeRecords = () => {};
     if (canQuery) {
-      unsubscribeRecords = onSnapshot(q, (snapshot) => {
-        setRecords(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      unsubscribeRecords = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+        const list = snapshot.docs.map(d => ({
+          id: d.id,
+          ...d.data(),
+          _pendingSync: d.metadata.hasPendingWrites
+        }));
+        cacheLocalCollection('truck_qa', list);
+        setRecords(list);
         setLoading(false);
       }, (error) => handleFirestoreError(error, OperationType.LIST, 'truck_qa'));
     }
@@ -252,26 +313,29 @@ export default function TruckQA() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canWrite || isSaving) return;
 
-    // Client-side validation
     const parsedTemp = parseDecimal(formData.tempAtLoading);
     const parsedPh = parseDecimal(formData.ph);
     const parsedDensity = parseDecimal(formData.density);
 
     if (isNaN(parsedTemp) || parsedTemp < 0 || parsedTemp > 40) {
-      alert('Temperature must be between 0 and 40°C');
+      raiseError('Temperature must be between 0 and 40°C.');
       return;
     }
     if (isNaN(parsedPh) || parsedPh < 0 || parsedPh > 14) {
-      alert('pH must be between 0 and 14');
+      raiseError('pH must be between 0 and 14.');
       return;
     }
     if (isNaN(parsedDensity) || parsedDensity < 1 || parsedDensity > 1.1) {
-      alert('Density must be between 1.000 and 1.100');
+      raiseError('Density must be between 1.000 and 1.100.');
       return;
     }
 
+    setIsSaving(true);
+    setActionError(null);
     try {
+      const ref = doc(collection(db, 'truck_qa'));
       const data = {
         ...formData,
         litresLoaded: parseDecimal(formData.litresLoaded),
@@ -285,12 +349,18 @@ export default function TruckQA() {
         createdAt: new Date().toISOString()
       };
 
-      await addDoc(collection(db, 'truck_qa'), data);
+      const res = await offlineSafeWrite(setDoc(ref, data), 'truck_qa_create');
       setIsAdding(false);
       setFormData({ ...formData, truckReg: '', driverName: '', litresLoaded: '', weightKg: '', tempAtLoading: '', sealNo: 'NIL', remarks: '' });
+      setLastUpdatedId(ref.id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === ref.id ? null : prev)), 1800);
+      setSuccessMsg(res.queuedOffline ? 'Dispatch recorded offline — queued for sync.' : 'Dispatch & QA recorded.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, 'truck_qa');
-      alert('Failed to save record. Please try again.');
+      raiseError('Failed to save record. Please try again.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -303,8 +373,9 @@ export default function TruckQA() {
       const litres = Number(row.LitresLoaded);
       const density = Number(row.Density || 1.030);
       const weight = Number(row.WeightKg || formatNumber(litres * density, 2));
+      const ref = doc(collection(db, 'truck_qa'));
 
-      await addDoc(collection(db, 'truck_qa'), {
+      await offlineSafeWrite(setDoc(ref, {
         mccId: mcc.id,
         date: row.Date,
         truckReg: row.TruckReg,
@@ -327,7 +398,7 @@ export default function TruckQA() {
         createdAt: now,
         updatedAt: now,
         recordedBy: profile?.fullName || profile?.email || 'System'
-      });
+      }), 'truck_qa_import');
     }
   };
 
@@ -480,7 +551,7 @@ export default function TruckQA() {
         console.error('Error sharing:', err);
       }
     } else {
-      alert('Sharing is not supported on this browser. Please use the Download buttons.');
+      raiseError('Sharing is not supported on this browser. Please use the download buttons.');
     }
   };
 
@@ -504,11 +575,11 @@ export default function TruckQA() {
     });
   }, [filteredRecords]);
 
-  if (loading) return <div className="flex justify-center p-10"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>;
+  if (loading && records.length === 0) return <div className="flex justify-center p-16"><LiquidPillLoader size="lg" label="Loading tanker QA records..." /></div>;
 
   if (!hasAccess) {
     return (
-      <div className="flex flex-col items-center justify-center p-20 bg-white rounded-xl border border-outline-variant/20 shadow-sm">
+      <div className="flex flex-col items-center justify-center p-20 glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm">
         <AlertCircle size={48} className="text-error mb-4" />
         <h2 className="text-xl font-bold text-on-surface">Access Restricted</h2>
         <p className="text-on-surface-variant">You do not have permission to view this page.</p>
@@ -523,21 +594,68 @@ export default function TruckQA() {
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-on-surface">Truck &amp; QA</h1>
           <p className="text-on-surface-variant font-medium text-xs sm:text-sm">Tanker dispatch and quality assurance log</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 print:hidden">
           {canWrite && (
-            <button onClick={() => setShowImportModal(true)} className="bg-white border border-neutral-200 text-on-surface px-3.5 sm:px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-neutral-50 transition-colors text-xs sm:text-sm">
+            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3.5 sm:px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-primary/5 transition-colors text-xs sm:text-sm cursor-pointer">
               <Upload size={18} /> Import
             </button>
           )}
           {canWrite && (
-            <button onClick={() => setIsAdding(true)} className="bg-primary text-white px-3.5 sm:px-4 py-2 rounded-lg font-bold flex items-center gap-2 text-xs sm:text-sm">
+            <button onClick={() => { setActionError(null); setIsAdding(true); }} className="bg-primary text-white px-3.5 sm:px-4 py-2 rounded-lg font-bold flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
               <Plus size={18} /> New Dispatch
             </button>
           )}
         </div>
       </div>
 
-      <div className="bg-white p-4 sm:p-5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      {(!offlineSync.isOnline || offlineSync.hasPendingWrites) && (
+        <div className={cn(
+          'p-3 rounded-xl border text-xs font-bold flex items-center gap-2 animate-micro-pop glass-surface print:hidden',
+          !offlineSync.isOnline ? 'bg-amber-50/90 border-amber-300 text-amber-900' : 'bg-primary/[0.06] border-primary/25 text-primary'
+        )}>
+          {!offlineSync.isOnline ? <WifiOff size={15} /> : <CloudUpload size={15} />}
+          <span>
+            {!offlineSync.isOnline
+              ? 'Offline mode active — tanker QA entries are saved locally and sync automatically when reconnected.'
+              : `Syncing ${offlineSync.pendingCount} pending offline change(s)...`}
+          </span>
+        </div>
+      )}
+
+      {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
+        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+          {pageAccess.isReadOnly ? (
+            <>
+              <Eye size={15} className="text-primary shrink-0" />
+              <span>Read-Only Access: You can view and export tanker QA records. Adding, editing, or deleting is disabled.</span>
+            </>
+          ) : (
+            <>
+              <PenTool size={15} className="text-primary shrink-0" />
+              <span>Write-Only Access: You can log and import tanker dispatches. Summary stats and historical QA logs are hidden.</span>
+            </>
+          )}
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-2 text-xs font-bold animate-micro-pop print:hidden">
+          <Check size={16} className="animate-check-draw shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {actionError && (
+        <div key={errorTick} className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden animate-error-shake">
+          <AlertCircle size={18} />
+          <span className="text-sm font-medium">{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="ml-auto"><X size={16} /></button>
+        </div>
+      )}
+
+      {canRead && (
+      <>
+      <div className="glass-surface bg-white/95 p-4 sm:p-5 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">Search Dispatch</label>
           <div className="relative">
@@ -546,7 +664,7 @@ export default function TruckQA() {
               placeholder="Search Truck Reg or Driver..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs h-10 transition-colors focus:bg-white"
+              className="w-full pl-9 pr-4 py-2 bg-white border border-primary/15 rounded-lg text-xs h-10 transition-colors"
             />
           </div>
         </div>
@@ -556,7 +674,7 @@ export default function TruckQA() {
           <select 
             value={mccFilter} 
             onChange={e => setMccFilter(e.target.value)}
-            className="w-full px-3 py-1.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-semibold h-10 transition-colors focus:bg-white"
+            className="w-full px-3 py-1.5 bg-white border border-primary/15 rounded-lg text-xs font-semibold h-10 transition-colors"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -568,7 +686,7 @@ export default function TruckQA() {
           <select 
             value={sortOrder} 
             onChange={e => setSortOrder(e.target.value as any)}
-            className="w-full px-3 py-1.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-semibold h-10"
+            className="w-full px-3 py-1.5 bg-white border border-primary/15 rounded-lg text-xs font-semibold h-10"
           >
             <option value="desc">Recent first</option>
             <option value="asc">Oldest first</option>
@@ -592,23 +710,29 @@ export default function TruckQA() {
         </div>
 
         <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-end">
-          <button onClick={() => window.print()} className="p-2 bg-white border border-neutral-200 rounded-xl hover:bg-neutral-50 transition-colors" title="Print List">
+          <button onClick={() => window.print()} className="p-2 bg-white border border-primary/15 rounded-xl hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Print List">
             <Printer size={18} />
           </button>
-          <button onClick={exportAllToExcel} className="p-2 bg-green-50 text-green-700 border border-green-200 rounded-xl hover:bg-green-100 transition-colors" title="Export to Excel">
-            <FileSpreadsheet size={18} />
-          </button>
-          <button onClick={exportAllToPDF} className="p-2 bg-primary/10 text-primary border border-primary/20 rounded-xl hover:bg-primary/20 transition-colors" title="Export to PDF">
-            <FileText size={18} />
-          </button>
-          <button onClick={handleShare} className="p-2 bg-white border border-neutral-200 text-on-surface rounded-xl hover:bg-neutral-50 transition-colors" title="Share Report">
+          <DownloadProgressButton
+            onDownload={exportAllToExcel}
+            icon={<FileSpreadsheet size={18} />}
+            className="p-2 bg-green-50 text-green-700 border border-green-200 rounded-xl hover:bg-green-100"
+            title="Export to Excel"
+          />
+          <DownloadProgressButton
+            onDownload={exportAllToPDF}
+            icon={<FileText size={18} />}
+            className="p-2 bg-primary/10 text-primary border border-primary/20 rounded-xl hover:bg-primary/20"
+            title="Export to PDF"
+          />
+          <button onClick={handleShare} className="p-2 bg-white border border-primary/15 text-on-surface rounded-xl hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Share Report">
             <Share2 size={18} />
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="glass-card bg-white/95 p-5 rounded-xl border border-primary/15 shadow-sm">
           <div className="flex items-center gap-2.5 text-primary mb-3">
             <div className="p-2 bg-primary/10 border border-primary/20 rounded-lg">
               <Truck size={18} />
@@ -619,7 +743,7 @@ export default function TruckQA() {
           <p className="text-xs text-on-surface-variant mt-1">Estimated volume sent</p>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="glass-card bg-white/95 p-5 rounded-xl border border-primary/15 shadow-sm">
           <div className="flex items-center gap-2.5 text-green-700 mb-3">
             <div className="p-2 bg-green-50 border border-green-200 rounded-lg">
               <CheckCircle2 size={18} />
@@ -630,7 +754,7 @@ export default function TruckQA() {
           <p className="text-xs text-on-surface-variant mt-1">Volume verified</p>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="glass-card bg-white/95 p-5 rounded-xl border border-primary/15 shadow-sm">
           <div className={cn(
             "flex items-center gap-2.5 mb-3",
             stats.totalDiff >= 0 ? "text-green-700" : "text-error"
@@ -652,6 +776,8 @@ export default function TruckQA() {
           <p className="text-xs text-on-surface-variant mt-1">Transit variance</p>
         </div>
       </div>
+      </>
+      )}
 
       <Modal
         isOpen={isAdding}
@@ -664,7 +790,7 @@ export default function TruckQA() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">MCC</label>
-              <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg text-sm h-11 px-3.5 font-semibold" required>
+              <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg text-sm h-11 px-3.5 font-semibold" required>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
               </select>
             </div>
@@ -693,18 +819,18 @@ export default function TruckQA() {
                   defaultValue={formData.truckReg}
                   required
                 />
-                <button type="button" onClick={() => setShowScanner(!showScanner)} className="px-3 bg-surface-container-low border border-neutral-200 rounded-xl text-primary hover:bg-primary/10 transition-colors h-11 shrink-0 flex items-center justify-center">
+                <button type="button" onClick={() => setShowScanner(!showScanner)} className="px-3 bg-white border border-primary/15 rounded-xl text-primary hover:bg-primary/10 transition-colors h-11 shrink-0 flex items-center justify-center">
                   <QrCode size={20} />
                 </button>
               </div>
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Driver Name</label>
-              <input placeholder="Driver Full Name" value={formData.driverName} onChange={e => setFormData({...formData, driverName: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold" required />
+              <input placeholder="Driver Full Name" value={formData.driverName} onChange={e => setFormData({...formData, driverName: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold" required />
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Driver Phone</label>
-              <input placeholder="Phone Number" value={formData.driverPhone} onChange={e => setFormData({...formData, driverPhone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" />
+              <input placeholder="Phone Number" value={formData.driverPhone} onChange={e => setFormData({...formData, driverPhone: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" />
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Milk Loaded in Liters</label>
@@ -714,7 +840,7 @@ export default function TruckQA() {
                 placeholder="0" 
                 value={formData.litresLoaded} 
                 onChange={e => setFormData({...formData, litresLoaded: e.target.value.replace(',', '.')})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" 
                 required 
               />
             </div>
@@ -724,38 +850,38 @@ export default function TruckQA() {
                 type="text" 
                 placeholder="0" 
                 value={formatNumber(formData.weightKg, 2, false, true)} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold text-on-surface-variant tabular-nums" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold text-on-surface-variant tabular-nums" 
                 readOnly
                 title="Auto-calculated from Liters * Density"
               />
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Seal No.</label>
-              <input placeholder="Seal Number" value={formData.sealNo} onChange={e => setFormData({...formData, sealNo: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold" required />
+              <input placeholder="Seal Number" value={formData.sealNo} onChange={e => setFormData({...formData, sealNo: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold" required />
             </div>
           </div>
 
           {showScanner && (
-            <div className="bg-surface-container-low p-3 sm:p-4 rounded-xl border border-outline-variant/20">
+            <div className="bg-white p-3 sm:p-4 rounded-xl border border-primary/20">
               <div id="reader" className="max-w-sm mx-auto overflow-hidden rounded-lg"></div>
               <p className="text-center text-xs mt-2 text-on-surface-variant">Scan Truck QR Code</p>
             </div>
           )}
 
-          <div className="border-t border-neutral-200 pt-4">
+          <div className="border-t border-primary/15 pt-4">
             <h3 className="text-sm font-bold flex items-center gap-2 mb-3 sm:mb-4 text-on-surface"><Beaker size={16} className="text-primary" /> Lab Test Results</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
               <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold text-on-surface-variant block mb-1">Temp (°C)</label>
-                <input type="text" inputMode="decimal" value={formData.tempAtLoading} onChange={e => setFormData({...formData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" required />
+                <input type="text" inputMode="decimal" value={formData.tempAtLoading} onChange={e => setFormData({...formData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" required />
               </div>
               <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold text-on-surface-variant block mb-1">pH (6.6-6.8)</label>
-                <input type="text" inputMode="decimal" value={formData.ph} onChange={e => setFormData({...formData, ph: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" required />
+                <input type="text" inputMode="decimal" value={formData.ph} onChange={e => setFormData({...formData, ph: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" required />
               </div>
               <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold text-on-surface-variant block mb-1">Alcohol Test</label>
-                <select value={formData.alcoholTest} onChange={e => setFormData({...formData, alcoholTest: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold">
+                <select value={formData.alcoholTest} onChange={e => setFormData({...formData, alcoholTest: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold">
                   <option value="Pass">Pass</option>
                   <option value="Fail">Fail</option>
                 </select>
@@ -767,7 +893,7 @@ export default function TruckQA() {
                   inputMode="decimal" 
                   value={formData.density} 
                   onChange={e => setFormData({...formData, density: e.target.value.replace(',', '.')})} 
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" 
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" 
                   required 
                 />
               </div>
@@ -779,7 +905,7 @@ export default function TruckQA() {
                     style={{ backgroundColor: getResazurinGrade(formData.resazurin).dotColor }}
                   ></div>
                 </div>
-                <select value={formData.resazurin} onChange={e => setFormData({...formData, resazurin: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold">
+                <select value={formData.resazurin} onChange={e => setFormData({...formData, resazurin: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold">
                   {RESAZURIN_SCALE.map(grade => (
                     <option key={grade.value} value={grade.value}>{grade.label} ({grade.description})</option>
                   ))}
@@ -787,7 +913,7 @@ export default function TruckQA() {
               </div>
               <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold text-on-surface-variant block mb-1">Antibiotic</label>
-                <select value={formData.antibiotic} onChange={e => setFormData({...formData, antibiotic: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold">
+                <select value={formData.antibiotic} onChange={e => setFormData({...formData, antibiotic: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold">
                   <option value="Negative">Negative</option>
                   <option value="Positive">Positive</option>
                 </select>
@@ -795,31 +921,34 @@ export default function TruckQA() {
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
             <button 
               type="button" 
               onClick={() => setIsAdding(false)} 
-              className="w-full sm:w-auto px-6 py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-xl font-bold text-xs transition-colors text-center"
+              className="w-full sm:w-auto px-6 py-2.5 bg-primary/[0.06] hover:bg-primary/15 text-on-surface rounded-xl font-bold text-xs transition-colors text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
-              className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-colors text-center"
+              disabled={isSaving}
+              className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-colors text-center flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              Save Dispatch & QA
+              {isSaving ? <LiquidPillLoader inline tone="white" size="xs" /> : 'Save Dispatch & QA'}
             </button>
           </div>
         </form>
       </Modal>
 
-      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-x-auto custom-scrollbar-light">
+      {canRead && (
+      <>
+      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left text-xs min-w-[800px]">
           <thead className="bg-primary/[0.06] border-b border-primary/20 font-bold uppercase text-[11px] tracking-wider text-[#98000b]">
             <tr>
-              <th className="px-3 py-3 border-b border-neutral-200 w-10 text-center">No.</th>
+              <th className="px-3 py-3 border-b border-primary/15 w-10 text-center">No.</th>
               <th 
-                className="px-3 py-3 border-b border-neutral-200 cursor-pointer hover:bg-neutral-100 transition-colors group"
+                className="px-3 py-3 border-b border-primary/15 cursor-pointer hover:bg-primary/[0.06] transition-colors group"
                 onClick={() => handleSort('date')}
               >
                 <div className="flex items-center gap-1.5">
@@ -827,10 +956,10 @@ export default function TruckQA() {
                   <SortIcon field="date" />
                 </div>
               </th>
-              <th className="px-3 py-3 border-b border-neutral-200">Truck</th>
-              <th className="px-3 py-3 border-b border-neutral-200">MCC</th>
+              <th className="px-3 py-3 border-b border-primary/15">Truck</th>
+              <th className="px-3 py-3 border-b border-primary/15">MCC</th>
               <th 
-                className="px-3 py-3 border-b border-neutral-200 cursor-pointer hover:bg-neutral-100 transition-colors group"
+                className="px-3 py-3 border-b border-primary/15 cursor-pointer hover:bg-primary/[0.06] transition-colors group"
                 onClick={() => handleSort('litresLoaded')}
               >
                 <div className="flex items-center gap-1.5 text-right justify-end">
@@ -838,15 +967,15 @@ export default function TruckQA() {
                   <SortIcon field="litresLoaded" />
                 </div>
               </th>
-              <th className="px-3 py-3 border-b border-neutral-200 text-right">Rec. (L)</th>
-              <th className="px-3 py-3 border-b border-neutral-200 text-right">Diff (L)</th>
-              <th className="px-3 py-3 border-b border-neutral-200 text-center">Temp</th>
-              <th className="px-3 py-3 border-b border-neutral-200 text-center">pH</th>
-              <th className="px-3 py-3 border-b border-neutral-200 text-center">Status</th>
-              <th className="px-3 py-3 border-b border-neutral-200 text-right">Actions</th>
+              <th className="px-3 py-3 border-b border-primary/15 text-right">Rec. (L)</th>
+              <th className="px-3 py-3 border-b border-primary/15 text-right">Diff (L)</th>
+              <th className="px-3 py-3 border-b border-primary/15 text-center">Temp</th>
+              <th className="px-3 py-3 border-b border-primary/15 text-center">pH</th>
+              <th className="px-3 py-3 border-b border-primary/15 text-center">Status</th>
+              <th className="px-3 py-3 border-b border-primary/15 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-outline-variant/10">
+          <tbody className="divide-y divide-primary/10">
             {paginatedRecords.map((rec, index) => {
               const isTempFail = (rec.tempAtLoading || 0) > 6;
               const parsedPhValue = Number(String(rec.ph || '').replace(',', '.'));
@@ -883,6 +1012,7 @@ export default function TruckQA() {
                 <tr 
                   key={rec.id}
                   onClick={() => {
+                    if (!canWrite) return;
                     setEditData({
                       ...rec,
                       litresLoaded: formatNumber(rec.litresLoaded, 2, true, true),
@@ -892,8 +1022,10 @@ export default function TruckQA() {
                     setExpandedId(rec.id);
                   }}
                   className={cn(
-                    "hover:bg-primary/5 transition-colors cursor-pointer group whitespace-nowrap",
-                    isExpanded && "bg-primary/5"
+                    "hover:bg-primary/5 transition-colors group whitespace-nowrap",
+                    canWrite && "cursor-pointer",
+                    isExpanded && "bg-primary/5",
+                    lastUpdatedId === rec.id && "animate-row-updated"
                   )}
                 >
                   <td className="px-3 py-2.5 text-xs font-semibold text-on-surface-variant text-center tabular-nums">{(currentPage - 1) * pageSize + index + 1}</td>
@@ -902,6 +1034,9 @@ export default function TruckQA() {
                         <div className="flex items-center gap-1.5">
                           <span className="text-[10px] font-semibold text-primary">Sent</span>
                           <span className="font-semibold shrink-0">{safeFormat(rec.date, 'dd/MM/yy')}</span>
+                          {rec._pendingSync && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Queued</span>
+                          )}
                         </div>
                         {rec.receivedAt && (
                           <div className="flex items-center gap-1.5 text-green-700">
@@ -962,20 +1097,18 @@ export default function TruckQA() {
                         )}
                         <button 
                           onClick={(e) => { e.stopPropagation(); generatePDF(rec); }}
-                          className="bg-surface-container-high text-on-surface p-1 rounded-lg hover:bg-surface-container-highest transition-all"
+                          className="bg-primary/[0.06] text-on-surface p-1 rounded-lg hover:bg-primary/15 transition-all"
                           title="View PDF"
                         >
                           <FileText size={12} />
                         </button>
                         {canDelete && (
                           <button 
-                            onClick={async (e) => { 
+                            onClick={(e) => { 
                               e.stopPropagation(); 
-                              if (confirm('Delete this record?')) {
-                                await deleteDoc(doc(db, 'truck_qa', rec.id));
-                              }
+                              handleDeleteRecord(rec);
                             }}
-                            className="bg-error/10 text-error p-1 rounded-lg hover:bg-error/20 transition-all"
+                            className="bg-error/10 text-error p-1 rounded-lg hover:bg-error/20 transition-all cursor-pointer"
                             title="Delete"
                           >
                             <Trash2 size={12} />
@@ -989,6 +1122,8 @@ export default function TruckQA() {
             </tbody>
           </table>
         </div>
+      </>
+      )}
 
       <Modal
         isOpen={!!expandedId && !!editData}
@@ -1009,11 +1144,11 @@ export default function TruckQA() {
               </div>
               <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold text-on-surface-variant block mb-1">Truck Reg No.</label>
-                <input value={editData.truckReg} readOnly className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm font-semibold text-on-surface-variant h-11 px-3.5 sm:px-4" />
+                <input value={editData.truckReg} readOnly className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm font-semibold text-on-surface-variant h-11 px-3.5 sm:px-4" />
               </div>
               <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold text-on-surface-variant block mb-1">Driver Name</label>
-                <input value={editData.driverName} onChange={e => setEditData({...editData, driverName: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold" />
+                <input value={editData.driverName} onChange={e => setEditData({...editData, driverName: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold" />
               </div>
               <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold text-on-surface-variant block mb-1">Litres Loaded</label>
@@ -1023,35 +1158,35 @@ export default function TruckQA() {
                   value={editData.litresLoaded} 
                   onChange={e => setEditData({...editData, litresLoaded: e.target.value})} 
                   onBlur={e => setEditData({...editData, litresLoaded: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : ''})}
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm font-bold h-11 px-3.5 sm:px-4 tabular-nums" 
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm font-bold h-11 px-3.5 sm:px-4 tabular-nums" 
                 />
               </div>
               <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold text-on-surface-variant block mb-1">Weight (KG)</label>
-                <input type="text" value={formatNumber(editData.weightKg, 2, false, true)} readOnly className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm text-on-surface-variant h-11 px-3.5 sm:px-4 tabular-nums" />
+                <input type="text" value={formatNumber(editData.weightKg, 2, false, true)} readOnly className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm text-on-surface-variant h-11 px-3.5 sm:px-4 tabular-nums" />
               </div>
               <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold text-on-surface-variant block mb-1">Seal No.</label>
-                <input value={editData.sealNo} onChange={e => setEditData({...editData, sealNo: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold" />
+                <input value={editData.sealNo} onChange={e => setEditData({...editData, sealNo: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold" />
               </div>
             </div>
 
-            <div className="border-t border-neutral-200 pt-4">
+            <div className="border-t border-primary/15 pt-4">
               <h3 className="text-sm font-bold flex items-center gap-2 mb-3 sm:mb-4 text-on-surface">
                 <Beaker size={18} className="text-primary" /> QA Parameters
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block mb-1">Temp (°C)</label>
-                  <input type="text" inputMode="decimal" value={editData.tempAtLoading} onChange={e => setEditData({...editData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums" />
+                  <input type="text" inputMode="decimal" value={editData.tempAtLoading} onChange={e => setEditData({...editData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums" />
                 </div>
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block mb-1">pH</label>
-                  <input type="text" inputMode="decimal" value={editData.ph} onChange={e => setEditData({...editData, ph: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums" />
+                  <input type="text" inputMode="decimal" value={editData.ph} onChange={e => setEditData({...editData, ph: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums" />
                 </div>
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block mb-1">Alcohol</label>
-                  <select value={editData.alcoholTest} onChange={e => setEditData({...editData, alcoholTest: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold">
+                  <select value={editData.alcoholTest} onChange={e => setEditData({...editData, alcoholTest: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold">
                     <option value="Pass">Pass</option>
                     <option value="Fail">Fail</option>
                   </select>
@@ -1063,12 +1198,12 @@ export default function TruckQA() {
                     inputMode="decimal" 
                     value={editData.density} 
                     onChange={e => setEditData({...editData, density: e.target.value.replace(',', '.')})} 
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums" 
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums" 
                   />
                 </div>
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block mb-1">Resazurin</label>
-                  <select value={editData.resazurin} onChange={e => setEditData({...editData, resazurin: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold">
+                  <select value={editData.resazurin} onChange={e => setEditData({...editData, resazurin: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold">
                     {RESAZURIN_SCALE.map(grade => (
                       <option key={grade.value} value={grade.value}>{grade.label}</option>
                     ))}
@@ -1076,7 +1211,7 @@ export default function TruckQA() {
                 </div>
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block mb-1">Antibiotic</label>
-                  <select value={editData.antibiotic} onChange={e => setEditData({...editData, antibiotic: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold">
+                  <select value={editData.antibiotic} onChange={e => setEditData({...editData, antibiotic: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold">
                     <option value="Negative">Negative</option>
                     <option value="Positive">Positive</option>
                   </select>
@@ -1089,7 +1224,7 @@ export default function TruckQA() {
                      value={editData.qtyReceived || ''} 
                      onChange={e => setEditData({...editData, qtyReceived: e.target.value})} 
                      onBlur={e => setEditData({...editData, qtyReceived: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : ''})}
-                     className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm font-bold text-green-700 h-11 px-3.5 sm:px-4 tabular-nums" 
+                     className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm font-bold text-green-700 h-11 px-3.5 sm:px-4 tabular-nums" 
                      placeholder="0.00" 
                    />
                 </div>
@@ -1101,7 +1236,7 @@ export default function TruckQA() {
                      value={editData.qtyRejected || '0'} 
                      onChange={e => setEditData({...editData, qtyRejected: e.target.value})} 
                      onBlur={e => setEditData({...editData, qtyRejected: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : '0.00'})}
-                     className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm text-error h-11 px-3.5 sm:px-4 font-bold tabular-nums" 
+                     className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm text-error h-11 px-3.5 sm:px-4 font-bold tabular-nums" 
                    />
                 </div>
               </div>
@@ -1109,13 +1244,13 @@ export default function TruckQA() {
 
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Remarks</label>
-              <textarea value={editData.remarks} onChange={e => setEditData({...editData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium" />
+              <textarea value={editData.remarks} onChange={e => setEditData({...editData, remarks: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium" />
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
-              <button type="button" onClick={() => { setExpandedId(null); setEditData(null); }} className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-colors text-center">Cancel</button>
-              <button type="submit" className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2">
-                <Save size={16} /> Update Record
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
+              <button type="button" onClick={() => { setExpandedId(null); setEditData(null); }} className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-primary/[0.06] transition-colors text-center">Cancel</button>
+              <button type="submit" disabled={isSaving} className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2 disabled:opacity-50">
+                {isSaving ? <LiquidPillLoader inline tone="white" size="xs" /> : <><Save size={16} /> Update Record</>}
               </button>
             </div>
           </form>
@@ -1123,8 +1258,8 @@ export default function TruckQA() {
       </Modal>
 
       {/* Pagination Controls */}
-      {filteredRecords.length > pageSize && (
-        <div className="bg-surface-container-low/30 px-4 sm:px-6 py-4 border-t border-outline-variant/10 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl">
+      {canRead && filteredRecords.length > pageSize && (
+        <div className="glass-surface bg-white/95 px-4 sm:px-6 py-4 border border-primary/15 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl">
           <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
             Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, filteredRecords.length)}</span> of <span className="font-bold text-on-surface">{filteredRecords.length}</span> dispatches
           </div>
@@ -1132,7 +1267,7 @@ export default function TruckQA() {
             <button 
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-primary/20 rounded-lg text-xs font-bold hover:bg-primary/5 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Previous
             </button>
@@ -1150,7 +1285,7 @@ export default function TruckQA() {
                     onClick={() => setCurrentPage(pageNum)}
                     className={cn(
                       "w-8 h-8 sm:w-10 sm:h-10 rounded-lg text-xs font-bold transition-all",
-                      currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-outline-variant/30 hover:bg-surface-dim"
+                      currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-primary/20 hover:bg-primary/5"
                     )}
                   >
                     {pageNum}
@@ -1161,7 +1296,7 @@ export default function TruckQA() {
             <button 
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-primary/20 rounded-lg text-xs font-bold hover:bg-primary/5 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Next
             </button>
@@ -1179,6 +1314,13 @@ export default function TruckQA() {
           { Date: getSystemStartDate(), MCC: 'MCC Name or ID', TruckReg: 'T 123 ABC', DriverName: 'John Doe', LitresLoaded: 10000, Temp: 4, PH: 6.7, SealNo: 'S123' }
         ]}
         expectedColumns={['Date', 'MCC', 'TruckReg', 'LitresLoaded']}
+      />
+
+      <UndoToastBanner
+        visible={Boolean(undoDeleted)}
+        label={undoDeleted ? `Deleted ${undoDeleted.label}` : ''}
+        onUndo={handleUndoDelete}
+        onDismiss={() => setUndoDeleted(null)}
       />
     </div>
   );

@@ -1,25 +1,30 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, updateDoc, doc, deleteDoc, orderBy, limit } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, updateDoc, doc, deleteDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
-import { Truck, CheckCircle2, AlertCircle, Save, Search, QrCode, X, Beaker, ChevronDown, ChevronUp, Download, FileSpreadsheet, Printer, Share2, Trash2, Calendar } from 'lucide-react';
+import { offlineSafeWrite, cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { useOfflineSync } from '../hooks/useOfflineSync';
+import { Truck, CheckCircle2, AlertCircle, Save, Search, QrCode, X, Beaker, Download, FileSpreadsheet, Printer, Share2, Trash2, WifiOff, CloudUpload, Check, Eye, PenTool } from 'lucide-react';
 import { cn, formatNumber, parseDecimal } from '../lib/utils';
 import { format, startOfMonth } from 'date-fns';
 import { safeFormat, getTanzaniaTodayStr, getTanzaniaDate } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
-import { RESAZURIN_SCALE, getResazurinGrade } from '../lib/qualityConstants';
+import { RESAZURIN_SCALE } from '../lib/qualityConstants';
 import { ResazurinBadge } from '../components/ResazurinBadge';
 import { Modal } from '../components/Modal';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
 export default function FactoryIntake() {
-  const { profile, effectiveRole } = useAuth();
-  const [records, setRecords] = useState<any[]>([]);
-  const [mccs, setMccs] = useState<any[]>([]);
+  const { profile, effectiveRole, permissions } = useAuth();
+  const offlineSync = useOfflineSync();
+  const [records, setRecords] = useState<any[]>(() => readCachedCollection('truck_qa'));
+  const [mccs, setMccs] = useState<any[]>(() => readCachedCollection('mccs'));
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [mccFilter, setMccFilter] = useState('all');
@@ -31,10 +36,25 @@ export default function FactoryIntake() {
   const pageSize = 15;
   const [startDate, setStartDate] = useState(format(startOfMonth(getTanzaniaDate()), 'yyyy-MM-dd'));
   const [endDate, setEndDate] = useState(getTanzaniaTodayStr());
+  const [isSaving, setIsSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [lastUpdatedId, setLastUpdatedId] = useState<string | null>(null);
+  const [undoDeleted, setUndoDeleted] = useState<{ id: string; payload: Record<string, any>; label: string } | null>(null);
 
-  const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
+  const raiseError = (msg: string) => {
+    setActionError(msg);
+    setErrorTick(n => n + 1);
+  };
+
+  const isActualAdmin = Boolean(profile && ['Admin', 'Super User'].includes(profile.role));
   const isAdmin = isActualAdmin || ['Admin', 'Super User'].includes(effectiveRole as string);
-  const canWrite = isActualAdmin || (profile && !['Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
+  const roleDefaultCanWrite = Boolean(isActualAdmin || (profile && !['Supervisor', 'Manager', 'Director', 'Viewer'].includes(effectiveRole as string)));
+  const pageAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Factory Intake', roleDefaultCanWrite);
+  const canRead = pageAccess.canRead;
+  const canWrite = pageAccess.canWrite;
+  const canDelete = isActualAdmin ? true : (pageAccess.hasCustomOverride ? pageAccess.canDelete : false);
 
   const [intakeData, setIntakeData] = useState({
     qtyReceived: '',
@@ -52,13 +72,21 @@ export default function FactoryIntake() {
     if (!profile) return;
 
     const unsubscribeMccs = onSnapshot(collection(db, 'mccs'), (snapshot) => {
-      setMccs(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('mccs', list);
+      setMccs(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
 
     // Milk Receiving Unit (MRU) sees all truck dispatches
     const q = query(collection(db, 'truck_qa'), where('date', '>=', startDate), where('date', '<=', endDate));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      setRecords(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    const unsubscribe = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+      const list = snapshot.docs.map(d => ({
+        id: d.id,
+        ...d.data(),
+        _pendingSync: d.metadata.hasPendingWrites
+      }));
+      cacheLocalCollection('truck_qa', list);
+      setRecords(list);
       setLoading(false);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'truck_qa'));
 
@@ -90,30 +118,67 @@ export default function FactoryIntake() {
   }, [showScanner]);
 
   const handleSave = async (id: string, litresLoaded: number) => {
-    const docRef = doc(db, 'truck_qa', id);
-    const received = parseDecimal(intakeData.qtyReceived);
-    await updateDoc(docRef, {
-      qtyReceived: received,
-      qtyRejected: parseDecimal(intakeData.qtyRejected),
-      qtyDifference: received - litresLoaded,
-      factoryResazurin: intakeData.resazurin,
-      factoryTemp: parseDecimal(intakeData.temp),
-      factoryPh: parseDecimal(intakeData.ph),
-      factoryAlcoholTest: intakeData.alcoholTest,
-      factoryRemarks: intakeData.factoryRemarks,
-      factoryStatus: intakeData.status,
-      receivedAt: intakeData.receivedAt || new Date().toISOString(),
-      receivedBy: profile?.fullName || profile?.email || 'System'
-    });
-    setEditingId(null);
+    if (!canWrite || isSaving) return;
+    setIsSaving(true);
+    setActionError(null);
+    try {
+      const docRef = doc(db, 'truck_qa', id);
+      const received = parseDecimal(intakeData.qtyReceived);
+      const res = await offlineSafeWrite(
+        updateDoc(docRef, {
+          qtyReceived: received,
+          qtyRejected: parseDecimal(intakeData.qtyRejected),
+          qtyDifference: received - litresLoaded,
+          factoryResazurin: intakeData.resazurin,
+          factoryTemp: parseDecimal(intakeData.temp),
+          factoryPh: parseDecimal(intakeData.ph),
+          factoryAlcoholTest: intakeData.alcoholTest,
+          factoryRemarks: intakeData.factoryRemarks,
+          factoryStatus: intakeData.status,
+          receivedAt: intakeData.receivedAt || new Date().toISOString(),
+          receivedBy: profile?.fullName || profile?.email || 'System',
+          updatedAt: new Date().toISOString(),
+        }),
+        'factory_intake_update'
+      );
+      setEditingId(null);
+      setExpandedId(null);
+      setLastUpdatedId(id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === id ? null : prev)), 1800);
+      setSuccessMsg(res.queuedOffline ? 'Intake report saved offline — queued for sync.' : 'Factory intake report saved.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (error: any) {
+      handleFirestoreError(error, OperationType.UPDATE, `truck_qa/${id}`);
+      raiseError(error?.message || 'Failed to save intake report.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this record?')) return;
+  const handleDelete = async (rec: any) => {
+    if (!canDelete) return;
+    const { id, _pendingSync, ...restorePayload } = rec;
     try {
-      await deleteDoc(doc(db, 'truck_qa', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, 'truck_qa');
+      await offlineSafeWrite(deleteDoc(doc(db, 'truck_qa', id)), 'factory_intake_delete');
+      setUndoDeleted({ id, payload: restorePayload, label: rec.truckReg || 'Intake record' });
+    } catch (error: any) {
+      handleFirestoreError(error, OperationType.DELETE, `truck_qa/${id}`);
+      raiseError(error?.message || 'Failed to delete record.');
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undoDeleted) return;
+    const item = undoDeleted;
+    setUndoDeleted(null);
+    try {
+      await offlineSafeWrite(setDoc(doc(db, 'truck_qa', item.id), item.payload), 'factory_intake_restore');
+      setLastUpdatedId(item.id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === item.id ? null : prev)), 1800);
+      setSuccessMsg('Deleted intake record restored.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (error: any) {
+      raiseError('Failed to restore record: ' + error.message);
     }
   };
 
@@ -207,7 +272,7 @@ export default function FactoryIntake() {
         console.error('Error sharing:', err);
       }
     } else {
-      alert('Sharing is not supported on this browser. Please use the Download buttons.');
+      raiseError('Sharing is not supported on this browser. Please use the download buttons.');
     }
   };
 
@@ -267,7 +332,7 @@ export default function FactoryIntake() {
     });
   }, [filteredRecords]);
 
-  if (loading) return <div className="flex justify-center p-10"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>;
+  if (loading && records.length === 0) return <div className="flex justify-center p-16"><LiquidPillLoader size="lg" label="Loading factory intake..." /></div>;
 
   return (
     <div className="space-y-6">
@@ -276,36 +341,86 @@ export default function FactoryIntake() {
           <h1 className="text-2xl md:text-3xl font-black tracking-tight text-on-surface">Goods Received</h1>
           <p className="text-on-surface-variant font-medium text-xs">Record liters received from MCC tankers (Milk Receiving Unit)</p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button 
-            onClick={exportToPDF}
-            className="bg-white border border-outline-variant/30 text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 hover:bg-surface-container-low transition-colors text-xs"
-          >
-            <Download size={16} /> PDF
-          </button>
-          <button 
-            onClick={exportToExcel}
-            className="bg-white border border-outline-variant/30 text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 hover:bg-surface-container-low transition-colors text-xs"
-          >
-            <FileSpreadsheet size={16} /> Excel
-          </button>
-          <button 
-            onClick={() => window.print()}
-            className="bg-white border border-outline-variant/30 text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 hover:bg-surface-container-low transition-colors text-xs"
-          >
-            <Printer size={16} /> Print
-          </button>
-          <button 
-            onClick={handleShare}
-            className="bg-primary text-white px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 shadow-lg hover:shadow-primary/20 transition-all text-xs"
-          >
-            <Share2 size={16} /> Share
-          </button>
-        </div>
+        {canRead && (
+          <div className="flex flex-wrap gap-1.5 print:hidden">
+            <DownloadProgressButton
+              onDownload={exportToPDF}
+              label="PDF"
+              icon={<Download size={16} />}
+              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 py-1.5 rounded-lg font-bold text-xs"
+              title="Export to PDF"
+            />
+            <DownloadProgressButton
+              onDownload={exportToExcel}
+              label="Excel"
+              icon={<FileSpreadsheet size={16} />}
+              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 py-1.5 rounded-lg font-bold text-xs"
+              title="Export to Excel"
+            />
+            <button 
+              onClick={() => window.print()}
+              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 hover:bg-primary/5 transition-colors text-xs cursor-pointer"
+            >
+              <Printer size={16} /> Print
+            </button>
+            <button 
+              onClick={handleShare}
+              className="bg-primary text-white px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 shadow-lg hover:shadow-primary/20 transition-all text-xs cursor-pointer"
+            >
+              <Share2 size={16} /> Share
+            </button>
+          </div>
+        )}
       </div>
 
+      {(!offlineSync.isOnline || offlineSync.hasPendingWrites) && (
+        <div className={cn(
+          'p-3 rounded-xl border text-xs font-bold flex items-center gap-2 animate-micro-pop glass-surface print:hidden',
+          !offlineSync.isOnline ? 'bg-amber-50/90 border-amber-300 text-amber-900' : 'bg-primary/[0.06] border-primary/25 text-primary'
+        )}>
+          {!offlineSync.isOnline ? <WifiOff size={15} /> : <CloudUpload size={15} />}
+          <span>
+            {!offlineSync.isOnline
+              ? 'Offline mode active — factory intake updates are saved locally and sync automatically when reconnected.'
+              : `Syncing ${offlineSync.pendingCount} pending offline change(s)...`}
+          </span>
+        </div>
+      )}
+
+      {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
+        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+          {pageAccess.isReadOnly ? (
+            <>
+              <Eye size={15} className="text-primary shrink-0" />
+              <span>Read-Only Access: You can view and export intake reports. Recording or modifying intake is disabled.</span>
+            </>
+          ) : (
+            <>
+              <PenTool size={15} className="text-primary shrink-0" />
+              <span>Write-Only Access: Financial/summary totals are hidden for your account.</span>
+            </>
+          )}
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-2 text-xs font-bold animate-micro-pop print:hidden">
+          <Check size={16} className="animate-check-draw shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {actionError && (
+        <div key={errorTick} className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden animate-error-shake">
+          <AlertCircle size={18} />
+          <span className="text-sm font-medium">{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="ml-auto"><X size={16} /></button>
+        </div>
+      )}
+
+      {canRead && (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="glass-card bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm">
           <div className="flex items-center gap-2 text-primary mb-1.5">
             <Truck size={16} />
             <span className="text-xs font-semibold text-on-surface-variant">Total Dispatched</span>
@@ -313,7 +428,7 @@ export default function FactoryIntake() {
           <h2 className="text-2xl font-black text-on-surface tracking-tight tabular-nums">{formatNumber(stats.totalLoaded, 2, true, true)} L</h2>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="glass-card bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm">
           <div className="flex items-center gap-2 text-green-700 mb-1.5">
             <CheckCircle2 size={16} />
             <span className="text-xs font-semibold text-on-surface-variant">Actual Received</span>
@@ -321,7 +436,7 @@ export default function FactoryIntake() {
           <h2 className="text-2xl font-black text-on-surface tracking-tight tabular-nums">{formatNumber(stats.totalReceived, 2, true, true)} L</h2>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="glass-card bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm">
           <div className={cn(
             "flex items-center gap-2 mb-1.5",
             stats.totalDiff >= 0 ? "text-green-700" : "text-error"
@@ -337,12 +452,13 @@ export default function FactoryIntake() {
           </h2>
         </div>
       </div>
+      )}
 
       <div className="space-y-4">
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+        <div className="glass-surface bg-white/95 p-4 sm:p-5 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
           <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-1">
             <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search</label>
-            <div className="flex items-center gap-2.5 bg-surface-container-low border border-neutral-200 px-3 h-10 rounded-lg">
+            <div className="flex items-center gap-2.5 bg-white border border-primary/15 px-3 h-10 rounded-lg">
               <Search className="text-on-surface-variant shrink-0" size={16} />
               <input 
                 placeholder="Truck Reg or Driver..." 
@@ -375,7 +491,7 @@ export default function FactoryIntake() {
               <select 
                 value={mccFilter} 
                 onChange={e => setMccFilter(e.target.value)}
-                className="flex-1 min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold h-10 px-3"
+                className="flex-1 min-w-0 bg-white border border-primary/15 rounded-lg text-sm font-semibold h-10 px-3"
               >
                 <option value="all">All MCCs</option>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -383,8 +499,8 @@ export default function FactoryIntake() {
               <button 
                 onClick={() => setShowScanner(!showScanner)}
                 className={cn(
-                  "p-2 rounded-lg transition-colors h-10 shrink-0 border border-neutral-200",
-                  showScanner ? "bg-primary text-white" : "bg-surface-container-low text-primary hover:bg-primary/10"
+                  "p-2 rounded-lg transition-colors h-10 shrink-0 border border-primary/15",
+                  showScanner ? "bg-primary text-white" : "bg-white text-primary hover:bg-primary/10"
                 )}
               >
                 {showScanner ? <X size={18} /> : <QrCode size={18} />}
@@ -394,29 +510,29 @@ export default function FactoryIntake() {
         </div>
 
         {showScanner && (
-          <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+          <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm">
             <div id="reader-intake" className="max-w-sm mx-auto overflow-hidden rounded-lg"></div>
             <p className="text-center text-xs mt-2 text-on-surface-variant">Scan Truck QR Code to filter</p>
           </div>
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-x-auto custom-scrollbar-light">
+      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left text-xs min-w-[700px]">
           <thead className="bg-primary/[0.06] border-b border-primary/20 font-bold uppercase text-[11px] tracking-wider text-[#98000b]">
             <tr>
-              <th className="px-4 py-3 border-b border-neutral-200 w-10 text-center">No.</th>
-              <th className="px-4 py-3 border-b border-neutral-200">Date</th>
-              <th className="px-4 py-3 border-b border-neutral-200">Truck</th>
-              <th className="px-4 py-3 border-b border-neutral-200">MCC</th>
-              <th className="px-4 py-3 border-b border-neutral-200 text-right">Sent (L)</th>
-              <th className="px-4 py-3 border-b border-neutral-200 text-right">Rec. (L)</th>
-              <th className="px-4 py-3 border-b border-neutral-200 text-right">Diff (L)</th>
-              <th className="px-4 py-3 border-b border-neutral-200 text-center">Status</th>
-              <th className="px-4 py-3 border-b border-neutral-200 text-right">Actions</th>
+              <th className="px-4 py-3 border-b border-primary/15 w-10 text-center">No.</th>
+              <th className="px-4 py-3 border-b border-primary/15">Date</th>
+              <th className="px-4 py-3 border-b border-primary/15">Truck</th>
+              <th className="px-4 py-3 border-b border-primary/15">MCC</th>
+              <th className="px-4 py-3 border-b border-primary/15 text-right">Sent (L)</th>
+              <th className="px-4 py-3 border-b border-primary/15 text-right">Rec. (L)</th>
+              <th className="px-4 py-3 border-b border-primary/15 text-right">Diff (L)</th>
+              <th className="px-4 py-3 border-b border-primary/15 text-center">Status</th>
+              <th className="px-4 py-3 border-b border-primary/15 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-outline-variant/10">
+          <tbody className="divide-y divide-primary/10">
             {paginatedRecords.map((rec, index) => {
               const isExpanded = expandedId === rec.id;
               // ... rest unchanged ...
@@ -431,10 +547,13 @@ export default function FactoryIntake() {
                 <tr 
                   key={rec.id}
                   className={cn(
-                    "hover:bg-primary/5 transition-colors cursor-pointer group whitespace-nowrap",
-                    expandedId === rec.id && "bg-primary/5"
+                    "hover:bg-primary/5 transition-colors group whitespace-nowrap",
+                    (canWrite || isAdmin) && "cursor-pointer",
+                    expandedId === rec.id && "bg-primary/5",
+                    lastUpdatedId === rec.id && "animate-row-updated"
                   )}
                   onClick={() => {
+                    if (!canWrite && !isAdmin) return;
                     const recToEdit = rec;
                     setEditingId(rec.id);
                     setExpandedId(rec.id);
@@ -457,6 +576,9 @@ export default function FactoryIntake() {
                         <div className="flex items-center gap-1.5">
                           <span className="text-[10px] font-semibold text-primary">Sent</span>
                           <span className="font-semibold">{safeFormat(rec.date, 'dd/MM/yyyy')}</span>
+                          {rec._pendingSync && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Queued</span>
+                          )}
                         </div>
                         {rec.receivedAt && (
                           <div className="flex items-center gap-1.5 text-green-700">
@@ -498,10 +620,10 @@ export default function FactoryIntake() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
-                        {isActualAdmin && (
+                        {canDelete && (
                           <button 
-                            onClick={(e) => { e.stopPropagation(); handleDelete(rec.id); }}
-                            className="bg-error/10 text-error p-1.5 rounded-lg hover:bg-error/20 transition-all"
+                            onClick={(e) => { e.stopPropagation(); handleDelete(rec); }}
+                            className="bg-error/10 text-error p-1.5 rounded-lg hover:bg-error/20 transition-all cursor-pointer"
                             title="Delete Record"
                           >
                             <Trash2 size={14} />
@@ -576,10 +698,10 @@ export default function FactoryIntake() {
               
               return (
                 <div className="space-y-4 sm:space-y-5 min-w-0">
-                  <div className="bg-surface-container-low p-3.5 sm:p-4 rounded-xl border border-neutral-200">
+                  <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-primary/15">
                     <h3 className="text-xs font-semibold text-on-surface-variant mb-2.5 sm:mb-3">Sent From MCC Quality Results</h3>
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 sm:gap-3">
-                      <div className="bg-white p-2.5 rounded-lg border border-neutral-200 shadow-sm min-w-0">
+                      <div className="bg-white p-2.5 rounded-lg border border-primary/15 shadow-sm min-w-0">
                         <p className="text-xs font-semibold text-on-surface-variant mb-0.5 flex items-center gap-1">
                           <Beaker size={12} className="text-primary shrink-0" /> Temp (MCC)
                         </p>
@@ -587,7 +709,7 @@ export default function FactoryIntake() {
                           {formatNumber(rec.tempAtLoading, 1)}°C
                         </p>
                       </div>
-                      <div className="bg-white p-2.5 rounded-lg border border-neutral-200 shadow-sm min-w-0">
+                      <div className="bg-white p-2.5 rounded-lg border border-primary/15 shadow-sm min-w-0">
                         <p className="text-xs font-semibold text-on-surface-variant mb-0.5 flex items-center gap-1">
                           <Beaker size={12} className="text-primary shrink-0" /> pH (MCC)
                         </p>
@@ -595,7 +717,7 @@ export default function FactoryIntake() {
                           {formatNumber(rec.ph, 1)}
                         </p>
                       </div>
-                      <div className="bg-white p-2.5 rounded-lg border border-neutral-200 shadow-sm min-w-0">
+                      <div className="bg-white p-2.5 rounded-lg border border-primary/15 shadow-sm min-w-0">
                         <p className="text-xs font-semibold text-on-surface-variant mb-0.5 flex items-center gap-1">
                           <Beaker size={12} className="text-primary shrink-0" /> Alcohol (MCC)
                         </p>
@@ -603,13 +725,13 @@ export default function FactoryIntake() {
                           {rec.alcoholTest}
                         </p>
                       </div>
-                      <div className="bg-white p-2.5 rounded-lg border border-neutral-200 shadow-sm flex flex-col justify-center min-w-0">
+                      <div className="bg-white p-2.5 rounded-lg border border-primary/15 shadow-sm flex flex-col justify-center min-w-0">
                         <p className="text-xs font-semibold text-on-surface-variant mb-0.5 flex items-center gap-1">
                           <Beaker size={12} className="text-primary shrink-0" /> Resazurin
                         </p>
                         <ResazurinBadge value={rec.resazurin} className="w-full justify-center py-1" />
                       </div>
-                      <div className="bg-white p-2.5 rounded-lg border border-neutral-200 shadow-sm min-w-0 col-span-2 md:col-span-1">
+                      <div className="bg-white p-2.5 rounded-lg border border-primary/15 shadow-sm min-w-0 col-span-2 md:col-span-1">
                         <p className="text-xs font-semibold text-on-surface-variant mb-0.5 flex items-center gap-1">
                           <Beaker size={12} className="text-primary shrink-0" /> Density (MCC)
                         </p>
@@ -638,7 +760,7 @@ export default function FactoryIntake() {
                           value={intakeData.qtyReceived} 
                           onChange={e => setIntakeData({...intakeData, qtyReceived: e.target.value})}
                           onBlur={e => setIntakeData({...intakeData, qtyReceived: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : ''})}
-                          className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold tabular-nums transition-all"
+                          className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold tabular-nums transition-all"
                           placeholder={formatNumber(rec.litresLoaded, 2, true, true)}
                         />
                       </div>
@@ -648,7 +770,7 @@ export default function FactoryIntake() {
                           value={intakeData.status} 
                           onChange={e => setIntakeData({...intakeData, status: e.target.value})}
                           className={cn(
-                            "w-full min-w-0 border border-neutral-200 rounded-xl text-sm font-bold h-11 px-3.5 sm:px-4 transition-all",
+                            "w-full min-w-0 border border-primary/15 rounded-xl text-sm font-bold h-11 px-3.5 sm:px-4 transition-all",
                             intakeData.status === 'Received' ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"
                           )}
                         >
@@ -661,7 +783,7 @@ export default function FactoryIntake() {
                         <select 
                           value={intakeData.resazurin} 
                           onChange={e => setIntakeData({...intakeData, resazurin: e.target.value})}
-                          className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold"
+                          className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold"
                         >
                           {RESAZURIN_SCALE.map(grade => (
                             <option key={grade.value} value={grade.value}>{grade.label} ({grade.description})</option>
@@ -674,7 +796,7 @@ export default function FactoryIntake() {
                           type="text" inputMode="decimal"
                           value={intakeData.temp} 
                           onChange={e => setIntakeData({...intakeData, temp: e.target.value.replace(',', '.')})}
-                          className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums"
+                          className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums"
                           placeholder="---"
                         />
                       </div>
@@ -684,7 +806,7 @@ export default function FactoryIntake() {
                           type="text" inputMode="decimal"
                           value={intakeData.ph} 
                           onChange={e => setIntakeData({...intakeData, ph: e.target.value.replace(',', '.')})}
-                          className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums"
+                          className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums"
                           placeholder="---"
                         />
                       </div>
@@ -696,7 +818,7 @@ export default function FactoryIntake() {
                           value={intakeData.qtyRejected} 
                           onChange={e => setIntakeData({...intakeData, qtyRejected: e.target.value})}
                           onBlur={e => setIntakeData({...intakeData, qtyRejected: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : '0.00'})}
-                          className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 text-error font-bold tabular-nums"
+                          className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 text-error font-bold tabular-nums"
                           placeholder="0.00"
                         />
                       </div>
@@ -705,7 +827,7 @@ export default function FactoryIntake() {
                          <select 
                             value={intakeData.alcoholTest} 
                             onChange={e => setIntakeData({...intakeData, alcoholTest: e.target.value})}
-                            className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold"
+                            className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold"
                           >
                             <option value="Pass">Pass</option>
                             <option value="Fail">Fail</option>
@@ -714,7 +836,7 @@ export default function FactoryIntake() {
                       <div className="space-y-1 min-w-0 sm:col-span-1 lg:col-span-1">
                         <label className="text-xs font-semibold text-on-surface-variant block mb-1">Difference (L)</label>
                         <div className={cn(
-                          "w-full bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold tabular-nums flex items-center",
+                          "w-full bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold tabular-nums flex items-center",
                           (Number(intakeData.qtyReceived) - Number(rec.litresLoaded)) > 0 ? "text-green-700" : 
                           (Number(intakeData.qtyReceived) - Number(rec.litresLoaded)) < 0 ? "text-error" : "text-on-surface-variant"
                         )}>
@@ -727,25 +849,26 @@ export default function FactoryIntake() {
                         <textarea 
                           value={intakeData.factoryRemarks} 
                           onChange={e => setIntakeData({...intakeData, factoryRemarks: e.target.value})}
-                          className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium"
+                          className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium"
                           placeholder="Add any additional notes from factory intake..."
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
+                  <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
                     <button 
                       onClick={() => { setEditingId(null); setExpandedId(null); }}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-all text-center"
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-primary/[0.06] transition-all text-center"
                     >
                       Cancel
                     </button>
                     <button 
                       onClick={() => handleSave(rec.id, rec.litresLoaded)}
-                      className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2"
+                      disabled={isSaving}
+                      className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
                     >
-                      <Save size={16} /> Complete Intake Report
+                      {isSaving ? <LiquidPillLoader inline tone="white" size="xs" /> : <><Save size={16} /> Complete Intake Report</>}
                     </button>
                   </div>
                 </div>
@@ -757,7 +880,7 @@ export default function FactoryIntake() {
 
       {/* Pagination Controls */}
       {filteredRecords.length > pageSize && (
-        <div className="bg-white rounded-xl border border-neutral-200 shadow-sm px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 tabular-nums">
+        <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 tabular-nums">
           <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
             Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, filteredRecords.length)}</span> of <span className="font-bold text-on-surface">{filteredRecords.length}</span> records
           </div>
@@ -765,7 +888,7 @@ export default function FactoryIntake() {
             <button 
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-primary/20 rounded-lg text-xs font-bold hover:bg-primary/5 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Previous
             </button>
@@ -783,7 +906,7 @@ export default function FactoryIntake() {
                     onClick={() => setCurrentPage(pageNum)}
                     className={cn(
                       "w-8 h-8 sm:w-10 sm:h-10 rounded-lg text-xs font-bold transition-all",
-                      currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-outline-variant/30 hover:bg-surface-dim"
+                      currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-primary/20 hover:bg-primary/5"
                     )}
                   >
                     {pageNum}
@@ -794,13 +917,20 @@ export default function FactoryIntake() {
             <button 
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-primary/20 rounded-lg text-xs font-bold hover:bg-primary/5 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Next
             </button>
           </div>
         </div>
       )}
+
+      <UndoToastBanner
+        visible={Boolean(undoDeleted)}
+        label={undoDeleted ? `Deleted ${undoDeleted.label}` : ''}
+        onUndo={handleUndoDelete}
+        onDismiss={() => setUndoDeleted(null)}
+      />
     </div>
   );
 }

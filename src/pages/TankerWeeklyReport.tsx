@@ -1,34 +1,36 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, orderBy, limit, doc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, orderBy, doc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
-import { Search, Filter, Download, FileText, Table as TableIcon, FileDown, Printer, Share2, Calendar, AlertCircle, FileSpreadsheet, Truck, ChevronDown, ChevronUp, Beaker, CheckCircle2 } from 'lucide-react';
+import { cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { FileDown, Printer, Share2, Calendar, AlertCircle, FileSpreadsheet, Truck, ChevronDown, ChevronUp, CheckCircle2, X } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
 import { 
   format, 
   startOfMonth, 
-  endOfWeek, 
-  eachDayOfInterval, 
   parseISO,
-  isWithinInterval
 } from 'date-fns';
 import { getTanzaniaDate, safeFormat } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
 import { getResazurinGrade } from '../lib/qualityConstants';
 import { ResazurinBadge } from '../components/ResazurinBadge';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { DownloadProgressButton } from '../components/MicroMotions';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 
 export default function TankerWeeklyReport() {
-  const { profile } = useAuth();
-  const [records, setRecords] = useState<any[]>([]);
-  const [mccs, setMccs] = useState<any[]>([]);
+  const { profile, effectiveRole, permissions } = useAuth();
+  const [records, setRecords] = useState<any[]>(() => readCachedCollection('truck_qa'));
+  const [mccs, setMccs] = useState<any[]>(() => readCachedCollection('mccs'));
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<any>(null);
   const [mccFilter, setMccFilter] = useState('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
   const [dateRange, setDateRange] = useState({
     start: format(startOfMonth(getTanzaniaDate()), 'yyyy-MM-dd'),
     end: format(getTanzaniaDate(), 'yyyy-MM-dd')
@@ -38,7 +40,9 @@ export default function TankerWeeklyReport() {
   const pageSize = 15;
 
   const allowedRoles = ['Cashier', 'Manager', 'Supervisor', 'Director', 'Admin', 'Super User'];
-  const hasAccess = profile && allowedRoles.includes(profile.role);
+  const roleAllowed = Boolean(profile && (allowedRoles.includes(profile.role) || allowedRoles.includes(effectiveRole as string)));
+  const pageAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Reports', false);
+  const hasAccess = Boolean(profile && (pageAccess.hasCustomOverride ? pageAccess.canRead : (roleAllowed && pageAccess.canRead)));
 
   useEffect(() => {
     setCurrentPage(1);
@@ -48,7 +52,9 @@ export default function TankerWeeklyReport() {
     if (!profile || !hasAccess) return;
 
     const unsubscribeMccs = onSnapshot(collection(db, 'mccs'), (snapshot) => {
-      setMccs(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('mccs', list);
+      setMccs(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
 
     const q = query(
@@ -58,7 +64,9 @@ export default function TankerWeeklyReport() {
       orderBy('date', 'desc')
     );
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      setRecords(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('truck_qa', list);
+      setRecords(list);
       setLoading(false);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'truck_qa'));
 
@@ -184,17 +192,26 @@ export default function TankerWeeklyReport() {
         console.error('Error sharing:', err);
       }
     } else {
-      alert('Sharing is not supported on this browser. Please use the Download buttons.');
+      setActionError('Sharing is not supported on this browser. Please use the download buttons.');
+      setErrorTick(n => n + 1);
     }
   };
 
-  if (!hasAccess) return <div className="p-10 text-center text-error font-bold">Access Denied</div>;
+  if (!hasAccess) {
+    return (
+      <div className="flex flex-col items-center justify-center p-20 glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm">
+        <AlertCircle size={48} className="text-error mb-4" />
+        <h2 className="text-xl font-bold text-on-surface">Access Denied</h2>
+        <p className="text-on-surface-variant text-sm mt-1">You do not have permission to view this report.</p>
+      </div>
+    );
+  }
 
   return (
     <div className={cn("space-y-6", loading && "opacity-60")}>
       {loading && records.length === 0 && (
-        <div className="flex justify-center p-20">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+        <div className="flex justify-center p-16">
+          <LiquidPillLoader size="lg" label="Loading tanker report..." />
         </div>
       )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -202,15 +219,33 @@ export default function TankerWeeklyReport() {
           <h1 className="text-xl sm:text-2xl font-bold">Tanker Loading & Delivery Report</h1>
           <p className="text-on-surface-variant text-sm">Detailed analysis of milk transportation and arrival</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => window.print()} className="p-2 bg-white border border-outline-variant/30 rounded-lg hover:bg-surface-dim transition-colors"><Printer size={18} /></button>
-          <button onClick={exportToExcel} className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 shadow-sm transition-colors"><FileSpreadsheet size={18} /></button>
-          <button onClick={exportToPDF} className="p-2 bg-primary text-white rounded-lg hover:bg-primary-dim shadow-sm transition-colors"><FileDown size={18} /></button>
-          <button onClick={handleShare} className="p-2 bg-secondary text-white rounded-lg hover:bg-secondary-dim shadow-sm transition-colors"><Share2 size={18} /></button>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <button onClick={() => window.print()} className="p-2 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"><Printer size={18} /></button>
+          <DownloadProgressButton
+            onDownload={exportToExcel}
+            icon={<FileSpreadsheet size={18} />}
+            className="p-2 bg-green-600 text-white border border-green-700 rounded-lg hover:bg-green-700"
+            title="Export to Excel"
+          />
+          <DownloadProgressButton
+            onDownload={exportToPDF}
+            icon={<FileDown size={18} />}
+            className="p-2 bg-primary text-white border border-primary rounded-lg hover:bg-primary-dim"
+            title="Export to PDF"
+          />
+          <button onClick={handleShare} className="p-2 bg-secondary text-white rounded-lg hover:bg-secondary-dim shadow-sm transition-colors cursor-pointer"><Share2 size={18} /></button>
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      {actionError && (
+        <div key={errorTick} className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden animate-error-shake">
+          <AlertCircle size={18} />
+          <span className="text-sm font-medium">{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="ml-auto"><X size={16} /></button>
+        </div>
+      )}
+
+      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <div className="w-[calc(50%-0.375rem)] sm:w-48">
           <DateInput 
             value={dateRange.start}
@@ -232,14 +267,14 @@ export default function TankerWeeklyReport() {
           <select 
             value={mccFilter} 
             onChange={e => setMccFilter(e.target.value)}
-            className="w-full bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold h-10 px-3 transition-colors focus:bg-white"
+            className="w-full bg-white border border-primary/15 rounded-lg text-sm font-semibold h-10 px-3 transition-colors"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
           </select>
         </div>
 
-        <div className="w-full lg:w-auto lg:ml-auto grid grid-cols-3 sm:flex items-center gap-3 sm:gap-6 pt-2 lg:pt-0 border-t lg:border-t-0 border-neutral-200">
+        <div className="w-full lg:w-auto lg:ml-auto grid grid-cols-3 sm:flex items-center gap-3 sm:gap-6 pt-2 lg:pt-0 border-t lg:border-t-0 border-primary/15">
           <div className="text-left sm:text-right">
             <p className="text-[11px] font-semibold text-on-surface-variant">Total Sent</p>
             <p className="font-bold text-primary text-xs sm:text-sm tabular-nums">{formatNumber(reportData.totals.sent, 2)} L</p>
@@ -264,8 +299,8 @@ export default function TankerWeeklyReport() {
             <div 
               key={row.id} 
               className={cn(
-                "bg-white rounded-xl border transition-all duration-200 overflow-hidden",
-                isExpanded ? "border-primary shadow-md" : "border-neutral-200 shadow-sm hover:shadow-md"
+                "glass-card bg-white/95 rounded-xl border transition-all duration-200 overflow-hidden",
+                isExpanded ? "border-primary shadow-md" : "border-primary/15 shadow-sm hover:shadow-md"
               )}
             >
               <div 
@@ -330,7 +365,7 @@ export default function TankerWeeklyReport() {
               </div>
 
               {isExpanded && (
-                <div className="border-t border-neutral-200 p-5 sm:p-6 bg-neutral-50 space-y-6">
+                <div className="border-t border-primary/15 p-5 sm:p-6 bg-primary/[0.03] space-y-6">
                   {/* Dispatch Details (From MCC) */}
                   <section>
                     <div className="flex items-center gap-2 mb-3">
@@ -339,40 +374,40 @@ export default function TankerWeeklyReport() {
                     </div>
                     
                     <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                      <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                      <div className="p-3 bg-white rounded-lg border border-primary/15">
                         <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Loading Temp</p>
                         <p className={cn("font-bold tabular-nums", row.tempAtLoading > 6 ? "text-error" : "text-on-surface")}>
                           {formatNumber(row.tempAtLoading, 2)}°C
                         </p>
                       </div>
-                      <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                      <div className="p-3 bg-white rounded-lg border border-primary/15">
                         <p className="text-[11px] font-semibold text-on-surface-variant mb-1">pH Level</p>
                         <p className={cn("font-bold tabular-nums", (row.ph < 6.6 || row.ph > 6.8) ? "text-error" : "text-on-surface")}>
                           {formatNumber(row.ph, 2)}
                         </p>
                       </div>
-                      <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                      <div className="p-3 bg-white rounded-lg border border-primary/15">
                         <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Alcohol Test</p>
                         <p className={cn("font-bold", row.alcoholTest === 'Fail' ? "text-error" : "text-on-surface")}>
                           {row.alcoholTest}
                         </p>
                       </div>
-                      <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                      <div className="p-3 bg-white rounded-lg border border-primary/15">
                         <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Density</p>
                         <p className="font-bold tabular-nums">{formatNumber(row.density, 3)}</p>
                       </div>
-                      <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                      <div className="p-3 bg-white rounded-lg border border-primary/15">
                         <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Antibiotic</p>
                         <p className={cn("font-bold", row.antibiotic === 'Positive' ? "text-error" : "text-on-surface")}>
                           {row.antibiotic}
                         </p>
                       </div>
-                      <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                      <div className="p-3 bg-white rounded-lg border border-primary/15">
                         <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Organoleptic</p>
                         <p className="font-bold">{row.organoleptic}</p>
                       </div>
                       
-                      <div className="p-3 bg-white rounded-lg border border-neutral-200 md:col-span-2">
+                      <div className="p-3 bg-white rounded-lg border border-primary/15 md:col-span-2">
                         <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Resazurin Grade</p>
                         <div className="flex items-center gap-2">
                           <div 
@@ -385,15 +420,15 @@ export default function TankerWeeklyReport() {
                         </div>
                       </div>
 
-                      <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                      <div className="p-3 bg-white rounded-lg border border-primary/15">
                         <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Loaded Weight</p>
                         <p className="font-bold tabular-nums">{formatNumber(row.weightKg, 2, false, true)} KG</p>
                       </div>
-                      <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                      <div className="p-3 bg-white rounded-lg border border-primary/15">
                         <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Seal Number</p>
                         <p className="font-bold tabular-nums">{row.sealNo || '---'}</p>
                       </div>
-                      <div className="p-3 bg-white rounded-lg border border-neutral-200 md:col-span-2">
+                      <div className="p-3 bg-white rounded-lg border border-primary/15 md:col-span-2">
                         <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Driver Information</p>
                         <p className="font-bold text-sm">{row.driverName} {row.driverPhone ? `(${row.driverPhone})` : ''}</p>
                       </div>
@@ -409,51 +444,51 @@ export default function TankerWeeklyReport() {
                     
                     {row.receivedAt ? (
                       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                        <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                        <div className="p-3 bg-white rounded-lg border border-primary/15">
                           <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Received Qty</p>
                           <p className="font-bold text-green-700 tabular-nums">{formatNumber(row.qtyReceived, 2)} L</p>
                         </div>
-                        <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                        <div className="p-3 bg-white rounded-lg border border-primary/15">
                           <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Difference</p>
                           <p className={cn("font-bold tabular-nums", (row.litresLoaded - (row.qtyReceived || 0)) !== 0 ? "text-error" : "text-green-700")}>
                             {formatNumber(row.litresLoaded - (row.qtyReceived || 0), 2)} L
                           </p>
                         </div>
-                        <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                        <div className="p-3 bg-white rounded-lg border border-primary/15">
                           <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Factory Temp</p>
                           <p className={cn("font-bold tabular-nums", row.factoryTemp > 6 ? "text-error" : "text-on-surface")}>
                             {row.factoryTemp ? `${formatNumber(row.factoryTemp, 2)}°C` : 'N/A'}
                           </p>
                         </div>
-                        <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                        <div className="p-3 bg-white rounded-lg border border-primary/15">
                           <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Factory pH</p>
                           <p className={cn("font-bold tabular-nums", (row.factoryPh < 6.6 || row.factoryPh > 6.8) ? "text-error" : "text-on-surface")}>
                             {row.factoryPh ? formatNumber(row.factoryPh, 2) : 'N/A'}
                           </p>
                         </div>
-                        <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                        <div className="p-3 bg-white rounded-lg border border-primary/15">
                           <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Factory Alcohol</p>
                           <p className={cn("font-bold", row.factoryAlcoholTest === 'Fail' ? "text-error" : "text-on-surface")}>
                             {row.factoryAlcoholTest || 'N/A'}
                           </p>
                         </div>
-                        <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                        <div className="p-3 bg-white rounded-lg border border-primary/15">
                           <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Rejected Qty</p>
                           <p className={cn("font-bold tabular-nums", row.qtyRejected > 0 ? "text-error" : "text-on-surface")}>
                             {formatNumber(row.qtyRejected, 2)} L
                           </p>
                         </div>
 
-                        <div className="p-3 bg-white rounded-lg border border-neutral-200 md:col-span-2">
+                        <div className="p-3 bg-white rounded-lg border border-primary/15 md:col-span-2">
                           <p className="text-[11px] font-semibold text-on-surface-variant mb-2">Factory Resazurin</p>
                           <ResazurinBadge value={row.factoryResazurin} className="w-full justify-center" />
                         </div>
 
-                        <div className="p-3 bg-white rounded-lg border border-neutral-200">
+                        <div className="p-3 bg-white rounded-lg border border-primary/15">
                           <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Received Date</p>
                           <p className="font-bold tabular-nums">{safeFormat(row.receivedAt, 'dd/MM/yyyy')}</p>
                         </div>
-                        <div className="p-3 bg-white rounded-lg border border-neutral-200 md:col-span-3">
+                        <div className="p-3 bg-white rounded-lg border border-primary/15 md:col-span-3">
                           <p className="text-[11px] font-semibold text-on-surface-variant mb-1">Factory Remarks</p>
                           <p className="text-sm text-on-surface-variant">
                             {row.factoryRemarks ? row.factoryRemarks : 'No remarks provided'}
@@ -461,13 +496,13 @@ export default function TankerWeeklyReport() {
                         </div>
                       </div>
                     ) : (
-                      <div className="p-8 bg-white rounded-xl border border-neutral-200 text-center text-sm text-on-surface-variant">
+                      <div className="p-8 bg-white rounded-xl border border-primary/15 text-center text-sm text-on-surface-variant">
                         The factory has not yet recorded the intake for this tanker.
                       </div>
                     )}
                   </section>
                   
-                  <div className="flex justify-between items-center text-xs text-on-surface-variant font-medium pt-4 border-t border-neutral-200">
+                  <div className="flex justify-between items-center text-xs text-on-surface-variant font-medium pt-4 border-t border-primary/15">
                     <div>
                       Recorded by: <span className="font-bold text-on-surface">{row.qualityController || 'N/A'}</span> (MCC)
                     </div>
@@ -484,7 +519,7 @@ export default function TankerWeeklyReport() {
         })}
         
         {reportData.rows.length === 0 && (
-          <div className="bg-white p-10 rounded-xl border border-neutral-200 text-center text-sm text-on-surface-variant">
+          <div className="bg-white p-10 rounded-xl border border-primary/15 text-center text-sm text-on-surface-variant">
             No tanker records found.
           </div>
         )}
@@ -492,7 +527,7 @@ export default function TankerWeeklyReport() {
 
       {/* Pagination Controls */}
       {totalPages > 1 && (
-        <div className="bg-white px-4 sm:px-6 py-4 rounded-xl border border-neutral-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="bg-white px-4 sm:px-6 py-4 rounded-xl border border-primary/15 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-on-surface-variant text-center sm:text-left tabular-nums">
             Showing <span className="font-bold">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold">{Math.min(currentPage * pageSize, reportData.rows.length)}</span> of <span className="font-bold">{reportData.rows.length}</span> dispatches
           </div>
@@ -500,7 +535,7 @@ export default function TankerWeeklyReport() {
             <button 
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-3 sm:px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-3 sm:px-4 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold hover:bg-primary/[0.04] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Previous
             </button>
@@ -518,7 +553,7 @@ export default function TankerWeeklyReport() {
                     onClick={() => setCurrentPage(pageNum)}
                     className={cn(
                       "w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-xs font-bold tabular-nums transition-all",
-                      currentPage === pageNum ? "bg-primary text-white shadow-sm" : "bg-white border border-neutral-200 hover:bg-neutral-50"
+                      currentPage === pageNum ? "bg-primary text-white shadow-sm" : "bg-white border border-primary/15 hover:bg-primary/[0.04]"
                     )}
                   >
                     {pageNum}
@@ -529,7 +564,7 @@ export default function TankerWeeklyReport() {
             <button 
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-4 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold hover:bg-primary/[0.04] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Next
             </button>

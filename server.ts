@@ -16,6 +16,32 @@ async function startServer() {
   // Health check for infrastructure
   app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 
+  // Country/Locale detection for East Africa default language (Tanzania, Kenya, Uganda -> Swahili)
+  app.get("/api/locale", (req, res) => {
+    const rawCountry =
+      req.headers["x-appengine-country"] ||
+      req.headers["cf-ipcountry"] ||
+      req.headers["x-vercel-ip-country"] ||
+      req.headers["x-country-code"] ||
+      "";
+    const countryCode = String(Array.isArray(rawCountry) ? rawCountry[0] : rawCountry)
+      .trim()
+      .toUpperCase() || null;
+
+    const eastAfricaCountries = new Set(["TZ", "KE", "UG"]);
+    const acceptLang = String(req.headers["accept-language"] || "").toLowerCase();
+    const isEastAfricaByCountry = !!(countryCode && eastAfricaCountries.has(countryCode));
+    const isEastAfricaByLang =
+      acceptLang.includes("sw-tz") ||
+      acceptLang.includes("sw-ke") ||
+      acceptLang.includes("sw-ug") ||
+      /(^|,)\s*sw\b/.test(acceptLang);
+
+    const defaultLang = isEastAfricaByCountry || (!countryCode && isEastAfricaByLang) ? "sw" : "en";
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ countryCode, defaultLang });
+  });
+
   // Serve fallback favicon so /favicon.ico never 404s
   app.get("/favicon.ico", (_req, res) => {
     res.setHeader("Content-Type", "image/svg+xml");

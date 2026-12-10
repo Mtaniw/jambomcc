@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, addDoc, updateDoc, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, setDoc, updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
-import { Plus, Trash2, Edit2, X, Wallet, Check, Printer, FileDown, FileSpreadsheet, Share2, FileText, Upload, Download, Image as ImageIcon, Loader2, AlertCircle } from 'lucide-react';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
+import { offlineSafeWrite, cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { useOfflineSync } from '../hooks/useOfflineSync';
+import { Plus, Trash2, Edit2, X, Wallet, Check, Printer, FileDown, FileSpreadsheet, Share2, FileText, Upload, Download, Image as ImageIcon, AlertCircle, WifiOff, CloudUpload, Eye, PenTool } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
 import { format, startOfMonth } from 'date-fns';
 import { getTanzaniaTodayStr, safeFormat, getTanzaniaDate, getSystemStartDate } from '../lib/dateUtils';
@@ -11,6 +13,8 @@ import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
 import { ImportModal } from '../components/ImportModal';
 import { Modal } from '../components/Modal';
 import { ReceiptUploadField } from '../components/ReceiptUploadField';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
 import {
   PreparedReceipt,
   uploadReceiptToFirestore,
@@ -22,9 +26,10 @@ import 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
 export default function Expenses() {
-  const { profile, effectiveRole } = useAuth();
-  const [expenses, setExpenses] = useState<any[]>([]);
-  const [mccs, setMccs] = useState<any[]>([]);
+  const { profile, effectiveRole, permissions } = useAuth();
+  const offlineSync = useOfflineSync();
+  const [expenses, setExpenses] = useState<any[]>(() => readCachedCollection('expenses'));
+  const [mccs, setMccs] = useState<any[]>(() => readCachedCollection('mccs'));
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
@@ -37,10 +42,23 @@ export default function Expenses() {
   const [isSaving, setIsSaving] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [lastUpdatedId, setLastUpdatedId] = useState<string | null>(null);
+  const [undoDeleted, setUndoDeleted] = useState<{ id: string; payload: Record<string, any>; label: string } | null>(null);
 
-  const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const isGlobalViewer = isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
-  const canWrite = isActualAdmin || (profile && !['Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
+  const raiseError = (msg: string) => {
+    setActionError(msg);
+    setErrorTick(n => n + 1);
+  };
+
+  const isActualAdmin = Boolean(profile && ['Admin', 'Super User'].includes(profile.role));
+  const isGlobalViewer = Boolean(isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string)));
+  const roleDefaultCanWrite = Boolean(isActualAdmin || (profile && !['Supervisor', 'Manager', 'Director', 'Viewer'].includes(effectiveRole as string)));
+  const pageAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Expenses', roleDefaultCanWrite);
+  const canRead = pageAccess.canRead;
+  const canWrite = pageAccess.canWrite;
+  const canDelete = pageAccess.canDelete;
 
   const [formData, setFormData] = useState({
     mccId: '',
@@ -57,6 +75,7 @@ export default function Expenses() {
 
     const unsubscribeMccs = onSnapshot(collection(db, 'mccs'), (snapshot) => {
       const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('mccs', list);
       setMccs(list);
       if (list.length > 0 && !formData.mccId) setFormData(prev => ({ ...prev, mccId: list[0].id, approvedBy: profile.fullName }));
     });
@@ -75,8 +94,14 @@ export default function Expenses() {
 
     let unsubscribeExpenses = () => {};
     if (canQuery) {
-      unsubscribeExpenses = onSnapshot(q, (snapshot) => {
-        setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      unsubscribeExpenses = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+        const list = snapshot.docs.map(d => ({
+          id: d.id,
+          ...d.data(),
+          _pendingSync: d.metadata.hasPendingWrites
+        }));
+        cacheLocalCollection('expenses', list);
+        setExpenses(list);
         setLoading(false);
       });
     }
@@ -153,17 +178,33 @@ export default function Expenses() {
       };
 
       if (editingId) {
+        const targetId = editingId;
         try {
-          await updateDoc(doc(db, 'expenses', editingId), data);
+          const res = await offlineSafeWrite(
+            updateDoc(doc(db, 'expenses', targetId), data),
+            'expenses_update'
+          );
+          setLastUpdatedId(targetId);
+          window.setTimeout(() => setLastUpdatedId(prev => (prev === targetId ? null : prev)), 1800);
+          setSuccessMsg(res.queuedOffline ? 'Expense updated offline — queued for sync.' : 'Expense record updated.');
+          window.setTimeout(() => setSuccessMsg(null), 3500);
         } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, `expenses/${editingId}`);
+          handleFirestoreError(err, OperationType.UPDATE, `expenses/${targetId}`);
         }
         if (oldReceiptFileId && (pendingReceipt || removeExistingReceipt)) {
-          await deleteReceiptFromFirestore(oldReceiptFileId);
+          await deleteReceiptFromFirestore(oldReceiptFileId).catch(() => {});
         }
       } else {
+        const ref = doc(collection(db, 'expenses'));
         try {
-          await addDoc(collection(db, 'expenses'), { ...data, createdAt: new Date().toISOString() });
+          const res = await offlineSafeWrite(
+            setDoc(ref, { ...data, createdAt: new Date().toISOString() }),
+            'expenses_create'
+          );
+          setLastUpdatedId(ref.id);
+          window.setTimeout(() => setLastUpdatedId(prev => (prev === ref.id ? null : prev)), 1800);
+          setSuccessMsg(res.queuedOffline ? 'Expense saved offline — queued for sync.' : 'Expense recorded.');
+          window.setTimeout(() => setSuccessMsg(null), 3500);
         } catch (err) {
           handleFirestoreError(err, OperationType.CREATE, 'expenses');
         }
@@ -171,7 +212,7 @@ export default function Expenses() {
 
       resetModalState();
     } catch (err: any) {
-      setActionError(err?.message || 'Failed to save expense record.');
+      raiseError(err?.message || 'Failed to save expense record.');
     } finally {
       setIsSaving(false);
     }
@@ -184,7 +225,7 @@ export default function Expenses() {
     try {
       await downloadReceiptFromFirestore(exp.receiptFileId, exp.receiptFileName);
     } catch (err: any) {
-      setActionError(err?.message || 'Failed to download receipt file.');
+      raiseError(err?.message || 'Failed to download receipt file.');
     } finally {
       setDownloadingId(null);
     }
@@ -199,20 +240,53 @@ export default function Expenses() {
       const qty = Number(row.Quantity || 1);
       const amountPerUnit = Number(row.AmountPerUnit);
       const total = qty * amountPerUnit;
+      const ref = doc(collection(db, 'expenses'));
 
-      await addDoc(collection(db, 'expenses'), {
-        mccId: mcc.id,
-        date: row.Date,
-        description: row.Description,
-        receiptNo: row.ReceiptNo || '',
-        quantity: qty,
-        amountPerUnit: amountPerUnit,
-        total: total,
-        approvedBy: row.ApprovedBy || profile?.fullName || '',
-        createdAt: now,
-        updatedAt: now,
-        recordedBy: profile?.fullName || profile?.email || 'System'
-      });
+      await offlineSafeWrite(
+        setDoc(ref, {
+          mccId: mcc.id,
+          date: row.Date,
+          description: row.Description,
+          receiptNo: row.ReceiptNo || '',
+          quantity: qty,
+          amountPerUnit: amountPerUnit,
+          total: total,
+          approvedBy: row.ApprovedBy || profile?.fullName || '',
+          createdAt: now,
+          updatedAt: now,
+          recordedBy: profile?.fullName || profile?.email || 'System'
+        }),
+        'expenses_import'
+      );
+    }
+  };
+
+  const handleDeleteExpense = async (exp: any) => {
+    if (!canDelete) return;
+    const { id, _pendingSync, ...restorePayload } = exp;
+    try {
+      if (exp.receiptFileId) {
+        await deleteReceiptFromFirestore(exp.receiptFileId).catch(() => {});
+      }
+      await offlineSafeWrite(deleteDoc(doc(db, 'expenses', id)), 'expenses_delete');
+      setUndoDeleted({ id, payload: restorePayload, label: exp.description || 'Expense' });
+    } catch (err: any) {
+      raiseError(err?.message || 'Could not delete expense.');
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undoDeleted) return;
+    const item = undoDeleted;
+    setUndoDeleted(null);
+    try {
+      await offlineSafeWrite(setDoc(doc(db, 'expenses', item.id), item.payload), 'expenses_restore');
+      setLastUpdatedId(item.id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === item.id ? null : prev)), 1800);
+      setSuccessMsg('Deleted expense restored.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (err: any) {
+      raiseError('Failed to restore expense: ' + err.message);
     }
   };
 
@@ -401,11 +475,11 @@ export default function Expenses() {
         console.error('Error sharing:', err);
       }
     } else {
-      alert('Sharing is not supported on this browser/environment. You can download the PDF or Excel formats instead!');
+      raiseError('Sharing is not supported on this browser/environment. You can download the PDF or Excel formats instead.');
     }
   };
 
-  if (loading) return <div className="flex justify-center p-10"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>;
+  if (loading && expenses.length === 0) return <div className="flex justify-center p-16"><LiquidPillLoader size="lg" label="Loading station expenses..." /></div>;
 
   return (
     <div className="space-y-6">
@@ -415,25 +489,37 @@ export default function Expenses() {
           <p className="text-on-surface-variant text-sm">Matumizi ya Kituo - Track operational costs</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <button onClick={() => window.print()} className="p-2 bg-white border border-outline-variant/35 rounded-lg hover:bg-surface-dim transition-colors cursor-pointer text-on-surface" title="Print">
-            <Printer size={18} />
-          </button>
-          <button onClick={exportToPDF} className="p-2 bg-primary text-white rounded-lg hover:bg-primary-dim transition-colors cursor-pointer" title="Export to PDF">
-            <FileDown size={18} />
-          </button>
-          <button onClick={exportToExcel} className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors cursor-pointer" title="Export to Excel">
-            <FileSpreadsheet size={18} />
-          </button>
-          <button onClick={exportToDoc} className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors cursor-pointer" title="Export to Word (Doc)">
-            <FileText size={18} />
-          </button>
-          <button onClick={handleShare} className="p-2 bg-secondary text-white rounded-lg hover:bg-secondary-dim transition-colors cursor-pointer" title="Share PDF">
-            <Share2 size={18} />
-          </button>
+          {canRead && (
+            <>
+              <button onClick={() => window.print()} className="p-2 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer text-on-surface" title="Print">
+                <Printer size={18} />
+              </button>
+              <DownloadProgressButton
+                onDownload={exportToPDF}
+                label="PDF"
+                icon={<FileDown size={16} />}
+                className="bg-primary text-white border border-primary/20 hover:bg-primary-dim"
+                title="Export to PDF"
+              />
+              <DownloadProgressButton
+                onDownload={exportToExcel}
+                label="Excel"
+                icon={<FileSpreadsheet size={16} />}
+                className="bg-green-600 text-white border border-green-700 hover:bg-green-700"
+                title="Export to Excel"
+              />
+              <button onClick={exportToDoc} className="p-2 glass-card bg-white/95 border border-primary/20 text-primary rounded-lg hover:bg-primary/5 transition-colors cursor-pointer" title="Export to Word (Doc)">
+                <FileText size={18} />
+              </button>
+              <button onClick={handleShare} className="p-2 glass-card bg-white/95 border border-primary/20 text-on-surface rounded-lg hover:bg-primary/5 transition-colors cursor-pointer" title="Share PDF">
+                <Share2 size={18} />
+              </button>
+            </>
+          )}
 
           {canWrite && (
             <>
-              <button onClick={() => setShowImportModal(true)} className="bg-surface-container-high text-on-surface px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-surface-container-highest transition-all cursor-pointer">
+              <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 text-on-surface px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-primary/15 shadow-sm hover:bg-primary/5 transition-all cursor-pointer">
                 <Upload size={18} /> Import
               </button>
               <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingId(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setExistingReceiptMeta(null); setActionError(null); setFormData({ mccId: mccs[0]?.id || '', date: getTanzaniaTodayStr(), description: '', receiptNo: '', quantity: '1', amountPerUnit: '', approvedBy: profile?.fullName || '' }); setIsAdding(true); } }} className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg hover:shadow-primary/20 transition-all cursor-pointer">
@@ -444,17 +530,56 @@ export default function Expenses() {
         </div>
       </div>
 
+      {(!offlineSync.isOnline || offlineSync.hasPendingWrites) && (
+        <div className={cn(
+          'p-3 rounded-xl border text-xs font-bold flex items-center gap-2 animate-micro-pop glass-surface print:hidden',
+          !offlineSync.isOnline ? 'bg-amber-50/90 border-amber-300 text-amber-900' : 'bg-primary/[0.06] border-primary/25 text-primary'
+        )}>
+          {!offlineSync.isOnline ? <WifiOff size={15} /> : <CloudUpload size={15} />}
+          <span>
+            {!offlineSync.isOnline
+              ? 'Offline mode active — expense entries are saved locally and sync automatically when reconnected.'
+              : `Syncing ${offlineSync.pendingCount} pending offline change(s)...`}
+          </span>
+        </div>
+      )}
+
+      {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
+        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+          {pageAccess.isReadOnly ? (
+            <>
+              <Eye size={15} className="text-primary shrink-0" />
+              <span>Read-Only Access: You can view and export expenses. Adding, editing, or deleting records is disabled.</span>
+            </>
+          ) : (
+            <>
+              <PenTool size={15} className="text-primary shrink-0" />
+              <span>Write-Only Access: You can record or import station expenses. Financial totals, history, and exports are hidden.</span>
+            </>
+          )}
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-2 text-xs font-bold animate-micro-pop print:hidden">
+          <Check size={16} className="animate-check-draw shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
       {actionError && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden">
+        <div key={errorTick} className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden animate-error-shake">
           <AlertCircle size={18} />
           <span className="text-sm font-medium">{actionError}</span>
           <button onClick={() => setActionError(null)} className="ml-auto"><X size={16} /></button>
         </div>
       )}
 
+      {canRead && (
+      <>
       {/* Summary Card */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-primary/20 border-t-4 border-t-primary shadow-sm">
+        <div className="glass-card bg-white/95 p-5 rounded-xl border border-primary/20 border-t-4 border-t-primary shadow-sm">
           <p className="text-xs font-semibold text-on-surface-variant mb-1">Total Station Expenses</p>
           <p className="text-2xl font-black text-primary tabular-nums">TSh {formatNumber(totalExpenses, 2, true, true)}</p>
           <p className="text-[11px] text-on-surface-variant mt-1.5">Based on current filters</p>
@@ -462,14 +587,14 @@ export default function Expenses() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
+      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search</label>
           <input 
             placeholder="Description or receipt..." 
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10 px-3"
+            className="w-full bg-white border border-primary/15 rounded-lg text-sm h-10 px-3"
           />
         </div>
 
@@ -495,7 +620,7 @@ export default function Expenses() {
             <select 
               value={selectedMccId} 
               onChange={e => setSelectedMccId(e.target.value)}
-              className="w-full bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold h-10 px-3"
+              className="w-full bg-white border border-primary/15 rounded-lg text-sm font-semibold h-10 px-3"
             >
               <option value="all">All MCCs</option>
               {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -503,6 +628,8 @@ export default function Expenses() {
           </div>
         )}
       </div>
+      </>
+      )}
 
       <Modal
         isOpen={isAdding}
@@ -518,7 +645,7 @@ export default function Expenses() {
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -537,7 +664,7 @@ export default function Expenses() {
                 placeholder="e.g. Electricity, Fuel, Maintenance" 
                 value={formData.description} 
                 onChange={e => setFormData({...formData, description: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold shadow-none" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold shadow-none" 
                 required 
               />
             </div>
@@ -547,7 +674,7 @@ export default function Expenses() {
                 placeholder="---" 
                 value={formData.receiptNo} 
                 onChange={e => setFormData({...formData, receiptNo: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold" 
               />
             </div>
             <div className="space-y-1 min-w-0">
@@ -557,7 +684,7 @@ export default function Expenses() {
                 placeholder="1" 
                 value={formData.quantity} 
                 onChange={e => setFormData({...formData, quantity: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold tabular-nums" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-bold tabular-nums" 
                 required 
               />
             </div>
@@ -568,7 +695,7 @@ export default function Expenses() {
                 placeholder="0" 
                 value={formData.amountPerUnit} 
                 onChange={e => setFormData({...formData, amountPerUnit: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold tabular-nums" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-bold tabular-nums" 
                 required 
               />
             </div>
@@ -578,7 +705,7 @@ export default function Expenses() {
                 placeholder="Approver name" 
                 value={formData.approvedBy} 
                 onChange={e => setFormData({...formData, approvedBy: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold" 
               />
             </div>
             <div className="md:col-span-2 min-w-0">
@@ -593,7 +720,7 @@ export default function Expenses() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3.5 sm:gap-4 bg-surface-container-low p-4 sm:p-5 rounded-xl border border-neutral-200 mt-3 sm:mt-4">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3.5 sm:gap-4 bg-white p-4 sm:p-5 rounded-xl border border-primary/15 mt-3 sm:mt-4">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-on-surface-variant mb-0.5">Calculated Total</p>
               <p className="text-xl sm:text-2xl font-black text-primary tracking-tight break-words tabular-nums">TSh {formatNumber(Number(formData.quantity || 0) * Number(formData.amountPerUnit || 0), 2, true, true)}</p>
@@ -603,7 +730,7 @@ export default function Expenses() {
                 type="button" 
                 onClick={resetModalState}
                 disabled={isSaving}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-200/70 transition-all disabled:opacity-50 text-center"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-primary/10 transition-all disabled:opacity-50 text-center"
               >
                 Cancel
               </button>
@@ -612,15 +739,15 @@ export default function Expenses() {
                 disabled={isSaving}
                 className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
               >
-                {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-                {isSaving ? 'Saving...' : (editingId ? 'Update Record' : 'Save Expense')}
+                {isSaving ? <LiquidPillLoader inline tone="white" size="xs" /> : <><Check size={16} />{editingId ? 'Update Record' : 'Save Expense'}</>}
               </button>
             </div>
           </div>
         </form>
       </Modal>
 
-      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+      {canRead && (
+      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
@@ -634,11 +761,18 @@ export default function Expenses() {
                 {canWrite && <th className="px-6 py-3 text-right print:hidden">Actions</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200/70">
+            <tbody className="divide-y divide-primary/10">
               {filteredExpenses.map((exp, index) => (
-                <tr key={exp.id} className="hover:bg-surface-container-low/50 transition-colors">
+                <tr key={exp.id} className={cn("hover:bg-primary/[0.03] transition-colors", lastUpdatedId === exp.id && "animate-row-updated")}>
                   <td className="px-6 py-3.5 text-xs font-semibold text-on-surface-variant tabular-nums">{index + 1}</td>
-                  <td className="px-6 py-3.5 text-sm tabular-nums">{safeFormat(exp.date, 'dd/MM/yyyy')}</td>
+                  <td className="px-6 py-3.5 text-sm tabular-nums">
+                    <div className="flex items-center gap-1.5">
+                      <span>{safeFormat(exp.date, 'dd/MM/yyyy')}</span>
+                      {exp._pendingSync && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Queued</span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-6 py-3.5 text-sm">{mccs.find(m => m.id === exp.mccId)?.name || 'Unknown'}</td>
                   <td className="px-6 py-3.5 text-sm font-medium">{exp.description}</td>
                   <td className="px-6 py-3.5 text-sm">
@@ -653,7 +787,7 @@ export default function Expenses() {
                           className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-[11px] font-bold uppercase transition-colors cursor-pointer disabled:opacity-50 print:hidden"
                         >
                           {downloadingId === exp.id ? (
-                            <Loader2 size={12} className="animate-spin" />
+                            <LiquidPillLoader inline tone="crimson" size="xs" />
                           ) : exp.receiptFileType === 'application/pdf' || (exp.receiptFileName || '').toLowerCase().endsWith('.pdf') ? (
                             <FileText size={12} />
                           ) : (
@@ -697,17 +831,15 @@ export default function Expenses() {
                         >
                           <Edit2 size={16} />
                         </button>
-                        <button
-                          onClick={async () => {
-                            if (window.confirm('Delete this expense?')) {
-                              if (exp.receiptFileId) await deleteReceiptFromFirestore(exp.receiptFileId);
-                              await deleteDoc(doc(db, 'expenses', exp.id));
-                            }
-                          }}
-                          className="p-1 hover:text-error"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        {canDelete && (
+                          <button
+                            onClick={() => handleDeleteExpense(exp)}
+                            className="p-1 hover:text-error"
+                            title="Delete expense"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   )}
@@ -722,6 +854,7 @@ export default function Expenses() {
           </table>
         </div>
       </div>
+      )}
 
       <ImportModal
         isOpen={showImportModal}
@@ -733,6 +866,13 @@ export default function Expenses() {
           { Date: getSystemStartDate(), MCC: 'MCC Name or ID', Description: 'Electricity Bill', ReceiptNo: 'REC123', Quantity: 1, AmountPerUnit: 50000, ApprovedBy: 'Manager Name' }
         ]}
         expectedColumns={['Date', 'MCC', 'Description', 'AmountPerUnit']}
+      />
+
+      <UndoToastBanner
+        visible={Boolean(undoDeleted)}
+        label={undoDeleted ? `Deleted ${undoDeleted.label}` : ''}
+        onUndo={handleUndoDelete}
+        onDismiss={() => setUndoDeleted(null)}
       />
     </div>
   );

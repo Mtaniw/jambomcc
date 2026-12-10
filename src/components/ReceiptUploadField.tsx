@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Upload, FileText, Image as ImageIcon, Download, Trash2, Loader2, AlertCircle } from 'lucide-react';
+import { Upload, FileText, Image as ImageIcon, Trash2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import {
   PreparedReceipt,
   validateAndPrepareReceipt,
   downloadReceiptFromFirestore,
   formatBytes,
 } from '../lib/receiptStorage';
+import { LiquidPillLoader } from './LiquidPillLoader';
+import { DownloadProgressButton, LiquidProgressBar } from './MicroMotions';
 
 interface ReceiptUploadFieldProps {
   label?: string;
@@ -31,7 +33,7 @@ export function ReceiptUploadField({
 }: ReceiptUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [preparing, setPreparing] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const hasSavedReceipt = !!(existingReceipt?.receiptFileId && !removeExisting && !pendingReceipt);
@@ -41,11 +43,19 @@ export function ReceiptUploadField({
     if (!file) return;
     setError(null);
     setPreparing(true);
+    setUploadProgress(24);
+    const ticker = window.setInterval(() => {
+      setUploadProgress((p) => (p < 88 ? p + 18 : p));
+    }, 120);
     try {
       const prepared = await validateAndPrepareReceipt(file);
+      window.clearInterval(ticker);
+      setUploadProgress(100);
       onSelectReceipt(prepared);
       onToggleRemoveExisting(false);
     } catch (err: any) {
+      window.clearInterval(ticker);
+      setUploadProgress(0);
       setError(err?.message || 'Could not process selected file.');
     } finally {
       setPreparing(false);
@@ -55,7 +65,6 @@ export function ReceiptUploadField({
 
   const handleDownloadExisting = async () => {
     if (!existingReceipt?.receiptFileId) return;
-    setDownloading(true);
     setError(null);
     try {
       await downloadReceiptFromFirestore(
@@ -64,8 +73,6 @@ export function ReceiptUploadField({
       );
     } catch (err: any) {
       setError(err?.message || 'Failed to download receipt.');
-    } finally {
-      setDownloading(false);
     }
   };
 
@@ -87,39 +94,46 @@ export function ReceiptUploadField({
       />
 
       {pendingReceipt ? (
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 bg-primary/5 border border-primary/20 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
-              {isPdf(pendingReceipt.mimeType, pendingReceipt.fileName) ? (
-                <FileText size={18} />
-              ) : (
-                <ImageIcon size={18} />
-              )}
+        <div className="space-y-2 bg-primary/5 border border-primary/20 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3 animate-micro-pop">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
+                {isPdf(pendingReceipt.mimeType, pendingReceipt.fileName) ? (
+                  <FileText size={18} />
+                ) : (
+                  <ImageIcon size={18} />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-on-surface truncate">{pendingReceipt.fileName}</p>
+                <p className="text-[11px] text-emerald-700 font-semibold tabular-nums inline-flex items-center gap-1">
+                  <CheckCircle2 size={12} className="animate-check-draw" />
+                  Ready · {formatBytes(pendingReceipt.size)}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-on-surface truncate">{pendingReceipt.fileName}</p>
-              <p className="text-[11px] text-primary font-semibold tabular-nums">
-                Ready to save · {formatBytes(pendingReceipt.size)}
-              </p>
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                className="px-3 py-1.5 text-xs font-semibold bg-white border border-primary/20 rounded-lg hover:bg-primary/5 transition-colors"
+              >
+                Change
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectReceipt(null);
+                  setUploadProgress(0);
+                }}
+                className="p-1.5 text-error hover:bg-red-50 rounded-lg transition-colors"
+                title="Remove selected file"
+              >
+                <Trash2 size={16} />
+              </button>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="px-3 py-1.5 text-xs font-semibold bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors"
-            >
-              Change
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectReceipt(null)}
-              className="p-1.5 text-error hover:bg-red-50 rounded-lg transition-colors"
-              title="Remove selected file"
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
+          <LiquidProgressBar progress={100} status="done" compact />
         </div>
       ) : hasSavedReceipt ? (
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 bg-green-50 border border-green-200 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3">
@@ -141,19 +155,15 @@ export function ReceiptUploadField({
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0 ml-auto flex-wrap">
-            <button
-              type="button"
-              onClick={handleDownloadExisting}
-              disabled={downloading}
-              className="px-3 py-1.5 text-xs font-semibold bg-white border border-green-300 text-green-700 rounded-lg hover:bg-green-100 transition-colors flex items-center gap-1.5 disabled:opacity-50"
-            >
-              {downloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-              Download
-            </button>
+            <DownloadProgressButton
+              onDownload={handleDownloadExisting}
+              label="Download"
+              className="px-3 py-1.5 text-xs font-semibold bg-white border border-green-300 text-green-700 rounded-lg hover:bg-green-100 transition-colors"
+            />
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="px-3 py-1.5 text-xs font-semibold bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors"
+              className="px-3 py-1.5 text-xs font-semibold bg-white border border-primary/20 rounded-lg hover:bg-primary/5 transition-colors"
             >
               Replace
             </button>
@@ -172,28 +182,28 @@ export function ReceiptUploadField({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={preparing}
-          className="w-full flex items-center justify-center gap-2.5 bg-surface-container-low hover:bg-neutral-100 border border-dashed border-neutral-300 rounded-xl px-4 py-3 text-xs font-semibold text-on-surface-variant transition-colors cursor-pointer disabled:opacity-50"
+          className="w-full flex flex-col items-center justify-center gap-2 bg-white hover:bg-primary/[0.03] border border-dashed border-primary/30 rounded-xl px-4 py-3 text-xs font-semibold text-on-surface-variant transition-colors cursor-pointer disabled:opacity-70"
         >
           {preparing ? (
-            <>
-              <Loader2 size={16} className="animate-spin text-primary" />
-              <span>Preparing file...</span>
-            </>
+            <div className="w-full space-y-2">
+              <LiquidPillLoader inline size="sm" label="Preparing receipt..." />
+              <LiquidProgressBar progress={uploadProgress} compact />
+            </div>
           ) : (
-            <>
+            <div className="flex items-center justify-center gap-2.5">
               <Upload size={16} className="text-primary" />
               <span>
                 {removeExisting
                   ? 'Receipt marked for removal — Click to upload replacement (PDF or Image)'
                   : 'Click to attach receipt file (PDF, JPG, PNG — Optional)'}
               </span>
-            </>
+            </div>
           )}
         </button>
       )}
 
       {error && (
-        <div className="flex items-center gap-1.5 text-xs text-error font-medium px-1">
+        <div className="flex items-center gap-1.5 text-xs text-error font-medium px-1 animate-error-shake">
           <AlertCircle size={14} className="shrink-0" />
           <span>{error}</span>
         </div>

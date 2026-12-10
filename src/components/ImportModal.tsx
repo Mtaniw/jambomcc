@@ -1,7 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { X, Upload, FileText, Check, AlertCircle, Loader2, Download } from 'lucide-react';
+import { X, Upload, FileText, Check, AlertCircle, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { cn } from '../lib/utils';
+import { LiquidPillLoader } from './LiquidPillLoader';
+import { DownloadProgressButton, LiquidProgressBar } from './MicroMotions';
 
 interface ImportModalProps {
   isOpen: boolean;
@@ -25,6 +27,7 @@ export function ImportModal({
   const [file, setFile] = useState<File | null>(null);
   const [data, setData] = useState<any[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [importProgress, setImportProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -73,17 +76,26 @@ export function ImportModal({
   const handleImport = async () => {
     if (data.length === 0) return;
     setIsProcessing(true);
+    setImportProgress(28);
     setError(null);
+    const ticker = window.setInterval(() => {
+      setImportProgress((p) => (p < 88 ? p + 14 : p));
+    }, 180);
     try {
       await onImport(data);
+      window.clearInterval(ticker);
+      setImportProgress(100);
       setSuccess(true);
       setTimeout(() => {
         onClose();
         setSuccess(false);
+        setImportProgress(0);
         setFile(null);
         setData([]);
-      }, 2000);
+      }, 1800);
     } catch (err: any) {
+      window.clearInterval(ticker);
+      setImportProgress(0);
       setError(err.message || "Import failed. Please check your data and try again.");
     } finally {
       setIsProcessing(false);
@@ -98,8 +110,8 @@ export function ImportModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain">
-      <div className="bg-white rounded-xl sm:rounded-2xl border border-primary/20 w-full max-w-xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 bg-black/45 backdrop-blur-[3px] flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain">
+      <div className="glass-surface rounded-xl sm:rounded-2xl border border-primary/20 w-full max-w-xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
         <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-primary-container flex justify-between items-center gap-2 bg-gradient-to-r from-[#C0171A] to-[#98000b] text-white shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="p-2 bg-white/15 text-white border border-white/20 rounded-lg shrink-0">
@@ -123,19 +135,18 @@ export function ImportModal({
                     <p className="text-xs text-on-surface-variant">Download our pre-formatted Excel template.</p>
                   </div>
                 </div>
-                <button 
-                  onClick={downloadTemplate}
-                  className="flex items-center gap-2 text-xs font-bold text-primary hover:underline shrink-0"
-                >
-                  <Download size={16} /> Download
-                </button>
+                <DownloadProgressButton
+                  onDownload={downloadTemplate}
+                  label="Download"
+                  className="px-3 py-1.5 rounded-lg border border-primary/20 text-xs font-bold text-primary bg-white shrink-0"
+                />
               </div>
 
               <div 
                 onClick={() => fileInputRef.current?.click()}
                 className={cn(
                   "border-2 border-dashed rounded-2xl p-6 sm:p-10 flex flex-col items-center justify-center gap-4 cursor-pointer transition-all",
-                  file ? "border-primary bg-primary/5" : "border-outline-variant hover:border-primary hover:bg-surface-container-low"
+                  file ? "border-primary bg-primary/5" : "border-primary/25 hover:border-primary hover:bg-primary/[0.03]"
                 )}
               >
                 <input 
@@ -147,7 +158,7 @@ export function ImportModal({
                 />
                 <div className={cn(
                   "p-4 rounded-full transition-colors",
-                  file ? "bg-primary text-white" : "bg-surface-container-high text-on-surface-variant"
+                  file ? "bg-primary text-white" : "bg-primary/10 text-primary"
                 )}>
                   <Upload size={32} />
                 </div>
@@ -158,25 +169,26 @@ export function ImportModal({
               </div>
 
               {error && (
-                <div className="bg-error/10 border border-error/20 text-error p-4 rounded-xl flex items-center gap-3">
+                <div className="bg-error/10 border border-error/20 text-error p-4 rounded-xl flex items-center gap-3 animate-error-shake">
                   <AlertCircle size={20} className="shrink-0" />
                   <p className="text-sm font-medium">{error}</p>
                 </div>
               )}
 
               {data.length > 0 && !error && (
-                <div className="bg-green-50 border border-green-100 text-green-700 p-4 rounded-xl flex items-center justify-between">
+                <div className="bg-green-50 border border-green-100 text-green-700 p-4 rounded-xl space-y-2 animate-micro-pop">
                   <div className="flex items-center gap-3">
-                    <Check size={20} className="shrink-0" />
+                    <Check size={20} className="shrink-0 animate-check-draw" />
                     <p className="text-sm font-medium">Ready to import {data.length} records</p>
                   </div>
+                  {isProcessing && <LiquidProgressBar progress={importProgress} />}
                 </div>
               )}
 
               <div className="flex flex-col-reverse sm:flex-row gap-3 pt-4">
                 <button 
                   onClick={onClose}
-                  className="flex-1 py-3 font-bold text-on-surface-variant hover:bg-surface-container-low rounded-xl transition-colors"
+                  className="flex-1 py-3 font-bold text-on-surface-variant bg-white border border-primary/15 hover:bg-primary/5 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>
@@ -185,8 +197,8 @@ export function ImportModal({
                   disabled={data.length === 0 || isProcessing || !!error}
                   className="flex-1 py-3 bg-primary text-white rounded-xl font-bold shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {isProcessing ? <Loader2 className="animate-spin" size={20} /> : <Check size={20} />}
-                  Start Import
+                  {isProcessing ? <LiquidPillLoader inline tone="white" size="xs" /> : <Check size={20} />}
+                  {isProcessing ? 'Importing...' : 'Start Import'}
                 </button>
               </div>
             </>

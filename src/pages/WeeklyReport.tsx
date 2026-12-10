@@ -1,41 +1,40 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
-import { Search, Filter, Download, FileText, Table as TableIcon, FileDown, Printer, Share2, Calendar } from 'lucide-react';
+import { cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { Table as TableIcon, FileDown, Printer, Share2, AlertCircle } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { 
   format, 
   startOfWeek, 
-  endOfWeek, 
   eachDayOfInterval, 
-  isSameDay, 
-  addDays, 
-  subDays,
-  isSaturday,
   parseISO,
   startOfDay
 } from 'date-fns';
-import { getTanzaniaDate, safeFormat } from '../lib/dateUtils';
+import { getTanzaniaDate } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { DownloadProgressButton } from '../components/MicroMotions';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 
 export default function WeeklyReport() {
-  const { profile, effectiveRole } = useAuth();
+  const { profile, effectiveRole, permissions } = useAuth();
   const navigate = useNavigate();
-  const [entries, setEntries] = useState<any[]>([]);
-  const [rejects, setRejects] = useState<any[]>([]);
-  const [mccs, setMccs] = useState<any[]>([]);
+  const [entries, setEntries] = useState<any[]>(() => readCachedCollection('daily_register'));
+  const [rejects, setRejects] = useState<any[]>(() => readCachedCollection('rejects'));
+  const [mccs, setMccs] = useState<any[]>(() => readCachedCollection('mccs'));
   const [loading, setLoading] = useState(true);
   const [selectedMccId, setSelectedMccId] = useState<string>('all');
   const [startDate, setStartDate] = useState(format(startOfWeek(getTanzaniaDate(), { weekStartsOn: 0 }), 'yyyy-MM-dd'));
   const [endDate, setEndDate] = useState(format(getTanzaniaDate(), 'yyyy-MM-dd'));
 
   const isGlobalViewer = profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Viewer'].includes((effectiveRole || profile.role) as string);
+  const pageAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Reports', false);
 
   useEffect(() => {
     if (!profile) return;
@@ -43,6 +42,7 @@ export default function WeeklyReport() {
     // Fetch MCCs
     const unsubscribeMccs = onSnapshot(collection(db, 'mccs'), (snapshot) => {
       const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('mccs', list);
       setMccs(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
 
@@ -52,7 +52,9 @@ export default function WeeklyReport() {
       qRejects = query(collection(db, 'rejects'), where('mccId', 'in', profile.mccIds), where('date', '>=', startDate), where('date', '<=', endDate));
     }
     const unsubscribeRejects = onSnapshot(qRejects, (snapshot) => {
-      setRejects(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('rejects', list);
+      setRejects(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'rejects'));
 
     // Fetch Entries
@@ -71,7 +73,9 @@ export default function WeeklyReport() {
     let unsubscribeEntries = () => {};
     if (canQuery) {
       unsubscribeEntries = onSnapshot(q, (snapshot) => {
-        setEntries(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        cacheLocalCollection('daily_register', list);
+        setEntries(list);
         setLoading(false);
       }, (error) => handleFirestoreError(error, OperationType.LIST, 'daily_register'));
     }
@@ -245,6 +249,18 @@ export default function WeeklyReport() {
     }
   };
 
+  if (!pageAccess.canRead) {
+    return (
+      <div className="flex flex-col items-center justify-center p-20 glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm">
+        <AlertCircle size={48} className="text-error mb-4" />
+        <h2 className="text-xl font-bold text-on-surface">Access Restricted</h2>
+        <p className="text-on-surface-variant text-sm mt-1">You do not have permission to view this report.</p>
+      </div>
+    );
+  }
+
+  if (loading && entries.length === 0) return <div className="flex justify-center p-16"><LiquidPillLoader size="lg" label="Loading weekly report..." /></div>;
+
   return (
     <div className="space-y-6 print:p-0">
       {/* Print Header */}
@@ -266,23 +282,31 @@ export default function WeeklyReport() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={handleShare} className="flex items-center gap-2 bg-white border border-outline-variant px-4 py-2 rounded-lg hover:bg-surface-dim transition-colors">
+          <button onClick={handleShare} className="flex items-center gap-2 glass-card bg-white/95 border border-primary/15 px-4 py-2 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer">
             <Share2 size={18} /> Share
           </button>
-          <button onClick={handlePrint} className="flex items-center gap-2 bg-white border border-outline-variant px-4 py-2 rounded-lg hover:bg-surface-dim transition-colors">
+          <button onClick={handlePrint} className="flex items-center gap-2 glass-card bg-white/95 border border-primary/15 px-4 py-2 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer">
             <Printer size={18} /> Print
           </button>
-          <button onClick={exportToExcel} className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
-            <TableIcon size={18} /> Excel
-          </button>
-          <button onClick={exportToPDF} className="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dim transition-colors">
-            <FileDown size={18} /> PDF
-          </button>
+          <DownloadProgressButton
+            onDownload={exportToExcel}
+            label="Excel"
+            icon={<TableIcon size={18} />}
+            className="bg-green-600 text-white border border-green-700 px-4 py-2 rounded-lg hover:bg-green-700"
+            title="Export to Excel"
+          />
+          <DownloadProgressButton
+            onDownload={exportToPDF}
+            label="PDF"
+            icon={<FileDown size={18} />}
+            className="bg-primary text-white border border-primary px-4 py-2 rounded-lg hover:bg-primary-dim"
+            title="Export to PDF"
+          />
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-neutral-200 flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
+      <div className="glass-surface bg-white/95 p-4 rounded-xl shadow-sm border border-primary/15 flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <DateInput 
           value={startDate} 
           onChange={setStartDate} 
@@ -300,7 +324,7 @@ export default function WeeklyReport() {
           <select
             value={selectedMccId}
             onChange={(e) => setSelectedMccId(e.target.value)}
-            className="w-full px-4 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none h-10"
+            className="w-full px-4 py-2 bg-white border border-primary/15 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none h-10"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => (
@@ -311,7 +335,7 @@ export default function WeeklyReport() {
       </div>
 
       {/* Report Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
+      <div className="glass-surface bg-white/95 rounded-xl shadow-sm border border-primary/15 overflow-hidden">
         <div className="p-4 sm:p-6 border-b border-primary/15 bg-primary/[0.04]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -340,12 +364,12 @@ export default function WeeklyReport() {
                 <th className="px-6 py-3.5 text-right">Total (TSh)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200">
+            <tbody className="divide-y divide-primary/10">
               {reportData.rows.map((row) => (
                 <tr 
                   key={row.date} 
                   onClick={() => navigate(`/daily-register?date=${row.date}&mccId=${selectedMccId}`)}
-                  className="hover:bg-neutral-50 transition-colors cursor-pointer group"
+                  className="hover:bg-primary/[0.04] transition-colors cursor-pointer group"
                 >
                   <td className="px-6 py-4 text-sm font-medium text-on-surface-variant tabular-nums">{row.no}</td>
                   <td className="px-6 py-4 text-sm font-bold text-on-surface group-hover:text-primary transition-colors tabular-nums">{row.displayDate}</td>
@@ -366,7 +390,7 @@ export default function WeeklyReport() {
                 </tr>
               )}
             </tbody>
-            <tfoot className="bg-surface-container-low border-t border-neutral-200">
+            <tfoot className="bg-white border-t border-primary/15">
               <tr className="font-bold text-on-surface tabular-nums">
                 <td colSpan={2} className="px-6 py-4 text-right uppercase tracking-wider text-xs">Grand Totals</td>
                 <td className="px-6 py-4 text-center">{reportData.totals.sellers}</td>

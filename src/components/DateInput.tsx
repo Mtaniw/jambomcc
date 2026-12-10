@@ -35,7 +35,7 @@ export function DateInput({ value, onChange, label, className, min, max }: DateI
         className="relative group h-10 sm:h-11 flex items-center w-full min-w-0"
         onClick={() => inputRef.current?.showPicker?.()}
       >
-        <div className="flex items-center gap-2 bg-surface-container-low px-3 h-full w-full rounded-lg border border-neutral-200 group-hover:border-primary/40 transition-colors pointer-events-none min-w-0">
+        <div className="flex items-center gap-2 bg-white px-3 h-full w-full rounded-lg border border-primary/20 group-hover:border-primary/45 transition-colors pointer-events-none min-w-0">
           <Calendar size={14} className="text-primary flex-shrink-0" />
           <span className="text-xs font-semibold text-on-surface whitespace-nowrap truncate tabular-nums">
             {value ? safeFormat(value, 'dd/MM/yyyy') : 'Select'}

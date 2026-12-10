@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { collection, query, where, onSnapshot, addDoc, updateDoc, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, setDoc, updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
+import { offlineSafeWrite, cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { useOfflineSync } from '../hooks/useOfflineSync';
 import { 
   Plus, 
   Trash2, 
@@ -19,10 +21,13 @@ import {
   Share2,
   Calendar,
   Filter,
-  Loader2,
   Check,
   Image as ImageIcon,
-  AlertCircle
+  AlertCircle,
+  WifiOff,
+  CloudUpload,
+  Eye,
+  PenTool
 } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
 import { format, startOfMonth } from 'date-fns';
@@ -32,6 +37,8 @@ import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
 import { ImportModal } from '../components/ImportModal';
 import { Modal } from '../components/Modal';
 import { ReceiptUploadField } from '../components/ReceiptUploadField';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
 import {
   PreparedReceipt,
   uploadReceiptToFirestore,
@@ -45,13 +52,14 @@ import html2canvas from 'html2canvas';
 import { useSettings } from '../hooks/useSettings';
 
 export default function Funds() {
-  const { profile, effectiveRole } = useAuth();
+  const { profile, effectiveRole, permissions } = useAuth();
+  const offlineSync = useOfflineSync();
   const { settings } = useSettings();
   const reportRef = useRef<HTMLDivElement>(null);
-  const [funds, setFunds] = useState<any[]>([]);
+  const [funds, setFunds] = useState<any[]>(() => readCachedCollection('money_received'));
   const [expenses, setExpenses] = useState<any[]>([]);
   const [milkPurchases, setMilkPurchases] = useState<any[]>([]);
-  const [mccs, setMccs] = useState<any[]>([]);
+  const [mccs, setMccs] = useState<any[]>(() => readCachedCollection('mccs'));
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [editingFund, setEditingFund] = useState<any | null>(null);
@@ -65,10 +73,23 @@ export default function Funds() {
   const [isSaving, setIsSaving] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [lastUpdatedId, setLastUpdatedId] = useState<string | null>(null);
+  const [undoDeleted, setUndoDeleted] = useState<{ id: string; payload: Record<string, any>; label: string } | null>(null);
 
-  const isActualAdmin = profile && (profile.role === 'Admin' || profile.role === 'Super User');
-  const isGlobalViewer = isActualAdmin || (profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
-  const canWrite = isActualAdmin || (profile && !['Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
+  const raiseError = (msg: string) => {
+    setActionError(msg);
+    setErrorTick(n => n + 1);
+  };
+
+  const isActualAdmin = Boolean(profile && (profile.role === 'Admin' || profile.role === 'Super User'));
+  const isGlobalViewer = Boolean(isActualAdmin || (profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string)));
+  const roleDefaultCanWrite = Boolean(isActualAdmin || (profile && !['Supervisor', 'Manager', 'Director', 'Viewer'].includes(effectiveRole as string)));
+  const pageAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Funds', roleDefaultCanWrite);
+  const canRead = pageAccess.canRead;
+  const canWrite = pageAccess.canWrite;
+  const canDelete = pageAccess.canDelete && (isActualAdmin || pageAccess.hasCustomOverride);
 
   const [formData, setFormData] = useState({
     mccId: '',
@@ -88,6 +109,7 @@ export default function Funds() {
 
     const unsubscribeMccs = onSnapshot(collection(db, 'mccs'), (snapshot) => {
       const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('mccs', list);
       setMccs(list);
       if (list.length > 0 && !formData.mccId) setFormData(prev => ({ ...prev, mccId: list[0].id }));
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
@@ -106,8 +128,14 @@ export default function Funds() {
       // Money Received
       let fq = query(collection(db, 'money_received'), where('date', '>=', startDate), where('date', '<=', endDate));
       if (!isGlobalViewer) fq = query(collection(db, 'money_received'), where('mccId', 'in', mccIds), where('date', '>=', startDate), where('date', '<=', endDate));
-      const unsubscribeFunds = onSnapshot(fq, (snapshot) => {
-        setFunds(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const unsubscribeFunds = onSnapshot(fq, { includeMetadataChanges: true }, (snapshot) => {
+        const list = snapshot.docs.map(d => ({
+          id: d.id,
+          ...d.data(),
+          _pendingSync: d.metadata.hasPendingWrites
+        }));
+        cacheLocalCollection('money_received', list);
+        setFunds(list);
         setLoading(false);
       }, (error) => handleFirestoreError(error, OperationType.LIST, 'money_received'));
 
@@ -211,21 +239,37 @@ export default function Funds() {
       };
 
       if (editingFund) {
+        const targetId = editingFund.id;
         try {
-          await updateDoc(doc(db, 'money_received', editingFund.id), data);
+          const res = await offlineSafeWrite(
+            updateDoc(doc(db, 'money_received', targetId), data),
+            'funds_update'
+          );
+          setLastUpdatedId(targetId);
+          window.setTimeout(() => setLastUpdatedId(prev => (prev === targetId ? null : prev)), 1800);
+          setSuccessMsg(res.queuedOffline ? 'Fund record updated offline — queued for sync.' : 'Fund record updated.');
+          window.setTimeout(() => setSuccessMsg(null), 3500);
         } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, `money_received/${editingFund.id}`);
+          handleFirestoreError(err, OperationType.UPDATE, `money_received/${targetId}`);
         }
         if (oldReceiptFileId && (pendingReceipt || removeExistingReceipt)) {
-          await deleteReceiptFromFirestore(oldReceiptFileId);
+          await deleteReceiptFromFirestore(oldReceiptFileId).catch(() => {});
         }
       } else {
+        const ref = doc(collection(db, 'money_received'));
         try {
-          await addDoc(collection(db, 'money_received'), {
-            ...data,
-            createdAt: new Date().toISOString(),
-            recordedBy: profile?.fullName || profile?.email || 'System'
-          });
+          const res = await offlineSafeWrite(
+            setDoc(ref, {
+              ...data,
+              createdAt: new Date().toISOString(),
+              recordedBy: profile?.fullName || profile?.email || 'System'
+            }),
+            'funds_create'
+          );
+          setLastUpdatedId(ref.id);
+          window.setTimeout(() => setLastUpdatedId(prev => (prev === ref.id ? null : prev)), 1800);
+          setSuccessMsg(res.queuedOffline ? 'Fund record saved offline — queued for sync.' : 'Fund record saved.');
+          window.setTimeout(() => setSuccessMsg(null), 3500);
         } catch (err) {
           handleFirestoreError(err, OperationType.CREATE, 'money_received');
         }
@@ -233,9 +277,38 @@ export default function Funds() {
 
       resetModalState();
     } catch (err: any) {
-      setActionError(err?.message || 'Failed to save fund record.');
+      raiseError(err?.message || 'Failed to save fund record.');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleDeleteFund = async (fund: any) => {
+    if (!canDelete) return;
+    const { id, _pendingSync, ...restorePayload } = fund;
+    try {
+      if (fund.receiptFileId) {
+        await deleteReceiptFromFirestore(fund.receiptFileId).catch(() => {});
+      }
+      await offlineSafeWrite(deleteDoc(doc(db, 'money_received', id)), 'funds_delete');
+      setUndoDeleted({ id, payload: restorePayload, label: fund.sender || 'Fund Record' });
+    } catch (err: any) {
+      raiseError(err?.message || 'Failed to delete record.');
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undoDeleted) return;
+    const item = undoDeleted;
+    setUndoDeleted(null);
+    try {
+      await offlineSafeWrite(setDoc(doc(db, 'money_received', item.id), item.payload), 'funds_restore');
+      setLastUpdatedId(item.id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === item.id ? null : prev)), 1800);
+      setSuccessMsg('Deleted fund record restored.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (err: any) {
+      raiseError('Failed to restore record: ' + err.message);
     }
   };
 
@@ -246,7 +319,7 @@ export default function Funds() {
     try {
       await downloadReceiptFromFirestore(fund.receiptFileId, fund.receiptFileName);
     } catch (err: any) {
-      setActionError(err?.message || 'Failed to download fund receipt.');
+      raiseError(err?.message || 'Failed to download fund receipt.');
     } finally {
       setDownloadingId(null);
     }
@@ -295,7 +368,7 @@ export default function Funds() {
           url: window.location.href
         });
       } else {
-        alert('Sharing is not supported on this device/browser');
+        raiseError('Sharing is not supported on this device/browser.');
       }
     } catch (error) {
       console.error('Error sharing:', error);
@@ -309,25 +382,29 @@ export default function Funds() {
       if (!mcc) throw new Error(`MCC "${row.MCC}" not found.`);
 
       const amount = Number(row.Amount);
-      await addDoc(collection(db, 'money_received'), {
-        mccId: mcc.id,
-        sender: row.Sender || 'Imported',
-        purpose: row.Purpose || 'Funds',
-        use: row.Use || 'Milk Purchase',
-        refNo: row.RefNo || '',
-        date: row.Date,
-        mode: row.Mode || 'Bank Transfer',
-        amountReceived: amount,
-        amountUsed: 0,
-        balance: amount,
-        notes: row.Notes || 'Imported',
-        createdAt: now,
-        recordedBy: profile?.fullName || profile?.email || 'System'
-      });
+      const ref = doc(collection(db, 'money_received'));
+      await offlineSafeWrite(
+        setDoc(ref, {
+          mccId: mcc.id,
+          sender: row.Sender || 'Imported',
+          purpose: row.Purpose || 'Funds',
+          use: row.Use || 'Milk Purchase',
+          refNo: row.RefNo || '',
+          date: row.Date,
+          mode: row.Mode || 'Bank Transfer',
+          amountReceived: amount,
+          amountUsed: 0,
+          balance: amount,
+          notes: row.Notes || 'Imported',
+          createdAt: now,
+          recordedBy: profile?.fullName || profile?.email || 'System'
+        }),
+        'funds_import'
+      );
     }
   };
 
-  if (loading) return <div className="flex justify-center p-10"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>;
+  if (loading && funds.length === 0) return <div className="flex justify-center p-16"><LiquidPillLoader size="lg" label="Loading financial reconciliation..." /></div>;
 
   return (
     <div className="space-y-6 pb-20">
@@ -337,69 +414,109 @@ export default function Funds() {
           <p className="text-on-surface-variant text-sm">Full system financial tracking and funds management</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isGlobalViewer && (
+          {canRead && isGlobalViewer && (
             <select 
               value={selectedMccId} 
               onChange={e => setSelectedMccId(e.target.value)}
-              className="bg-white border border-outline-variant/20 rounded-lg px-4 py-2 text-sm font-bold shadow-sm"
+              className="bg-white border border-primary/20 rounded-lg px-4 py-2 text-sm font-bold shadow-sm"
             >
               <option value="all">All MCCs</option>
               {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
             </select>
           )}
           
-          <div className="flex items-center gap-2 mr-2">
-            <button 
-              onClick={() => window.print()}
-              className="p-2 bg-white border border-outline-variant/20 rounded-lg hover:bg-surface-container transition-colors shadow-sm"
-              title="Print Report"
-            >
-              <Printer size={18} />
-            </button>
-            <button 
-              onClick={exportToExcel}
-              className="p-2 bg-white border border-outline-variant/20 rounded-lg hover:bg-surface-container transition-colors shadow-sm"
-              title="Export to Excel"
-            >
-              <Download size={18} />
-            </button>
-            <button 
-              onClick={exportToPDF}
-              className="p-2 bg-white border border-outline-variant/20 rounded-lg hover:bg-surface-container transition-colors shadow-sm"
-              title="Export to PDF"
-            >
-              <FileText size={18} />
-            </button>
-            <button 
-              onClick={shareReport}
-              className="p-2 bg-white border border-outline-variant/20 rounded-lg hover:bg-surface-container transition-colors shadow-sm"
-              title="Share Report"
-            >
-              <Share2 size={18} />
-            </button>
-          </div>
+          {canRead && (
+            <div className="flex items-center gap-2 mr-2">
+              <button 
+                onClick={() => window.print()}
+                className="p-2 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer"
+                title="Print Report"
+              >
+                <Printer size={18} />
+              </button>
+              <DownloadProgressButton
+                onDownload={exportToExcel}
+                label="Excel"
+                icon={<Download size={16} className="text-green-700" />}
+                className="glass-card border border-primary/15 text-on-surface hover:bg-primary/5"
+                title="Export to Excel"
+              />
+              <DownloadProgressButton
+                onDownload={exportToPDF}
+                label="PDF"
+                icon={<FileText size={16} className="text-primary" />}
+                className="glass-card border border-primary/15 text-on-surface hover:bg-primary/5"
+                title="Export to PDF"
+              />
+              <button 
+                onClick={shareReport}
+                className="p-2 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer"
+                title="Share Report"
+              >
+                <Share2 size={18} />
+              </button>
+            </div>
+          )}
 
           {canWrite && (
-            <button onClick={() => setShowImportModal(true)} className="bg-surface-container-high text-on-surface px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-surface-container-highest transition-all">
+            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-primary/5 transition-all cursor-pointer">
               <Upload size={18} /> Import
             </button>
           )}
           {canWrite && (
-            <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingFund(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setActionError(null); setIsAdding(true); } }} className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg">
+            <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingFund(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setActionError(null); setIsAdding(true); } }} className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg cursor-pointer">
               {isAdding ? <X size={18} /> : <Plus size={18} />} {isAdding ? 'Cancel' : 'Add Fund Record'}
             </button>
           )}
         </div>
       </div>
 
+      {(!offlineSync.isOnline || offlineSync.hasPendingWrites) && (
+        <div className={cn(
+          'p-3 rounded-xl border text-xs font-bold flex items-center gap-2 animate-micro-pop glass-surface print:hidden',
+          !offlineSync.isOnline ? 'bg-amber-50/90 border-amber-300 text-amber-900' : 'bg-primary/[0.06] border-primary/25 text-primary'
+        )}>
+          {!offlineSync.isOnline ? <WifiOff size={15} /> : <CloudUpload size={15} />}
+          <span>
+            {!offlineSync.isOnline
+              ? 'Offline mode active — fund records are saved locally and sync automatically when reconnected.'
+              : `Syncing ${offlineSync.pendingCount} pending offline change(s)...`}
+          </span>
+        </div>
+      )}
+
+      {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
+        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+          {pageAccess.isReadOnly ? (
+            <>
+              <Eye size={15} className="text-primary shrink-0" />
+              <span>Read-Only Access: You can view reconciliation totals and export reports. Adding or editing fund records is disabled.</span>
+            </>
+          ) : (
+            <>
+              <PenTool size={15} className="text-primary shrink-0" />
+              <span>Write-Only Access: You can record or import fund disbursements. Reconciliation summaries and history are hidden.</span>
+            </>
+          )}
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-2 text-xs font-bold animate-micro-pop print:hidden">
+          <Check size={16} className="animate-check-draw shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
       {actionError && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden">
+        <div key={errorTick} className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden animate-error-shake">
           <AlertCircle size={18} />
           <span className="text-sm font-medium">{actionError}</span>
           <button onClick={() => setActionError(null)} className="ml-auto"><X size={16} /></button>
         </div>
       )}
 
+      {canRead && (
       <div ref={reportRef} className="space-y-6 print:p-0">
         <div className="hidden print:block mb-8 border-b pb-4">
           <h1 className="text-3xl font-black">{settings.companyName || 'Jambo Food Products Ltd'}</h1>
@@ -410,35 +527,35 @@ export default function Funds() {
 
         {/* Reconciliation Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white p-5 rounded-xl border border-primary/15 shadow-sm">
           <div className="flex items-center gap-3 mb-3">
             <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-green-700"><ArrowDownCircle size={18} /></div>
             <span className="text-xs font-semibold text-on-surface-variant flex-1">Funds Received</span>
           </div>
           <p className="text-xl font-black text-green-700 tabular-nums">TSh {formatNumber(reconciliation.totalReceived, 2, true, true)}</p>
         </div>
-        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white p-5 rounded-xl border border-primary/15 shadow-sm">
           <div className="flex items-center gap-3 mb-3">
             <div className="p-2 bg-primary/10 border border-primary/20 rounded-lg text-primary"><Receipt size={18} /></div>
             <span className="text-xs font-semibold text-on-surface-variant flex-1">Expenses</span>
           </div>
           <p className="text-xl font-black text-on-surface tabular-nums">TSh {formatNumber(reconciliation.totalExpenses, 2, true, true)}</p>
         </div>
-        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white p-5 rounded-xl border border-primary/15 shadow-sm">
           <div className="flex items-center gap-3 mb-3">
             <div className="p-2 bg-primary/10 border border-primary/20 rounded-lg text-primary"><Milk size={18} /></div>
             <span className="text-xs font-semibold text-on-surface-variant flex-1">Milk Purchases</span>
           </div>
           <p className="text-xl font-black text-on-surface tabular-nums">TSh {formatNumber(reconciliation.totalMilk, 2, true, true)}</p>
         </div>
-        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white p-5 rounded-xl border border-primary/15 shadow-sm">
           <div className="flex items-center gap-3 mb-3">
             <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-error"><ArrowUpCircle size={18} /></div>
             <span className="text-xs font-semibold text-on-surface-variant flex-1">Total Expenditure</span>
           </div>
           <p className="text-xl font-black text-error tabular-nums">TSh {formatNumber(reconciliation.totalExpenditure, 2, true, true)}</p>
         </div>
-        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="bg-white p-5 rounded-xl border border-primary/15 shadow-sm">
           <div className="flex items-center gap-3 mb-3">
             <div className={cn(
               "p-2 border rounded-lg",
@@ -456,7 +573,7 @@ export default function Funds() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
         <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
           <DateInput 
             value={startDate} 
@@ -478,7 +595,7 @@ export default function Funds() {
           <select 
             value={sortOrder} 
             onChange={e => setSortOrder(e.target.value as any)}
-            className="w-full px-3 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold"
+            className="w-full px-3 h-10 bg-white border border-primary/15 rounded-lg text-sm font-semibold"
           >
             <option value="desc">Recent first</option>
             <option value="asc">Oldest first</option>
@@ -489,6 +606,8 @@ export default function Funds() {
           Filtered records reconcile the balance shown above.
         </div>
       </div>
+      </div>
+      )}
 
       <Modal
         isOpen={isAdding || !!editingFund}
@@ -504,7 +623,7 @@ export default function Funds() {
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -523,7 +642,7 @@ export default function Funds() {
                 placeholder="e.g. Jambo Food Products HQ" 
                 value={formData.sender} 
                 onChange={e => setFormData({...formData, sender: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold" 
                 required 
               />
             </div>
@@ -533,7 +652,7 @@ export default function Funds() {
                 placeholder="e.g. Weekly Operations" 
                 value={formData.purpose} 
                 onChange={e => setFormData({...formData, purpose: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold" 
                 required 
               />
             </div>
@@ -542,7 +661,7 @@ export default function Funds() {
               <select 
                 value={formData.use} 
                 onChange={e => setFormData({...formData, use: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 <option value="Milk Purchase">Milk Purchase</option>
@@ -556,7 +675,7 @@ export default function Funds() {
                 placeholder="Bank Ref / Mobile Ref" 
                 value={formData.refNo} 
                 onChange={e => setFormData({...formData, refNo: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold" 
               />
             </div>
             <div className="space-y-1 min-w-0">
@@ -564,7 +683,7 @@ export default function Funds() {
               <select 
                 value={formData.mode} 
                 onChange={e => setFormData({...formData, mode: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all"
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold transition-all"
               >
                 <option value="Bank Transfer">Bank Transfer</option>
                 <option value="Mobile Money">Mobile Money</option>
@@ -579,7 +698,7 @@ export default function Funds() {
                   placeholder="0" 
                   value={formData.amountReceived} 
                   onChange={e => setFormData({...formData, amountReceived: e.target.value})} 
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-4 pr-12 font-bold tabular-nums" 
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 pl-4 pr-12 font-bold tabular-nums" 
                   required 
                 />
                 <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-on-surface-variant pointer-events-none">TSh</div>
@@ -592,7 +711,7 @@ export default function Funds() {
             <textarea 
               value={formData.notes} 
               onChange={e => setFormData({...formData, notes: e.target.value})} 
-              className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" 
+              className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" 
               placeholder="Any additional details..." 
             />
           </div>
@@ -606,12 +725,12 @@ export default function Funds() {
             onToggleRemoveExisting={setRemoveExistingReceipt}
           />
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 sm:pt-5 border-t border-neutral-200">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 sm:pt-5 border-t border-primary/15">
             <button 
               type="button" 
               onClick={resetModalState}
               disabled={isSaving}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-colors disabled:opacity-50 text-center"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-primary/[0.06] transition-colors disabled:opacity-50 text-center"
             >
               Cancel
             </button>
@@ -620,14 +739,14 @@ export default function Funds() {
               disabled={isSaving}
               className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
             >
-              {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-              {isSaving ? 'Saving...' : (editingFund ? 'Update Record' : 'Save Record')}
+              {isSaving ? <LiquidPillLoader inline tone="white" size="xs" /> : <><Check size={16} />{editingFund ? 'Update Record' : 'Save Record'}</>}
             </button>
           </div>
         </form>
       </Modal>
 
-      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+      {canRead && (
+      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-hidden">
         <div className="px-4 sm:px-6 py-4 border-b border-primary/15 bg-primary/[0.03] flex flex-wrap justify-between items-center gap-2">
           <h3 className="font-bold text-on-surface">Funds History</h3>
           <p className="text-xs font-bold text-on-surface-variant print:block hidden">Total Records: {funds.length}</p>
@@ -645,7 +764,7 @@ export default function Funds() {
               {canWrite && <th className="px-6 py-3 text-right print:hidden">Actions</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-primary/10">
             {funds
               .filter(f => selectedMccId === 'all' || f.mccId === selectedMccId)
               .sort((a, b) => {
@@ -655,9 +774,16 @@ export default function Funds() {
                 if (comparison === 0) comparison = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
                 return sortOrder === 'desc' ? -comparison : comparison;
               }).map((fund, index) => (
-              <tr key={fund.id} className="hover:bg-neutral-50 transition-colors">
+              <tr key={fund.id} className={cn("hover:bg-primary/[0.03] transition-colors", lastUpdatedId === fund.id && "animate-row-updated")}>
                 <td className="px-6 py-3.5 text-xs font-semibold text-on-surface-variant tabular-nums">{index + 1}</td>
-                <td className="px-6 py-3.5 text-sm font-semibold tabular-nums">{safeFormat(fund.date, 'dd/MM/yyyy')}</td>
+                <td className="px-6 py-3.5 text-sm font-semibold tabular-nums">
+                  <div className="flex items-center gap-1.5">
+                    <span>{safeFormat(fund.date, 'dd/MM/yyyy')}</span>
+                    {fund._pendingSync && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Queued</span>
+                    )}
+                  </div>
+                </td>
                 <td className="px-6 py-3.5 text-sm">{mccs.find(m => m.id === fund.mccId)?.name || 'Unknown'}</td>
                 <td className="px-6 py-3.5 text-sm font-medium">{fund.sender}</td>
                 <td className="px-6 py-3.5 text-sm text-on-surface-variant tabular-nums">
@@ -672,7 +798,7 @@ export default function Funds() {
                         className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 print:hidden"
                       >
                         {downloadingId === fund.id ? (
-                          <Loader2 size={12} className="animate-spin" />
+                          <LiquidPillLoader inline tone="crimson" size="xs" />
                         ) : fund.receiptFileType === 'application/pdf' || (fund.receiptFileName || '').toLowerCase().endsWith('.pdf') ? (
                           <FileText size={12} />
                         ) : (
@@ -709,19 +835,15 @@ export default function Funds() {
                           setIsAdding(false);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }} 
-                        className="text-primary p-1 hover:bg-blue-50 rounded transition-colors"
+                        className="text-primary p-1 hover:bg-primary/5 rounded transition-colors"
                       >
                         <Edit2 size={16} />
                       </button>
-                      {isActualAdmin && (
+                      {canDelete && (
                         <button
-                          onClick={async () => {
-                            if (window.confirm('Delete this record?')) {
-                              if (fund.receiptFileId) await deleteReceiptFromFirestore(fund.receiptFileId);
-                              await deleteDoc(doc(db, 'money_received', fund.id));
-                            }
-                          }}
+                          onClick={() => handleDeleteFund(fund)}
                           className="text-error p-1 hover:bg-red-50 rounded transition-colors"
+                          title="Delete fund record"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -740,7 +862,7 @@ export default function Funds() {
         </table>
         </div>
       </div>
-      </div>
+      )}
 
       <ImportModal
         isOpen={showImportModal}
@@ -755,13 +877,17 @@ export default function Funds() {
       />
 
       {loading && (
-        <div className="fixed inset-0 bg-white/80 z-50 flex items-center justify-center">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="animate-spin text-primary" size={36} />
-            <p className="font-semibold text-on-surface text-xs">Loading report...</p>
-          </div>
+        <div className="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center">
+          <LiquidPillLoader size="lg" label="Generating financial report..." />
         </div>
       )}
+
+      <UndoToastBanner
+        visible={Boolean(undoDeleted)}
+        label={undoDeleted ? `Deleted ${undoDeleted.label}` : ''}
+        onUndo={handleUndoDelete}
+        onDismiss={() => setUndoDeleted(null)}
+      />
     </div>
   );
 }

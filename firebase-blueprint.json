@@ -29,7 +29,8 @@
         "mccIds": { "type": "array", "items": { "type": "string" } },
         "status": { "type": "string", "enum": ["pending", "active", "inactive"] },
         "phone": { "type": "string" },
-        "photo": { "type": "string" }
+        "photo": { "type": "string" },
+        "customPermissions": { "type": "object" }
       },
       "required": ["fullName", "username", "role", "status"]
     },

@@ -1,25 +1,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, getDocs, doc, deleteDoc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, deleteDoc, updateDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
-import { Search, Filter, Download, FileText, Table as TableIcon, FileDown, Printer, Share2, Calendar, AlertCircle, FileSpreadsheet, ChevronLeft, ChevronRight, Loader2, Edit2, Trash2, X, Save } from 'lucide-react';
+import { offlineSafeWrite, cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { Search, FileDown, Printer, Share2, AlertCircle, FileSpreadsheet, Edit2, Trash2, X, Save, Check, AlertTriangle } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
 import { 
   format, 
-  startOfDay, 
-  endOfDay, 
-  startOfWeek, 
-  endOfWeek, 
   startOfMonth, 
-  endOfMonth,
-  parseISO,
-  isWithinInterval,
-  subDays,
-  eachDayOfInterval
 } from 'date-fns';
-import { getTanzaniaDate, safeFormat, parseTanzaniaDate, getTanzaniaTodayStr } from '../lib/dateUtils';
+import { getTanzaniaDate, safeFormat, getTanzaniaTodayStr } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -44,13 +38,11 @@ const TEST_CODES = [
   { code: 'None', name: 'None', standard: 'N/A' },
 ];
 
-type FilterType = 'day' | 'week' | 'month';
-
 export default function RejectReport() {
-  const { profile, effectiveRole } = useAuth();
-  const [rejects, setRejects] = useState<any[]>([]);
-  const [mccs, setMccs] = useState<any[]>([]);
-  const [sellers, setSellers] = useState<any[]>([]);
+  const { profile, effectiveRole, permissions } = useAuth();
+  const [rejects, setRejects] = useState<any[]>(() => readCachedCollection('rejects'));
+  const [mccs, setMccs] = useState<any[]>(() => readCachedCollection('mccs'));
+  const [sellers, setSellers] = useState<any[]>(() => readCachedCollection('sellers'));
   const [loading, setLoading] = useState(true);
   const [selectedMccId, setSelectedMccId] = useState<string>('all');
   const [startDate, setStartDate] = useState(format(startOfMonth(getTanzaniaDate()), 'yyyy-MM-dd'));
@@ -62,6 +54,17 @@ export default function RejectReport() {
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [lastUpdatedId, setLastUpdatedId] = useState<string | null>(null);
+  const [undoDeleted, setUndoDeleted] = useState<{ id: string; payload: Record<string, any>; label: string } | null>(null);
+
+  const raiseError = (msg: string) => {
+    setActionError(msg);
+    setErrorTick(n => n + 1);
+  };
+
   const [formData, setFormData] = useState({
     mccId: '',
     sellerName: '',
@@ -76,21 +79,29 @@ export default function RejectReport() {
     date: ''
   });
 
-  const isActualAdmin = profile && (profile.role === 'Admin' || profile.role === 'Super User');
-  const isGlobalViewer = isActualAdmin || (profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Quality Controller'].includes(effectiveRole as string));
-  const canWrite = isActualAdmin || (profile && ['Super User', 'Admin', 'Quality Controller', 'Cashier'].includes(effectiveRole as string));
+  const isActualAdmin = Boolean(profile && (profile.role === 'Admin' || profile.role === 'Super User'));
+  const isGlobalViewer = Boolean(isActualAdmin || (profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Quality Controller'].includes(effectiveRole as string)));
+  const reportsAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Reports', false);
+  const roleDefaultCanWrite = Boolean(isActualAdmin || (profile && ['Super User', 'Admin', 'Quality Controller', 'Cashier'].includes(effectiveRole as string)));
+  const rejectsAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Rejects', roleDefaultCanWrite);
+  const canWrite = rejectsAccess.canWrite;
+  const canDelete = isActualAdmin ? true : (rejectsAccess.hasCustomOverride ? rejectsAccess.canDelete : false);
 
   useEffect(() => {
     const unsubscribeMccs = onSnapshot(collection(db, 'mccs'), (snapshot) => {
-      setMccs(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('mccs', list);
+      setMccs(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
 
     const unsubscribeSellers = onSnapshot(collection(db, 'sellers'), (snapshot) => {
-      setSellers(snapshot.docs.map(doc => {
+      const list = snapshot.docs.map(doc => {
         const data = doc.data();
         const smccIds = data.mccIds || (data.mccId ? [data.mccId] : []);
         return { id: doc.id, ...data, mccIds: smccIds };
-      }));
+      });
+      cacheLocalCollection('sellers', list);
+      setSellers(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'sellers'));
 
     return () => {
@@ -109,8 +120,14 @@ export default function RejectReport() {
       where('date', '<=', endDate)
     );
     
-    const unsubscribeRejects = onSnapshot(q, (snapshot) => {
-      setRejects(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    const unsubscribeRejects = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+      const list = snapshot.docs.map(d => ({
+        id: d.id,
+        ...d.data(),
+        _pendingSync: d.metadata.hasPendingWrites
+      }));
+      cacheLocalCollection('rejects', list);
+      setRejects(list);
       setLoading(false);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'rejects'));
 
@@ -183,30 +200,58 @@ export default function RejectReport() {
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedRecord) return;
+    if (!selectedRecord || !canWrite || isSubmitting) return;
     setIsSubmitting(true);
+    setActionError(null);
     try {
-      await updateDoc(doc(db, 'rejects', selectedRecord.id), {
-        ...formData,
-        litersRejected: Number(formData.litersRejected),
-        temp: Number(formData.temp || 0),
-        updatedAt: new Date().toISOString()
-      });
+      const targetId = selectedRecord.id;
+      const res = await offlineSafeWrite(
+        updateDoc(doc(db, 'rejects', targetId), {
+          ...formData,
+          litersRejected: Number(formData.litersRejected),
+          temp: Number(formData.temp || 0),
+          updatedAt: new Date().toISOString()
+        }),
+        'rejects_update'
+      );
       setIsEditing(false);
       setSelectedRecord(null);
-    } catch (error) {
+      setLastUpdatedId(targetId);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === targetId ? null : prev)), 1800);
+      setSuccessMsg(res.queuedOffline ? 'Reject updated offline — queued for sync.' : 'Reject record updated.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (error: any) {
       handleFirestoreError(error, OperationType.UPDATE, 'rejects');
+      raiseError(error?.message || 'Failed to update reject record.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this record?')) return;
+  const handleDelete = async (rec: any) => {
+    if (!canDelete) return;
+    const { id, _pendingSync, no, mccName, reasonDisplay, ...restorePayload } = rec;
     try {
-      await deleteDoc(doc(db, 'rejects', id));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, 'rejects');
+      await offlineSafeWrite(deleteDoc(doc(db, 'rejects', id)), 'rejects_delete');
+      setUndoDeleted({ id, payload: restorePayload, label: rec.sellerName || 'Reject record' });
+    } catch (error: any) {
+      handleFirestoreError(error, OperationType.DELETE, `rejects/${id}`);
+      raiseError(error?.message || 'Could not delete reject record.');
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undoDeleted) return;
+    const item = undoDeleted;
+    setUndoDeleted(null);
+    try {
+      await offlineSafeWrite(setDoc(doc(db, 'rejects', item.id), item.payload), 'rejects_restore');
+      setLastUpdatedId(item.id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === item.id ? null : prev)), 1800);
+      setSuccessMsg('Deleted reject record restored.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (error: any) {
+      raiseError('Failed to restore reject record: ' + error.message);
     }
   };
 
@@ -280,18 +325,28 @@ export default function RejectReport() {
         console.error('Error sharing:', err);
       }
     } else {
-      alert('Sharing is not supported on this browser.');
+      raiseError('Sharing is not supported on this browser. Please use the download buttons.');
     }
   };
 
   const totalPages = Math.ceil(reportData.rows.length / pageSize);
   const paginatedRows = reportData.rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  if (!reportsAccess.canRead) {
+    return (
+      <div className="flex flex-col items-center justify-center p-20 glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm">
+        <AlertCircle size={48} className="text-error mb-4" />
+        <h2 className="text-xl font-bold text-on-surface">Access Restricted</h2>
+        <p className="text-on-surface-variant text-sm mt-1">You do not have permission to view reject reports.</p>
+      </div>
+    );
+  }
+
   return (
     <div className={cn("space-y-6", loading && "opacity-60")}>
       {loading && rejects.length === 0 && (
-        <div className="flex justify-center p-20">
-          <Loader2 className="animate-spin h-10 w-10 text-primary" />
+        <div className="flex justify-center p-16">
+          <LiquidPillLoader size="lg" label="Loading reject report..." />
         </div>
       )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -299,15 +354,40 @@ export default function RejectReport() {
           <h1 className="text-2xl font-bold text-on-surface">Reject Report</h1>
           <p className="text-on-surface-variant text-sm">Summary of rejected milk deliveries</p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={() => window.print()} className="p-2 bg-white border rounded-lg hover:bg-surface-dim"><Printer size={18} /></button>
-          <button onClick={exportToExcel} className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700"><FileSpreadsheet size={18} /></button>
-          <button onClick={exportToPDF} className="p-2 bg-primary text-white rounded-lg hover:bg-primary-dim"><FileDown size={18} /></button>
-          <button onClick={handleShare} className="p-2 bg-secondary text-white rounded-lg hover:bg-secondary-dim"><Share2 size={18} /></button>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <button onClick={() => window.print()} className="p-2 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"><Printer size={18} /></button>
+          <DownloadProgressButton
+            onDownload={exportToExcel}
+            icon={<FileSpreadsheet size={18} />}
+            className="p-2 bg-green-600 text-white border border-green-700 rounded-lg hover:bg-green-700"
+            title="Export to Excel"
+          />
+          <DownloadProgressButton
+            onDownload={exportToPDF}
+            icon={<FileDown size={18} />}
+            className="p-2 bg-primary text-white border border-primary rounded-lg hover:bg-primary-dim"
+            title="Export to PDF"
+          />
+          <button onClick={handleShare} className="p-2 bg-secondary text-white rounded-lg hover:bg-secondary-dim cursor-pointer"><Share2 size={18} /></button>
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      {successMsg && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-2 text-xs font-bold animate-micro-pop print:hidden">
+          <Check size={16} className="animate-check-draw shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {actionError && (
+        <div key={errorTick} className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden animate-error-shake">
+          <AlertTriangle size={18} />
+          <span className="text-sm font-medium">{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="ml-auto"><X size={16} /></button>
+        </div>
+      )}
+
+      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-1">
           <label className="text-xs font-semibold text-on-surface-variant block">Search Seller or Reason</label>
           <div className="relative">
@@ -316,7 +396,7 @@ export default function RejectReport() {
               placeholder="Search seller or reason..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10 transition-colors focus:bg-white"
+              className="w-full pl-10 pr-4 py-2 bg-white border border-primary/15 rounded-lg text-sm h-10 transition-colors"
             />
           </div>
         </div>
@@ -339,7 +419,7 @@ export default function RejectReport() {
           <select 
             value={selectedMccId} 
             onChange={e => setSelectedMccId(e.target.value)} 
-            className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold h-10 transition-colors focus:bg-white"
+            className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-sm font-semibold h-10 transition-colors"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -348,17 +428,17 @@ export default function RejectReport() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="glass-card bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm">
           <p className="text-xs font-semibold text-on-surface-variant">Total Liters Rejected</p>
           <p className="text-2xl font-extrabold text-error tabular-nums mt-1">{formatNumber(reportData.totals.liters, 2)} L</p>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+        <div className="glass-card bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm">
           <p className="text-xs font-semibold text-on-surface-variant">Total Reject Cases</p>
           <p className="text-2xl font-extrabold text-on-surface tabular-nums mt-1">{reportData.totals.count}</p>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-sm">
+      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-primary/[0.06] font-bold uppercase text-[11px] tracking-wider text-[#98000b] border-b border-primary/20">
@@ -369,14 +449,21 @@ export default function RejectReport() {
                 <th className="px-6 py-3.5">Seller</th>
                 <th className="px-6 py-3.5 text-right">Liters</th>
                 <th className="px-6 py-3.5">Reason</th>
-                <th className="px-6 py-3.5 text-right">Actions</th>
+                <th className="px-6 py-3.5 text-right print:hidden">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200">
+            <tbody className="divide-y divide-primary/10">
               {paginatedRows.map(row => (
-                <tr key={row.id} className="hover:bg-neutral-50 transition-colors">
+                <tr key={row.id} className={cn("hover:bg-primary/[0.03] transition-colors", lastUpdatedId === row.id && "animate-row-updated")}>
                   <td className="px-6 py-4 text-on-surface-variant tabular-nums">{row.no}</td>
-                  <td className="px-6 py-4 tabular-nums">{safeFormat(row.date, 'dd/MM/yyyy')}</td>
+                  <td className="px-6 py-4 tabular-nums">
+                    <div className="flex items-center gap-1.5">
+                      <span>{safeFormat(row.date, 'dd/MM/yyyy')}</span>
+                      {row._pendingSync && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Queued</span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-6 py-4">{row.mccName}</td>
                   <td className="px-6 py-4 font-bold">{row.sellerName}</td>
                   <td className="px-6 py-4 text-right font-bold text-error tabular-nums">{formatNumber(row.litersRejected, 2)}</td>
@@ -388,11 +475,11 @@ export default function RejectReport() {
                       {row.reasonDisplay}
                     </p>
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-6 py-4 text-right print:hidden">
                     {canWrite && (
                       <div className="flex items-center justify-end gap-2">
-                        <button onClick={() => handleEdit(row)} className="p-1.5 text-primary hover:bg-neutral-100 rounded-lg"><Edit2 size={16} /></button>
-                        {isActualAdmin && <button onClick={() => handleDelete(row.id)} className="p-1.5 text-error hover:bg-red-50 rounded-lg"><Trash2 size={16} /></button>}
+                        <button onClick={() => handleEdit(row)} className="p-1.5 text-primary hover:bg-primary/[0.06] rounded-lg cursor-pointer"><Edit2 size={16} /></button>
+                        {canDelete && <button onClick={() => handleDelete(row)} className="p-1.5 text-error hover:bg-red-50 rounded-lg cursor-pointer"><Trash2 size={16} /></button>}
                       </div>
                     )}
                   </td>
@@ -405,7 +492,7 @@ export default function RejectReport() {
               )}
             </tbody>
             {reportData.rows.length > 0 && (
-              <tfoot className="bg-surface-container-low font-bold border-t border-neutral-200">
+              <tfoot className="bg-primary/[0.04] font-bold border-t border-primary/15">
                 <tr className="tabular-nums">
                   <td colSpan={4} className="px-6 py-4 text-right text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
                   <td className="px-6 py-4 text-right text-error text-base font-extrabold">{formatNumber(reportData.totals.liters, 2)} L</td>
@@ -418,7 +505,7 @@ export default function RejectReport() {
         
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="bg-neutral-50 px-4 sm:px-6 py-4 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-primary/[0.03] px-4 sm:px-6 py-4 border-t border-primary/15 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left tabular-nums">
               Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, reportData.rows.length)}</span> of <span className="font-bold text-on-surface">{reportData.rows.length}</span> records
             </div>
@@ -426,14 +513,14 @@ export default function RejectReport() {
               <button 
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 transition-all"
+                className="px-4 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold hover:bg-primary/[0.04] disabled:opacity-50 transition-all"
               >
                 Previous
               </button>
               <button 
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 transition-all"
+                className="px-4 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold hover:bg-primary/[0.04] disabled:opacity-50 transition-all"
               >
                 Next
               </button>
@@ -445,16 +532,16 @@ export default function RejectReport() {
       {/* Edit Modal */}
       {isEditing && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="bg-white rounded-2xl border border-neutral-200 w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-xl overflow-hidden">
-            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
+          <div className="bg-white rounded-2xl border border-primary/15 w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-xl overflow-hidden">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-primary/15 shrink-0">
               <h2 className="text-base sm:text-xl font-bold break-words">Edit Reject Record</h2>
-              <button onClick={() => setIsEditing(false)} className="p-1.5 hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
+              <button onClick={() => setIsEditing(false)} className="p-1.5 hover:bg-primary/[0.06] rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdate} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5 custom-scrollbar-light">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block">MCC</label>
-                  <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-medium" required>
+                  <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-medium" required>
                     {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
                   </select>
                 </div>
@@ -483,48 +570,54 @@ export default function RejectReport() {
                 </div>
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block">Time</label>
-                  <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm tabular-nums" required />
+                  <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm tabular-nums" required />
                 </div>
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block">Liters Rejected</label>
-                  <input type="number" step="any" value={formData.litersRejected} onChange={e => setFormData({...formData, litersRejected: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-bold tabular-nums" required />
+                  <input type="number" step="any" value={formData.litersRejected} onChange={e => setFormData({...formData, litersRejected: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-bold tabular-nums" required />
                 </div>
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block">Temp (°C)</label>
-                  <input type="text" inputMode="decimal" value={formData.temp} onChange={e => setFormData({...formData, temp: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-bold tabular-nums" />
+                  <input type="text" inputMode="decimal" value={formData.temp} onChange={e => setFormData({...formData, temp: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-bold tabular-nums" />
                 </div>
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block">pH / Acidity</label>
-                  <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-bold tabular-nums" />
+                  <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-bold tabular-nums" />
                 </div>
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block">Rejection Reason</label>
-                  <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-medium">
+                  <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-medium">
                     {Object.entries(REJECTION_REASONS).map(([code, reason]) => <option key={code} value={code}>{code} - {reason}</option>)}
                   </select>
                 </div>
                 <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant block">Test Code</label>
-                  <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-medium">
+                  <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-medium">
                     {TEST_CODES.map(t => <option key={t.code} value={t.code}>{t.code} - {t.name}</option>)}
                   </select>
                 </div>
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-on-surface-variant block">Remarks</label>
-                <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm" rows={2} />
+                <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm" rows={2} />
               </div>
-              <div className="pt-3 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
-                <button type="button" onClick={() => setIsEditing(false)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant bg-surface-container-low border border-neutral-200 rounded-xl hover:bg-neutral-100">Cancel</button>
-                <button type="submit" disabled={isSubmitting} className="w-full sm:flex-1 px-4 py-2.5 bg-primary text-white rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-2">
-                  {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : <Save size={16} />}
-                  Save Changes
+              <div className="pt-3 border-t border-primary/15 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setIsEditing(false)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant bg-white border border-primary/15 rounded-xl hover:bg-primary/[0.06]">Cancel</button>
+                <button type="submit" disabled={isSubmitting} className="w-full sm:flex-1 px-4 py-2.5 bg-primary text-white rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer">
+                  {isSubmitting ? <LiquidPillLoader inline tone="white" size="xs" /> : <><Save size={16} /> Save Changes</>}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      <UndoToastBanner
+        visible={Boolean(undoDeleted)}
+        label={undoDeleted ? `Deleted ${undoDeleted.label}` : ''}
+        onUndo={handleUndoDelete}
+        onDismiss={() => setUndoDeleted(null)}
+      />
     </div>
   );
 }

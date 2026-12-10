@@ -24,6 +24,36 @@ export function normalizeRoleName(role?: string | null): string | null {
   return role;
 }
 
+export type PageAccessLevel = 'none' | 'read' | 'write' | 'both';
+
+export interface PageAccessPermissions {
+  level: PageAccessLevel;
+  hasCustomOverride: boolean;
+  canViewPage: boolean;
+  canRead: boolean;
+  canWrite: boolean;
+  canDelete: boolean;
+  isReadOnly: boolean;
+  isWriteOnly: boolean;
+}
+
+const PAGE_ACCESS_ALIASES: Record<string, string[]> = {
+  Funds: ['Funds', 'Funds Received'],
+  'Funds Received': ['Funds', 'Funds Received'],
+  Admin: ['Admin', 'Admin Panel'],
+  'Admin Panel': ['Admin', 'Admin Panel'],
+  'Goods Received': ['Factory Intake', 'Goods Received'],
+  'Factory Intake': ['Factory Intake', 'Goods Received'],
+};
+
+export function normalizePageAccessValue(val: boolean | PageAccessLevel | undefined | null): PageAccessLevel | null {
+  if (val === undefined || val === null) return null;
+  if (val === 'none' || val === 'read' || val === 'write' || val === 'both') return val;
+  if (val === true) return 'both';
+  if (val === false) return 'none';
+  return null;
+}
+
 interface UserProfile {
   uid: string;
   fullName: string;
@@ -34,15 +64,104 @@ interface UserProfile {
   status: 'pending' | 'active' | 'inactive';
   email: string;
   customPermissions?: {
-    pages?: { [page: string]: boolean };
+    pages?: { [page: string]: boolean | PageAccessLevel };
     dashboard?: { [widget: string]: boolean };
   };
 }
 
 interface RolePermissions {
   [role: string]: {
-    pages: { [page: string]: boolean };
+    pages: { [page: string]: boolean | PageAccessLevel };
     dashboard: { [widget: string]: boolean };
+  };
+}
+
+export function resolvePageAccess(
+  profile: UserProfile | null,
+  effectiveRole: string | null,
+  permissions: RolePermissions | null,
+  pageName: string,
+  roleDefaultCanWrite = true
+): PageAccessPermissions {
+  const isPrimaryAdmin = profile?.email?.toLowerCase() === 'mtaniwambura@gmail.com';
+  const isAdminRole = effectiveRole === 'Admin' || effectiveRole === 'Super User' || isPrimaryAdmin;
+  if (isAdminRole) {
+    return {
+      level: 'both',
+      hasCustomOverride: false,
+      canViewPage: true,
+      canRead: true,
+      canWrite: true,
+      canDelete: true,
+      isReadOnly: false,
+      isWriteOnly: false,
+    };
+  }
+
+  const candidateKeys = PAGE_ACCESS_ALIASES[pageName] || [pageName];
+
+  // Check explicit user-level custom permissions first
+  if (profile?.customPermissions?.pages) {
+    for (const key of candidateKeys) {
+      const normalized = normalizePageAccessValue(profile.customPermissions.pages[key]);
+      if (normalized !== null) {
+        return {
+          level: normalized,
+          hasCustomOverride: true,
+          canViewPage: normalized !== 'none',
+          canRead: normalized === 'read' || normalized === 'both',
+          canWrite: normalized === 'write' || normalized === 'both',
+          canDelete: normalized === 'write' || normalized === 'both',
+          isReadOnly: normalized === 'read',
+          isWriteOnly: normalized === 'write',
+        };
+      }
+    }
+  }
+
+  // Fallback to role-level permissions
+  if (permissions && effectiveRole && permissions[effectiveRole]?.pages) {
+    for (const key of candidateKeys) {
+      const normalized = normalizePageAccessValue(permissions[effectiveRole].pages[key]);
+      if (normalized !== null) {
+        if (normalized === 'none') {
+          return {
+            level: 'none',
+            hasCustomOverride: false,
+            canViewPage: false,
+            canRead: false,
+            canWrite: false,
+            canDelete: false,
+            isReadOnly: false,
+            isWriteOnly: false,
+          };
+        }
+        const effectiveLevel: PageAccessLevel =
+          normalized === 'both' ? (roleDefaultCanWrite ? 'both' : 'read') : normalized;
+        return {
+          level: effectiveLevel,
+          hasCustomOverride: false,
+          canViewPage: true,
+          canRead: effectiveLevel === 'read' || effectiveLevel === 'both',
+          canWrite: effectiveLevel === 'write' || effectiveLevel === 'both',
+          canDelete: effectiveLevel === 'write' || effectiveLevel === 'both',
+          isReadOnly: effectiveLevel === 'read',
+          isWriteOnly: effectiveLevel === 'write',
+        };
+      }
+    }
+  }
+
+  const defaultLevel: PageAccessLevel = roleDefaultCanWrite ? 'both' : 'read';
+  return {
+    level: defaultLevel,
+    hasCustomOverride: false,
+    canViewPage: true,
+    canRead: true,
+    canWrite: roleDefaultCanWrite,
+    canDelete: roleDefaultCanWrite,
+    isReadOnly: !roleDefaultCanWrite,
+    isWriteOnly: false,
   };
 }
 

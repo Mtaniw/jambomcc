@@ -13,11 +13,11 @@ import {
   MapPin,
   Milk
 } from 'lucide-react';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { cn } from '../lib/utils';
 
 export default function Reports() {
-  const { profile, effectiveRole } = useAuth();
+  const { profile, effectiveRole, permissions } = useAuth();
   const navigate = useNavigate();
 
   const reportGroups = [
@@ -77,7 +77,13 @@ export default function Reports() {
     }
   ];
 
-  const hasAccess = (roles: string[]) => profile && roles.includes((effectiveRole || profile.role) as string);
+  const hasAccess = (roles: string[]) => {
+    if (!profile) return false;
+    const roleAllowed = roles.includes((effectiveRole || profile.role) as string);
+    const reportsAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Reports', roleAllowed);
+    if (reportsAccess.hasCustomOverride) return reportsAccess.canViewPage;
+    return roleAllowed && reportsAccess.canViewPage;
+  };
 
   return (
     <div className="space-y-8 pb-12">
@@ -102,7 +108,7 @@ export default function Reports() {
                 <button
                   key={idx}
                   onClick={() => navigate(report.path)}
-                  className="flex items-center gap-4 p-4 bg-white border border-neutral-200 rounded-xl shadow-sm hover:shadow-md hover:border-primary/40 transition-all group text-left cursor-pointer"
+                  className="glass-card flex items-center gap-4 p-4 bg-white/95 border border-primary/15 rounded-xl shadow-sm hover:shadow-md hover:border-primary/40 transition-all group text-left cursor-pointer"
                 >
                   <div className="p-3 bg-primary/10 border border-primary/20 rounded-lg text-primary group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-colors">
                     <report.icon size={22} />
@@ -120,7 +126,7 @@ export default function Reports() {
       </div>
 
       {/* Quick Stats Summary */}
-      <div className="bg-white border border-primary/20 border-t-4 border-t-primary rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="glass-surface bg-white/95 border border-primary/20 border-t-4 border-t-primary rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <div className="p-3 bg-primary text-white rounded-xl shadow-sm">
             <BarChart3 size={22} />
@@ -131,7 +137,7 @@ export default function Reports() {
           </div>
         </div>
         <div className="flex flex-wrap justify-center gap-4 w-full md:w-auto">
-          <div className="text-center px-4 sm:px-6 sm:border-r border-neutral-200">
+          <div className="text-center px-4 sm:px-6 sm:border-r border-primary/15">
             <p className="text-2xl font-extrabold text-primary tabular-nums">5+</p>
             <p className="text-xs font-semibold text-on-surface-variant">Report Types</p>
           </div>

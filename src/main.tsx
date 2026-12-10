@@ -4,8 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App.tsx';
 import './index.css';
 import { clearCacheBustParam, reloadWithCacheBust } from './lib/chunkRetry';
+import { initOfflineSyncMonitor } from './lib/offlineSync';
 
 clearCacheBustParam();
+initOfflineSyncMonitor();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -14,6 +16,10 @@ const queryClient = new QueryClient({
       gcTime: 1000 * 60 * 30, // 30 minutes
       retry: 1,
       refetchOnWindowFocus: false,
+      networkMode: 'offlineFirst',
+    },
+    mutations: {
+      networkMode: 'always',
     },
   },
 });

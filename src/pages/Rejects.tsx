@@ -1,15 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, addDoc, doc, deleteDoc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, deleteDoc, updateDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
-import { Plus, Trash2, X, Save, Search, Filter, AlertTriangle, Clock, Beaker, Calendar, Edit2, FileText, FileSpreadsheet, Printer, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
+import { offlineSafeWrite, cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { useOfflineSync } from '../hooks/useOfflineSync';
+import { Plus, Trash2, X, Save, Search, Filter, AlertTriangle, Clock, Beaker, Edit2, FileText, FileSpreadsheet, Printer, ArrowUp, ArrowDown, ArrowUpDown, WifiOff, CloudUpload, Check, Eye, PenTool } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
 import { format, startOfMonth } from 'date-fns';
 import { getTanzaniaTodayStr, safeFormat, getTanzaniaDate } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
 import { TypeAhead } from '../components/TypeAhead';
 import { Modal } from '../components/Modal';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import * as XLSX from 'xlsx';
@@ -34,10 +38,11 @@ const TEST_CODES = [
 ];
 
 export default function Rejects() {
-  const { profile, effectiveRole } = useAuth();
-  const [records, setRecords] = useState<any[]>([]);
-  const [mccs, setMccs] = useState<any[]>([]);
-  const [sellers, setSellers] = useState<any[]>([]);
+  const { profile, effectiveRole, permissions } = useAuth();
+  const offlineSync = useOfflineSync();
+  const [records, setRecords] = useState<any[]>(() => readCachedCollection('rejects'));
+  const [mccs, setMccs] = useState<any[]>(() => readCachedCollection('mccs'));
+  const [sellers, setSellers] = useState<any[]>(() => readCachedCollection('sellers'));
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
@@ -53,15 +58,27 @@ export default function Rejects() {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [errorTick, setErrorTick] = useState(0);
+  const [lastUpdatedId, setLastUpdatedId] = useState<string | null>(null);
+  const [undoDeleted, setUndoDeleted] = useState<{ id: string; payload: Record<string, any>; label: string } | null>(null);
+
+  const raiseError = (msg: string) => {
+    setErrorMessage(msg);
+    setErrorTick(n => n + 1);
+  };
 
   useEffect(() => {
     localStorage.setItem('rejects_search', searchTerm);
     localStorage.setItem('rejects_mcc', mccFilter);
   }, [searchTerm, mccFilter]);
 
-  const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const isGlobalViewer = isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Quality Controller'].includes(effectiveRole as string));
-  const canWrite = isActualAdmin || (profile && ['Quality Controller', 'Cashier', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
+  const isActualAdmin = Boolean(profile && ['Admin', 'Super User'].includes(profile.role));
+  const isGlobalViewer = Boolean(isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Quality Controller'].includes(effectiveRole as string)));
+  const roleDefaultCanWrite = Boolean(isActualAdmin || (profile && ['Quality Controller', 'Cashier', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string)));
+  const pageAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Rejects', roleDefaultCanWrite);
+  const canRead = pageAccess.canRead;
+  const canWrite = pageAccess.canWrite;
+  const canDelete = pageAccess.canDelete;
 
   const [formData, setFormData] = useState({
     mccId: '',
@@ -82,16 +99,19 @@ export default function Rejects() {
 
     const unsubscribeMccs = onSnapshot(collection(db, 'mccs'), (snapshot) => {
       const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('mccs', list);
       setMccs(list);
       if (list.length > 0 && !formData.mccId) setFormData(prev => ({ ...prev, mccId: list[0].id }));
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
 
     const unsubscribeSellers = onSnapshot(collection(db, 'sellers'), (snapshot) => {
-      setSellers(snapshot.docs.map(doc => {
+      const list = snapshot.docs.map(doc => {
         const data = doc.data();
         const smccIds = data.mccIds || (data.mccId ? [data.mccId] : []);
         return { id: doc.id, ...data, mccIds: smccIds };
-      }));
+      });
+      cacheLocalCollection('sellers', list);
+      setSellers(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'sellers'));
 
     return () => {
@@ -110,8 +130,14 @@ export default function Rejects() {
       where('date', '<=', endDate)
     );
 
-    const unsubscribeRecords = onSnapshot(q, (snapshot) => {
-      setRecords(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    const unsubscribeRecords = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+      const list = snapshot.docs.map(d => ({
+        id: d.id,
+        ...d.data(),
+        _pendingSync: d.metadata.hasPendingWrites
+      }));
+      cacheLocalCollection('rejects', list);
+      setRecords(list);
       setLoading(false);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'rejects'));
 
@@ -123,11 +149,11 @@ export default function Rejects() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWrite) {
-      alert('You do not have permission to record rejects.');
+      raiseError('You do not have permission to record rejects.');
       return;
     }
     if (!formData.mccId) {
-      alert('Please select an MCC first.');
+      raiseError('Please select an MCC first.');
       return;
     }
 
@@ -141,21 +167,29 @@ export default function Rejects() {
       litersRejected: Number(formData.litersRejected),
       temp: Number(String(formData.temp || 0).replace(',', '.')),
       recordedBy: profile?.fullName || profile?.email || 'System',
-      createdAt: new Date().toISOString()
+      createdAt: selectedRecord?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
 
     try {
+      let savedId = selectedRecord?.id || '';
       if (selectedRecord) {
-        await updateDoc(doc(db, 'rejects', selectedRecord.id), data);
-        setSuccessMessage('Reject record updated successfully!');
+        const res = await offlineSafeWrite(updateDoc(doc(db, 'rejects', selectedRecord.id), data), 'rejects_update');
+        setSuccessMessage(res.queuedOffline ? 'Reject updated offline — queued for sync.' : 'Reject record updated.');
       } else {
-        await addDoc(collection(db, 'rejects'), data);
-        setSuccessMessage('Reject record saved successfully!');
+        const ref = doc(collection(db, 'rejects'));
+        savedId = ref.id;
+        const res = await offlineSafeWrite(setDoc(ref, data), 'rejects_create');
+        setSuccessMessage(res.queuedOffline ? 'Reject saved offline — queued for sync.' : 'Reject record saved.');
       }
       setIsAdding(false);
       setSelectedRecord(null);
       setFormData({ ...formData, sellerName: '', litersRejected: '', temp: '', phAcidity: '', remarks: '' });
-      setTimeout(() => setSuccessMessage(''), 3000);
+      if (savedId) {
+        setLastUpdatedId(savedId);
+        window.setTimeout(() => setLastUpdatedId(prev => (prev === savedId ? null : prev)), 1800);
+      }
+      window.setTimeout(() => setSuccessMessage(''), 3500);
     } catch (error: any) {
       console.error('Error saving reject:', error);
       let errorText = 'Failed to save record. Please try again.';
@@ -164,15 +198,42 @@ export default function Rejects() {
         if (parsed.error && parsed.error.includes('permissions')) {
           errorText = 'Permission denied. Your account does not have permission to write here.';
         }
-      } catch (e) {
-        if (error.message.includes('permissions')) {
+      } catch {
+        if (error?.message?.includes('permissions')) {
           errorText = 'Permission denied. Your account does not have permission to write here.';
         }
       }
-      setErrorMessage(errorText);
+      raiseError(errorText);
       handleFirestoreError(error, selectedRecord ? OperationType.UPDATE : OperationType.CREATE, 'rejects');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteRecord = async (rec: any) => {
+    if (!canDelete) return;
+    const { id, _pendingSync, ...restorePayload } = rec;
+    try {
+      await offlineSafeWrite(deleteDoc(doc(db, 'rejects', id)), 'rejects_delete');
+      setUndoDeleted({ id, payload: restorePayload, label: rec.sellerName || 'Reject entry' });
+    } catch (error: any) {
+      handleFirestoreError(error, OperationType.DELETE, `rejects/${id}`);
+      raiseError(error?.message || 'Could not delete reject record.');
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undoDeleted) return;
+    const item = undoDeleted;
+    setUndoDeleted(null);
+    try {
+      await offlineSafeWrite(setDoc(doc(db, 'rejects', item.id), item.payload), 'rejects_restore');
+      setLastUpdatedId(item.id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === item.id ? null : prev)), 1800);
+      setSuccessMessage('Deleted reject record restored.');
+      window.setTimeout(() => setSuccessMessage(''), 3500);
+    } catch (error: any) {
+      raiseError('Failed to restore reject record: ' + error.message);
     }
   };
 
@@ -322,7 +383,7 @@ export default function Rejects() {
 
   const totalRejected = filteredRecords.reduce((sum, rec) => sum + (Number(rec.litersRejected) || 0), 0);
 
-  if (loading) return <div className="flex justify-center p-10"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>;
+  if (loading && records.length === 0) return <div className="flex justify-center p-16"><LiquidPillLoader size="lg" label="Loading milk rejects..." /></div>;
 
   return (
     <div className="space-y-6">
@@ -334,6 +395,7 @@ export default function Rejects() {
         {canWrite && (
           <button 
             onClick={() => {
+              setErrorMessage('');
               if (isAdding) {
                 setIsAdding(false);
                 setSelectedRecord(null);
@@ -342,15 +404,62 @@ export default function Rejects() {
                 setIsAdding(true);
               }
             }} 
-            className="bg-error text-white px-4 py-2 rounded-lg font-bold flex items-center justify-center gap-2 shadow-lg w-full sm:w-auto text-sm"
+            className="bg-error text-white px-4 py-2 rounded-lg font-bold flex items-center justify-center gap-2 shadow-lg w-full sm:w-auto text-sm cursor-pointer print:hidden"
           >
             {isAdding ? <X size={18} /> : <Plus size={18} />} {isAdding ? 'Cancel' : 'Record Reject'}
           </button>
         )}
       </div>
 
+      {(!offlineSync.isOnline || offlineSync.hasPendingWrites) && (
+        <div className={cn(
+          'p-3 rounded-xl border text-xs font-bold flex items-center gap-2 animate-micro-pop glass-surface print:hidden',
+          !offlineSync.isOnline ? 'bg-amber-50/90 border-amber-300 text-amber-900' : 'bg-primary/[0.06] border-primary/25 text-primary'
+        )}>
+          {!offlineSync.isOnline ? <WifiOff size={15} /> : <CloudUpload size={15} />}
+          <span>
+            {!offlineSync.isOnline
+              ? 'Offline mode active — milk reject records are saved locally and sync automatically when reconnected.'
+              : `Syncing ${offlineSync.pendingCount} pending offline change(s)...`}
+          </span>
+        </div>
+      )}
+
+      {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
+        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+          {pageAccess.isReadOnly ? (
+            <>
+              <Eye size={15} className="text-primary shrink-0" />
+              <span>Read-Only Access: You can view and export reject logs. Adding, editing, or deleting is disabled.</span>
+            </>
+          ) : (
+            <>
+              <PenTool size={15} className="text-primary shrink-0" />
+              <span>Write-Only Access: You can log milk rejections. Historical rejection logs and exports are hidden.</span>
+            </>
+          )}
+        </div>
+      )}
+
+      {successMessage && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-2 text-xs font-bold animate-micro-pop print:hidden">
+          <Check size={16} className="animate-check-draw shrink-0" />
+          <span>{successMessage}</span>
+        </div>
+      )}
+
+      {errorMessage && !isAdding && (
+        <div key={errorTick} className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden animate-error-shake">
+          <AlertTriangle size={18} />
+          <span className="text-sm font-medium">{errorMessage}</span>
+          <button type="button" onClick={() => setErrorMessage('')} className="ml-auto"><X size={16} /></button>
+        </div>
+      )}
+
+      {canRead && (
+      <>
       {/* Summary Card */}
-      <div className="bg-white p-5 rounded-xl border border-red-200 border-t-4 border-t-error shadow-sm flex items-center justify-between gap-4">
+      <div className="glass-card bg-white/95 p-5 rounded-xl border border-red-200 border-t-4 border-t-error shadow-sm flex items-center justify-between gap-4">
         <div>
           <h2 className="text-xs font-semibold text-on-surface-variant mb-1">Total Milk Rejected</h2>
           <p className="text-3xl font-black text-error tabular-nums">{formatNumber(totalRejected, 1, true)} L</p>
@@ -361,7 +470,7 @@ export default function Rejects() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
           <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">Search Sellers</label>
           <div className="relative">
@@ -370,7 +479,7 @@ export default function Rejects() {
               placeholder="Search seller name..." 
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-9 bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10"
+              className="w-full pl-9 bg-white border border-primary/15 rounded-lg text-sm h-10"
             />
           </div>
         </div>
@@ -396,7 +505,7 @@ export default function Rejects() {
               <select 
                 value={mccFilter} 
                 onChange={e => setMccFilter(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold h-10 appearance-none"
+                className="w-full pl-9 pr-3 py-2 bg-white border border-primary/15 rounded-lg text-sm font-semibold h-10 appearance-none"
               >
                 <option value="all">All MCCs</option>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -406,17 +515,25 @@ export default function Rejects() {
         )}
 
         <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-end">
-          <button onClick={handlePrint} className="p-2 bg-white border border-neutral-200 rounded-xl hover:bg-neutral-50 transition-colors" title="Print List">
+          <button onClick={handlePrint} className="p-2 bg-white border border-primary/15 rounded-xl hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Print List">
             <Printer size={18} />
           </button>
-          <button onClick={exportToExcel} className="p-2 bg-green-50 text-green-700 border border-green-200 rounded-xl hover:bg-green-100 transition-colors" title="Export to Excel">
-            <FileSpreadsheet size={18} />
-          </button>
-          <button onClick={exportToPDF} className="p-2 bg-primary/10 text-primary border border-primary/20 rounded-xl hover:bg-primary/20 transition-colors" title="Export to PDF">
-            <FileText size={18} />
-          </button>
+          <DownloadProgressButton
+            onDownload={exportToExcel}
+            icon={<FileSpreadsheet size={18} />}
+            className="p-2 bg-green-50 text-green-700 border border-green-200 rounded-xl hover:bg-green-100"
+            title="Export to Excel"
+          />
+          <DownloadProgressButton
+            onDownload={exportToPDF}
+            icon={<FileText size={18} />}
+            className="p-2 bg-primary/10 text-primary border border-primary/20 rounded-xl hover:bg-primary/20"
+            title="Export to PDF"
+          />
         </div>
       </div>
+      </>
+      )}
 
       <Modal
         isOpen={isAdding}
@@ -436,7 +553,7 @@ export default function Rejects() {
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -475,7 +592,7 @@ export default function Rejects() {
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Time of Rejection</label>
-              <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold tabular-nums" required />
+              <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold tabular-nums" required />
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Liters Rejected</label>
@@ -485,7 +602,7 @@ export default function Rejects() {
                   step="any" 
                   value={formData.litersRejected} 
                   onChange={e => setFormData({...formData, litersRejected: e.target.value})} 
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-4 pr-16 font-bold" 
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 pl-4 pr-16 font-bold" 
                   placeholder="0.00"
                   required 
                 />
@@ -500,7 +617,7 @@ export default function Rejects() {
                   inputMode="decimal" 
                   value={formData.temp} 
                   onChange={e => setFormData({...formData, temp: e.target.value.replace(',', '.')})} 
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-4 pr-12 font-bold" 
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 pl-4 pr-12 font-bold" 
                   placeholder="---"
                 />
                 <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-on-surface-variant pointer-events-none">°C</div>
@@ -508,67 +625,72 @@ export default function Rejects() {
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">pH / Acidity</label>
-              <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold" placeholder="e.g. 6.7" />
+              <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-bold" placeholder="e.g. 6.7" />
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Rejection Reason</label>
-              <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold">
+              <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-bold">
                 {REJECTION_REASONS.map(r => <option key={r.code} value={r.code}>{r.code} - {r.reason}</option>)}
               </select>
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Quality Test Performed</label>
-              <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold">
+              <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-bold">
                 {TEST_CODES.map(t => <option key={t.code} value={t.code}>{t.code} - {t.name}</option>)}
               </select>
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Action Taken</label>
-              <input value={formData.actionTaken} onChange={e => setFormData({...formData, actionTaken: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold" required />
+              <input value={formData.actionTaken} onChange={e => setFormData({...formData, actionTaken: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-bold" required />
             </div>
           </div>
           <div className="space-y-1">
             <label className="text-xs font-semibold text-on-surface-variant block mb-1">Additional Remarks</label>
-            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" placeholder="Add any additional notes..." />
+            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" placeholder="Add any additional notes..." />
           </div>
-          <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
-            {errorMessage && <span className="text-error font-bold text-xs flex items-center gap-2 sm:mr-auto bg-error/5 px-3 py-2 rounded-xl">
-              <AlertTriangle size={14} /> {errorMessage}
-            </span>}
+          <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
+            {errorMessage && (
+              <span key={errorTick} className="text-error font-bold text-xs flex items-center gap-2 sm:mr-auto bg-error/5 px-3 py-2 rounded-xl animate-error-shake">
+                <AlertTriangle size={14} /> {errorMessage}
+              </span>
+            )}
             <button 
               type="button" 
               onClick={() => {
                 setIsAdding(false);
                 setSelectedRecord(null);
               }}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-colors text-center"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-primary/[0.06] transition-colors text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
               disabled={isSubmitting}
-              className="w-full sm:w-auto bg-error text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto bg-error text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
             >
               {isSubmitting ? (
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                <LiquidPillLoader inline tone="white" size="xs" />
               ) : (
-                <Save size={16} />
+                <>
+                  <Save size={16} />
+                  {selectedRecord ? 'Update Record' : 'Save Reject Record'}
+                </>
               )}
-              {isSubmitting ? 'Saving...' : selectedRecord ? 'Update Record' : 'Save Reject Record'}
             </button>
           </div>
         </form>
       </Modal>
 
-      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+      {canRead && (
+      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left min-w-[740px]">
           <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
             <tr>
               <th className="px-5 py-3">#</th>
               <th 
-                className="px-5 py-3 cursor-pointer hover:bg-neutral-100 transition-colors group"
+                className="px-5 py-3 cursor-pointer hover:bg-primary/[0.06] transition-colors group"
                 onClick={() => handleSort('date')}
               >
                 <div className="flex items-center gap-2">
@@ -579,7 +701,7 @@ export default function Rejects() {
               {isGlobalViewer && <th className="px-5 py-3">MCC</th>}
               <th className="px-5 py-3">Seller</th>
               <th 
-                className="px-5 py-3 cursor-pointer hover:bg-neutral-100 transition-colors group"
+                className="px-5 py-3 cursor-pointer hover:bg-primary/[0.06] transition-colors group"
                 onClick={() => handleSort('litersRejected')}
               >
                 <div className="flex items-center gap-2">
@@ -593,12 +715,17 @@ export default function Rejects() {
               <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-primary/10">
             {filteredRecords.map((rec, index) => (
-              <tr key={rec.id} className="hover:bg-neutral-50 transition-colors whitespace-nowrap">
+              <tr key={rec.id} className={cn("hover:bg-primary/[0.03] transition-colors whitespace-nowrap", lastUpdatedId === rec.id && "animate-row-updated")}>
                 <td className="px-5 py-3 text-xs font-semibold text-on-surface-variant text-center tabular-nums">{index + 1}</td>
                 <td className="px-5 py-3 text-xs tabular-nums">
-                  <div className="font-bold">{safeFormat(rec.date, 'dd/MM/yyyy')}</div>
+                  <div className="font-bold flex items-center gap-1.5">
+                    <span>{safeFormat(rec.date, 'dd/MM/yyyy')}</span>
+                    {rec._pendingSync && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Queued</span>
+                    )}
+                  </div>
                   <div className="text-[11px] text-on-surface-variant flex items-center gap-1 font-medium"><Clock size={11} /> {rec.time}</div>
                 </td>
                 {isGlobalViewer && (
@@ -627,26 +754,20 @@ export default function Rejects() {
                       <>
                         <button 
                           onClick={() => handleEdit(rec)}
-                          className="p-1 text-primary hover:bg-blue-50 rounded transition-colors"
+                          className="p-1 text-primary hover:bg-primary/5 rounded transition-colors"
                           title="Edit"
                         >
                           <Edit2 size={12} />
                         </button>
-                        <button 
-                          onClick={async () => { 
-                            if(window.confirm('Delete this record?')) {
-                              try {
-                                await deleteDoc(doc(db, 'rejects', rec.id));
-                              } catch (error) {
-                                handleFirestoreError(error, OperationType.DELETE, `rejects/${rec.id}`);
-                              }
-                            }
-                          }} 
-                          className="p-1 text-error hover:bg-red-50 rounded transition-colors"
-                          title="Delete"
-                        >
-                          <Trash2 size={12} />
-                        </button>
+                        {canDelete && (
+                          <button 
+                            onClick={() => handleDeleteRecord(rec)} 
+                            className="p-1 text-error hover:bg-red-50 rounded transition-colors cursor-pointer"
+                            title="Delete"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )}
                       </>
                     )}
                   </div>
@@ -658,11 +779,19 @@ export default function Rejects() {
         </div>
         {filteredRecords.length === 0 && (
           <div className="text-center py-20">
-            <Beaker className="mx-auto text-outline-variant mb-4" size={48} />
+            <Beaker className="mx-auto text-primary/35 mb-4" size={48} />
             <p className="text-on-surface-variant">No reject records found.</p>
           </div>
         )}
       </div>
+      )}
+
+      <UndoToastBanner
+        visible={Boolean(undoDeleted)}
+        label={undoDeleted ? `Deleted ${undoDeleted.label}` : ''}
+        onUndo={handleUndoDelete}
+        onDismiss={() => setUndoDeleted(null)}
+      />
     </div>
   );
 }

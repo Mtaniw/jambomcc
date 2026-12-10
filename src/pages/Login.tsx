@@ -1,14 +1,22 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { signInWithPopup, GoogleAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
+import {
+  signInWithPopup,
+  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+} from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, getDocs, query, collection, limit } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { LogIn, ShieldCheck, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Logo } from '../components/Logo';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { useSettings } from '../hooks/useSettings';
 import { useAuth } from '../hooks/useAuth';
+import heroDropoffImg from '../assets/images/hero_milk_dropoff_1795078323173.jpg';
 
 export default function Login() {
   const { user, isAuthReady, effectiveRole } = useAuth();
@@ -22,11 +30,17 @@ export default function Login() {
   const [username, setUsername] = useState('');
   const [role, setRole] = useState('Cashier');
   const [error, setError] = useState('');
+  const [errorTick, setErrorTick] = useState(0);
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const navigate = useNavigate();
   const loginRootRef = useRef<HTMLDivElement>(null);
+
+  const raiseError = (msg: string) => {
+    setError(msg);
+    setErrorTick((n) => n + 1);
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -83,10 +97,10 @@ export default function Login() {
   }, [password]);
 
   const strengthLabel = ['Weak', 'Fair', 'Good', 'Strong', 'Very Strong'][passwordStrength];
-  const strengthColor = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-green-500', 'bg-blue-500'][passwordStrength];
+  const strengthColor = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-green-500', 'bg-emerald-600'][passwordStrength];
 
-  const validateEmail = (email: string) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const validateEmail = (value: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   };
 
   const getFriendlyErrorMessage = (err: any) => {
@@ -94,16 +108,25 @@ export default function Login() {
     const message = err.message;
 
     switch (code) {
-      case 'auth/user-not-found': return 'No account found with this email.';
-      case 'auth/wrong-password': return 'Incorrect password. Please try again.';
-      case 'auth/email-already-in-use': return 'This email is already registered.';
-      case 'auth/weak-password': return 'Password should be at least 6 characters.';
-      case 'auth/invalid-email': return 'Please enter a valid email address.';
-      case 'auth/network-request-failed': return 'Network error. Please check your connection.';
-      case 'auth/popup-blocked': return 'Sign-in popup was blocked by your browser. Please allow popups for this site.';
-      case 'auth/popup-closed-by-user': return 'The login window was closed before completion.';
-      case 'auth/cancelled-by-user': return 'Login was cancelled.';
-      default: 
+      case 'auth/user-not-found':
+        return 'No account found with this email.';
+      case 'auth/wrong-password':
+        return 'Incorrect password. Please try again.';
+      case 'auth/email-already-in-use':
+        return 'This email is already registered.';
+      case 'auth/weak-password':
+        return 'Password should be at least 6 characters.';
+      case 'auth/invalid-email':
+        return 'Please enter a valid email address.';
+      case 'auth/network-request-failed':
+        return 'Network error. Please check your connection.';
+      case 'auth/popup-blocked':
+        return 'Sign-in popup was blocked by your browser. Please allow popups for this site.';
+      case 'auth/popup-closed-by-user':
+        return 'The login window was closed before completion.';
+      case 'auth/cancelled-by-user':
+        return 'Login was cancelled.';
+      default:
         console.error('Auth Error Details:', err);
         return message || 'An unexpected error occurred. Please try again.';
     }
@@ -115,31 +138,30 @@ export default function Login() {
     try {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
-      const user = result.user;
+      const signedUser = result.user;
 
-      const docRef = doc(db, 'users', user.uid);
+      const docRef = doc(db, 'users', signedUser.uid);
       const docSnap = await getDoc(docRef);
 
-      const isFirstAdmin = user.email?.toLowerCase() === 'mtaniwambura@gmail.com';
-      
+      const isFirstAdmin = signedUser.email?.toLowerCase() === 'mtaniwambura@gmail.com';
+
       if (!docSnap.exists()) {
         const usersSnap = await getDocs(query(collection(db, 'users'), limit(1)));
         const noUsersExist = usersSnap.empty;
 
         await setDoc(docRef, {
-          fullName: user.displayName || 'New User',
-          username: user.email?.split('@')[0] || 'user',
-          role: (isFirstAdmin || noUsersExist) ? 'Super User' : 'Cashier',
+          fullName: signedUser.displayName || 'New User',
+          username: signedUser.email?.split('@')[0] || 'user',
+          role: isFirstAdmin || noUsersExist ? 'Super User' : 'Cashier',
           mccIds: [],
-          status: (isFirstAdmin || noUsersExist) ? 'active' : 'pending',
-          email: user.email,
-          createdAt: new Date().toISOString()
+          status: isFirstAdmin || noUsersExist ? 'active' : 'pending',
+          email: signedUser.email,
+          createdAt: new Date().toISOString(),
         });
       } else if (isFirstAdmin) {
-        // Ensure the specific admin email always has the correct role and status
         await updateDoc(docRef, {
           role: 'Super User',
-          status: 'active'
+          status: 'active',
         });
       }
 
@@ -149,7 +171,7 @@ export default function Login() {
         navigate('/dashboard');
       }
     } catch (err: any) {
-      setError(getFriendlyErrorMessage(err));
+      raiseError(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -161,12 +183,12 @@ export default function Login() {
     setSuccess('');
 
     if (!validateEmail(email)) {
-      setError('Please enter a valid email address.');
+      raiseError('Please enter a valid email address.');
       return;
     }
 
     if (isRegistering && passwordStrength < 2) {
-      setError('Please choose a stronger password.');
+      raiseError('Please choose a stronger password.');
       return;
     }
 
@@ -175,29 +197,32 @@ export default function Login() {
       if (isRegistering) {
         const result = await createUserWithEmailAndPassword(auth, email, password);
         const isFirstAdmin = email.toLowerCase() === 'mtaniwambura@gmail.com';
-        
+
         const usersSnap = await getDocs(query(collection(db, 'users'), limit(1)));
         const noUsersExist = usersSnap.empty;
 
         await setDoc(doc(db, 'users', result.user.uid), {
           fullName,
           username: username || email.split('@')[0],
-          role: (isFirstAdmin || noUsersExist) ? 'Super User' : role,
+          role: isFirstAdmin || noUsersExist ? 'Super User' : role,
           mccIds: [],
-          status: (isFirstAdmin || noUsersExist) ? 'active' : 'pending',
+          status: isFirstAdmin || noUsersExist ? 'active' : 'pending',
           email,
-          createdAt: new Date().toISOString()
+          createdAt: new Date().toISOString(),
         });
-        setSuccess((isFirstAdmin || noUsersExist) ? 'Super User account created! You can now sign in.' : 'Account created! Please wait for admin approval.');
+        setSuccess(
+          isFirstAdmin || noUsersExist
+            ? 'Super User account created! You can now sign in.'
+            : 'Account created! Please wait for admin approval.'
+        );
       } else {
         const result = await signInWithEmailAndPassword(auth, email, password);
         const isFirstAdmin = email.toLowerCase() === 'mtaniwambura@gmail.com';
-        
+
         if (isFirstAdmin) {
-          // Force update role and status for the primary admin email on every login
           await updateDoc(doc(db, 'users', result.user.uid), {
             role: 'Super User',
-            status: 'active'
+            status: 'active',
           });
           navigate('/admin');
         } else {
@@ -210,7 +235,7 @@ export default function Login() {
         }
       }
     } catch (err: any) {
-      setError(getFriendlyErrorMessage(err));
+      raiseError(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -219,7 +244,7 @@ export default function Login() {
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateEmail(email)) {
-      setError('Please enter your email address first.');
+      raiseError('Please enter your email address first.');
       return;
     }
     setLoading(true);
@@ -230,7 +255,7 @@ export default function Login() {
       setSuccess('Password reset email sent! Please check your inbox.');
       setTimeout(() => setShowForgotPassword(false), 5000);
     } catch (err: any) {
-      setError(getFriendlyErrorMessage(err));
+      raiseError(getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -242,11 +267,33 @@ export default function Login() {
   }
 
   return (
-    <div ref={loginRootRef} className="min-h-dvh bg-white flex items-center justify-center relative overflow-hidden p-3 sm:p-6">
-      {/* Login Card */}
-      <div className="gsap-login-card relative z-10 w-full max-w-4xl flex flex-col md:flex-row items-stretch gap-0 shadow-xl border border-primary/20 rounded-2xl overflow-hidden bg-white">
-        {/* Sidebar Branding */}
-        <div className="md:w-5/12 bg-primary p-6 sm:p-7 md:p-8 flex flex-col justify-between gap-6 text-white border-b md:border-b-0 md:border-r border-primary-container shrink-0">
+    <div
+      ref={loginRootRef}
+      className="min-h-dvh bg-[#FFFFFF] flex items-center justify-center relative overflow-hidden p-3 sm:p-6"
+    >
+      {/* Split Two-Half Background: Crimson Photo Half + Clean White Half */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none flex flex-col md:flex-row"
+      >
+        {/* Red Half — Dairy Backdrop Photo Veiled in Translucent Crimson Red */}
+        <div className="relative w-full h-1/2 md:w-1/2 md:h-full overflow-hidden bg-[#98000b]">
+          <img
+            src={settings.loginBgUrl || heroDropoffImg}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#C0171A]/82 via-[#98000b]/78 to-[#7A0008]/86 backdrop-blur-[2px]" />
+        </div>
+
+        {/* White Half — Clean Solid Brand White */}
+        <div className="w-full h-1/2 md:w-1/2 md:h-full bg-[#FFFFFF]" />
+      </div>
+
+      {/* Frosted Glass Crimson & White Login Card */}
+      <div className="gsap-login-card relative z-10 w-full max-w-4xl flex flex-col md:flex-row items-stretch gap-0 shadow-[0_28px_64px_-16px_rgba(120,0,8,0.3)] border border-primary/15 rounded-2xl overflow-hidden bg-white">
+        {/* Sidebar Branding — Translucent Jamukaya Crimson Glass */}
+        <div className="md:w-5/12 bg-gradient-to-br from-[#C0171A]/90 via-[#AA1114]/88 to-[#8C0609]/92 backdrop-blur-xl p-6 sm:p-7 md:p-8 flex flex-col justify-between gap-6 text-white border-b md:border-b-0 md:border-r border-white/25 shrink-0">
           <div className="gsap-login-stagger flex-1 flex items-center justify-center py-2 md:py-4">
             <Logo
               variant="white"
@@ -255,7 +302,7 @@ export default function Login() {
           </div>
 
           <div className="gsap-login-stagger shrink-0">
-            <div className="flex items-center gap-3 bg-primary-container/60 p-3.5 rounded-xl border border-white/15">
+            <div className="flex items-center gap-3 bg-white/15 backdrop-blur-md p-3.5 rounded-xl border border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
               <div className="p-2 bg-secondary-container rounded-lg text-primary shrink-0">
                 <ShieldCheck size={18} />
               </div>
@@ -267,15 +314,15 @@ export default function Login() {
           </div>
         </div>
 
-        {/* Form area */}
-        <div className="md:flex-1 bg-white p-5 sm:p-7 md:p-8 gsap-login-form-panel">
+        {/* Form area — Clean Pure White Frosted Canvas */}
+        <div className="md:flex-1 bg-[#FFFFFF]/95 backdrop-blur-xl p-5 sm:p-7 md:p-8 gsap-login-form-panel">
           <div className="mb-6 gsap-login-stagger text-center">
             <h2 className="text-2xl sm:text-3xl md:text-[2rem] font-black text-primary leading-[1.12] tracking-tight text-balance">
               {showForgotPassword
                 ? 'Reset Password'
                 : isRegistering
                   ? 'Create Account'
-                  : (settings.systemName || 'MCC Management System')}
+                  : settings.systemName || 'MCC Management System'}
             </h2>
             {showForgotPassword && (
               <p className="text-xs font-semibold text-on-surface-variant mt-1.5">
@@ -286,14 +333,17 @@ export default function Login() {
           </div>
 
           {error && (
-            <div className="mb-4 p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-center gap-2 text-xs font-medium">
+            <div
+              key={errorTick}
+              className="mb-4 p-2.5 bg-red-50 border border-primary/30 text-primary rounded-lg flex items-center gap-2 text-xs font-semibold animate-error-shake"
+            >
               <AlertCircle size={14} className="shrink-0" /> {error}
             </div>
           )}
 
           {success && (
-            <div className="mb-4 p-2.5 bg-green-50 border border-green-200 text-green-700 rounded-lg flex items-center gap-2 text-xs font-medium">
-              <CheckCircle2 size={14} className="shrink-0" /> {success}
+            <div className="mb-4 p-2.5 bg-green-50 border border-green-200 text-green-700 rounded-lg flex items-center gap-2 text-xs font-semibold animate-micro-pop">
+              <CheckCircle2 size={14} className="shrink-0 animate-check-draw" /> {success}
             </div>
           )}
 
@@ -313,8 +363,8 @@ export default function Login() {
                   className={cn(
                     'relative rounded-lg border transition-colors duration-150',
                     focusedField === 'reset-email'
-                      ? 'bg-white border-primary ring-2 ring-primary/15'
-                      : 'bg-surface-container-low border-neutral-200'
+                      ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
+                      : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
                   )}
                 >
                   <input
@@ -333,12 +383,18 @@ export default function Login() {
               <button
                 disabled={loading}
                 type="submit"
-                className="w-full bg-primary text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2 cursor-pointer"
+                className="w-full bg-primary text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-70 mt-2 cursor-pointer"
               >
-                {loading ? 'Processing...' : 'Send Reset Link'}
-                <LogIn size={18} />
+                {loading ? (
+                  <LiquidPillLoader inline tone="white" size="xs" label="Sending Reset Link..." />
+                ) : (
+                  <>
+                    Send Reset Link
+                    <LogIn size={18} />
+                  </>
+                )}
               </button>
-              <button 
+              <button
                 type="button"
                 onClick={() => setShowForgotPassword(false)}
                 className="w-full text-xs font-semibold text-on-surface-variant hover:text-primary py-1.5 transition-colors mt-1 cursor-pointer"
@@ -365,8 +421,8 @@ export default function Login() {
                         className={cn(
                           'relative rounded-lg border transition-colors duration-150',
                           focusedField === 'fullName'
-                            ? 'bg-white border-primary ring-2 ring-primary/15'
-                            : 'bg-surface-container-low border-neutral-200'
+                            ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
+                            : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
                         )}
                       >
                         <input
@@ -396,8 +452,8 @@ export default function Login() {
                         className={cn(
                           'relative rounded-lg border transition-colors duration-150',
                           focusedField === 'username'
-                            ? 'bg-white border-primary ring-2 ring-primary/15'
-                            : 'bg-surface-container-low border-neutral-200'
+                            ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
+                            : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
                         )}
                       >
                         <input
@@ -428,8 +484,8 @@ export default function Login() {
                       className={cn(
                         'relative rounded-lg border transition-colors duration-150',
                         focusedField === 'role'
-                          ? 'bg-white border-primary ring-2 ring-primary/15'
-                          : 'bg-surface-container-low border-neutral-200'
+                          ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
+                          : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
                       )}
                     >
                       <select
@@ -468,8 +524,8 @@ export default function Login() {
                   className={cn(
                     'relative rounded-lg border transition-colors duration-150',
                     focusedField === 'email'
-                      ? 'bg-white border-primary ring-2 ring-primary/15'
-                      : 'bg-surface-container-low border-neutral-200'
+                      ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
+                      : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
                   )}
                 >
                   <input
@@ -498,7 +554,7 @@ export default function Login() {
                     Password
                   </label>
                   {!isRegistering && (
-                    <button 
+                    <button
                       type="button"
                       onClick={() => setShowForgotPassword(true)}
                       className="text-xs font-semibold text-primary hover:underline cursor-pointer"
@@ -511,14 +567,14 @@ export default function Login() {
                   className={cn(
                     'relative rounded-lg border transition-colors duration-150',
                     focusedField === 'password'
-                      ? 'bg-white border-primary ring-2 ring-primary/15'
-                      : 'bg-surface-container-low border-neutral-200'
+                      ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
+                      : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
                   )}
                 >
                   <input
                     id="login-password"
                     required
-                    type={showPassword ? "text" : "password"}
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     onFocus={() => setFocusedField('password')}
@@ -526,7 +582,7 @@ export default function Login() {
                     className="w-full px-3 py-2.5 pr-9 bg-transparent border-none focus:outline-none font-semibold text-sm text-on-surface"
                     placeholder="••••••••"
                   />
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
@@ -540,19 +596,19 @@ export default function Login() {
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
-                
+
                 {isRegistering && password && (
                   <div className="space-y-1 mt-1 px-0.5">
                     <div className="flex justify-between items-center text-[11px] font-semibold text-on-surface-variant">
                       <span>Strength: {strengthLabel}</span>
                     </div>
-                    <div className="h-1 w-full bg-neutral-200 rounded-full overflow-hidden flex gap-0.5">
+                    <div className="h-1 w-full bg-primary/15 rounded-full overflow-hidden flex gap-0.5">
                       {[1, 2, 3, 4].map((i) => (
-                        <div 
-                          key={i} 
+                        <div
+                          key={i}
                           className={cn(
-                            "h-full flex-1 transition-colors duration-300",
-                            i <= passwordStrength ? strengthColor : "bg-transparent"
+                            'h-full flex-1 transition-colors duration-300',
+                            i <= passwordStrength ? strengthColor : 'bg-transparent'
                           )}
                         />
                       ))}
@@ -564,10 +620,16 @@ export default function Login() {
               <button
                 disabled={loading}
                 type="submit"
-                className="w-full bg-primary text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2 cursor-pointer"
+                className="w-full bg-primary text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-70 mt-2 cursor-pointer"
               >
-                {loading ? 'Processing...' : isRegistering ? 'Complete Sign Up' : 'Sign In'}
-                <LogIn size={16} />
+                {loading ? (
+                  <LiquidPillLoader inline tone="white" size="xs" label={isRegistering ? 'Creating Account...' : 'Signing In...'} />
+                ) : (
+                  <>
+                    {isRegistering ? 'Complete Sign Up' : 'Sign In'}
+                    <LogIn size={16} />
+                  </>
+                )}
               </button>
             </form>
           )}
@@ -575,21 +637,29 @@ export default function Login() {
           {!showForgotPassword && (
             <div className="mt-5 flex flex-col gap-2.5">
               <div className="relative py-1">
-                <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-neutral-200"></span></div>
-                <div className="relative flex justify-center text-xs font-medium"><span className="bg-white px-3 text-on-surface-variant">Or continue with</span></div>
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-primary/15"></span>
+                </div>
+                <div className="relative flex justify-center text-xs font-medium">
+                  <span className="bg-[#FFFFFF] px-3 text-on-surface-variant">Or continue with</span>
+                </div>
               </div>
 
               <button
                 onClick={handleGoogleLogin}
                 disabled={loading}
-                className="w-full bg-white border border-neutral-300 text-on-surface font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-neutral-50 transition-colors text-xs shadow-sm cursor-pointer"
+                className="w-full bg-[#FFFFFF] border border-primary/20 text-on-surface font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-primary/5 transition-colors text-xs shadow-sm cursor-pointer disabled:opacity-60"
               >
                 <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-4 h-4" />
                 Sign in with Google
               </button>
 
               <button
-                onClick={() => { setIsRegistering(!isRegistering); setError(''); setSuccess(''); }}
+                onClick={() => {
+                  setIsRegistering(!isRegistering);
+                  setError('');
+                  setSuccess('');
+                }}
                 className="text-xs text-primary font-semibold text-center hover:bg-primary/5 py-2 rounded-lg transition-colors cursor-pointer"
               >
                 {isRegistering ? 'Already have an account? Sign In' : 'Need access? Request an Account'}

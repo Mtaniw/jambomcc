@@ -39,13 +39,13 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 overscroll-contain">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-neutral-950/50 animate-in fade-in duration-200"
+        className="absolute inset-0 bg-neutral-950/45 backdrop-blur-[3px] animate-in fade-in duration-200"
         onClick={onClose}
       />
       
       {/* Modal Content */}
       <div className={cn(
-        "relative bg-white rounded-xl sm:rounded-2xl border border-primary/20 w-full min-w-0 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[92dvh] sm:max-h-[90dvh]",
+        "relative glass-surface rounded-xl sm:rounded-2xl border border-primary/20 w-full min-w-0 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[92dvh] sm:max-h-[90dvh]",
         maxWidth
       )}>
         {/* Header */}

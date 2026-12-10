@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
-import { auth } from '../firebase';
+import { normalizePageAccessValue, resolvePageAccess, useAuth } from '../hooks/useAuth';
+import { auth, db } from '../firebase';
 import { signOut } from 'firebase/auth';
 import { 
   Home as HomeIcon,
@@ -21,20 +21,24 @@ import {
   AlertTriangle,
   FileText,
   Calendar,
-  ThermometerSnowflake
+  ThermometerSnowflake,
+  WifiOff,
+  CloudUpload
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Logo } from './Logo';
 import { cn } from '../lib/utils';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
-import { db } from '../firebase';
-import { useSettings } from '../hooks/useSettings';
+import { getResolvedFooterText, useSettings } from '../hooks/useSettings';
+import { useOfflineSync } from '../hooks/useOfflineSync';
+import { MotionBadge } from './MicroMotions';
 
 const LOGO_URL = "https://lh3.googleusercontent.com/aida/ADBb0uiCdrgZRYj1Imqfwxw4sPIxAsPSjWWx9Pr0aWPDVa5-_Rm1bTwdZ2TLFhW-9ZAB_si9aC0BQ7OWnieEDClcJUNnVYZzCYGEOjCz46Rk3kz9jlvRTOYiGQbxtD6JkkLePDVYyPSa7uVt_Pn-CX089J9DKeBzfM7WtFQYcyTlaKUlN2Wwq8U5CzbopOmTC6RxHGJ2jHxaMWLhsCZWoJszc9TiUnsh8yKObLs_z8gAyDRt_1eCr6CAfRAoctphD9HyqNGn5mbYYfZvzw";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { profile, effectiveRole, permissions } = useAuth();
   const { settings: globalSettings } = useSettings();
+  const { isOnline, pendingCount, hasPendingWrites } = useOfflineSync();
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -108,17 +112,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     const isPrimaryAdmin = profile.email?.toLowerCase() === 'mtaniwambura@gmail.com';
     if (effectiveRole === 'Admin' || effectiveRole === 'Super User' || isPrimaryAdmin) return true;
 
-    // Check custom user permissions first
-    if (profile.customPermissions?.pages) {
-      const pageName = item.name === 'Admin Panel' ? 'Admin' : item.name;
-      const hasCustomPerm = profile.customPermissions.pages[pageName];
-      if (hasCustomPerm !== undefined) return hasCustomPerm;
-    }
+    const pageKey = item.name === 'Admin Panel' ? 'Admin' : item.name === 'Goods Received' ? 'Factory Intake' : item.name === 'Funds Received' ? 'Funds' : item.name;
+
+    // Check granular custom permissions first
+    const resolved = resolvePageAccess(profile, effectiveRole, permissions, pageKey);
+    if (resolved.hasCustomOverride) return resolved.canViewPage;
 
     // Check granular role-based permissions if they exist
-    if (permissions && effectiveRole && permissions[effectiveRole]) {
-      const hasPerm = permissions[effectiveRole].pages?.[item.name === 'Admin Panel' ? 'Admin' : item.name];
-      if (hasPerm !== undefined) return hasPerm;
+    if (permissions && effectiveRole && permissions[effectiveRole]?.pages?.[pageKey] !== undefined) {
+      return normalizePageAccessValue(permissions[effectiveRole].pages[pageKey]) !== 'none';
     }
 
     return item.roles.includes(effectiveRole as string);
@@ -254,8 +256,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 bg-white pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
-        {/* Clean Top Bar */}
-        <header className="bg-white border-b border-primary/15 px-3 sm:px-4 md:px-6 h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden shadow-[0_1px_2px_rgba(192,23,26,0.04)]">
+        {/* Clean Frosted Glass Top Bar */}
+        <header className="glass-bar border-b border-primary/15 px-3 sm:px-4 md:px-6 h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden shadow-[0_1px_6px_rgba(192,23,26,0.06)]">
           <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
             <div className="md:hidden p-1 bg-primary/[0.04] rounded-md border border-primary/20 shrink-0">
               <img
@@ -293,22 +295,44 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
             <div className="h-6 w-px bg-primary/15 hidden sm:block"></div>
 
+            {(!isOnline || hasPendingWrites) && (
+              <div
+                className={cn(
+                  'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border animate-micro-pop',
+                  !isOnline
+                    ? 'bg-amber-50/90 border-amber-300 text-amber-800'
+                    : 'bg-primary/[0.06] border-primary/25 text-primary'
+                )}
+              >
+                {!isOnline ? <WifiOff size={12} /> : <CloudUpload size={12} />}
+                <span className="tabular-nums">
+                  {!isOnline
+                    ? `Offline${pendingCount > 0 ? ` · ${pendingCount} queued` : ''}`
+                    : `Syncing ${pendingCount}`}
+                </span>
+              </div>
+            )}
+
             {/* Online Users */}
             <div className="relative" ref={dropdownRef}>
               <button 
                 onClick={() => setShowOnlineUsers(!showOnlineUsers)}
-                className="flex items-center gap-2 bg-primary/[0.04] px-2.5 py-1.5 rounded-lg border border-primary/20 hover:border-primary/40 transition-colors text-left group"
+                className="flex items-center gap-2 glass-pill px-2.5 py-1.5 rounded-lg hover:border-primary/40 transition-colors text-left group"
               >
                 <div className="text-primary">
                   <Users size={15} />
                 </div>
-                <span className="text-xs font-semibold text-on-surface leading-none tabular-nums">
-                  {filteredOnlineUsers.length} <span className="hidden sm:inline">Online</span>
+                <MotionBadge
+                  count={filteredOnlineUsers.length}
+                  className="bg-primary text-white"
+                />
+                <span className="text-xs font-semibold text-on-surface leading-none hidden sm:inline">
+                  Online
                 </span>
               </button>
 
               {showOnlineUsers && (
-                <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white rounded-xl shadow-lg border border-primary/20 overflow-hidden z-[60]">
+                <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] glass-surface rounded-xl shadow-lg border border-primary/20 overflow-hidden z-[60] animate-in zoom-in-95 duration-150">
                   <div className="px-4 py-3 bg-gradient-to-r from-[#C0171A] to-[#98000b] text-white border-b border-primary-container flex items-center justify-between">
                     <div>
                       <h3 className="text-xs font-bold text-white">Online Users</h3>
@@ -321,9 +345,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   
                   <div className="max-h-[320px] overflow-y-auto custom-scrollbar-light p-1.5">
                     {filteredOnlineUsers.length > 0 ? (
-                      <div className="divide-y divide-neutral-100">
+                      <div className="divide-y divide-primary/10">
                         {filteredOnlineUsers.sort((a, b) => (a.fullName || '').localeCompare(b.fullName || '')).map((user, idx) => (
-                          <div key={user.uid || idx} className="flex items-center gap-2.5 p-2 hover:bg-primary/[0.03] rounded-lg transition-colors">
+                          <div key={user.uid || idx} className="flex items-center gap-2.5 p-2 hover:bg-primary/[0.04] rounded-lg transition-colors">
                             <div className="flex-shrink-0">
                               <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
                                 {(user.fullName || user.username || '?').charAt(0).toUpperCase()}
@@ -347,12 +371,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                       </div>
                     ) : (
                       <div className="py-8 text-center">
-                        <Users size={20} className="mx-auto text-neutral-300 mb-2" />
+                        <Users size={20} className="mx-auto text-primary/35 mb-2" />
                         <p className="text-xs text-on-surface-variant">No users online</p>
                       </div>
                     )}
                   </div>
-                  <div className="p-2 border-t border-neutral-200 bg-surface-container-low">
+                  <div className="p-2 border-t border-primary/15 bg-primary/[0.03]">
                     <button 
                       onClick={() => setShowOnlineUsers(false)}
                       className="w-full py-1.5 text-xs font-semibold text-center text-on-surface-variant hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"
@@ -390,9 +414,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </main>
 
         {/* Footer */}
-        <footer className="bg-white py-2.5 px-4 sm:px-6 border-t border-primary/15 print:hidden">
+        <footer className="glass-bar py-2.5 px-4 sm:px-6 border-t border-primary/15 print:hidden">
           <div className="text-center text-xs text-on-surface-variant font-medium">
-            © 2026 Jambo Group · MCC Management System
+            {getResolvedFooterText(globalSettings)}
           </div>
         </footer>
       </div>
@@ -401,7 +425,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {(visibleMobileTabs.length > 0 || secondaryMobileTabs.length > 0) && (
         <nav
           aria-label="Mobile navigation"
-          className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-outline-variant/20 shadow-[0_-4px_20px_-4px_rgba(0,0,0,0.08)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+          className="fixed bottom-0 inset-x-0 z-40 glass-bar border-t border-primary/15 shadow-[0_-4px_20px_-4px_rgba(192,23,26,0.12)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
         >
           <div className="flex items-center gap-1.5 h-14 px-2">
             {visibleMobileTabs.map((item) => {

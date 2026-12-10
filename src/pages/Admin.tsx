@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, setDoc, query, where, writeBatch, getDocs, getCountFromServer, getAggregateFromServer, sum, orderBy } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth, normalizeRoleName } from '../hooks/useAuth';
+import { useAuth, normalizeRoleName, normalizePageAccessValue, PageAccessLevel } from '../hooks/useAuth';
 import { Link, useSearchParams } from 'react-router-dom';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
 import {
   DEFAULT_GLOBAL_SETTINGS,
   DEFAULT_HOMEPAGE_CONTENT,
+  DEFAULT_HOMEPAGE_CONTENT_SW,
   DEFAULT_HOMEPAGE_SECTIONS,
   DEFAULT_PRODUCTS,
   DEFAULT_STAFF_SLIDES,
+  DEFAULT_STAFF_SLIDES_SW,
   DairyProductCategory,
   DairyProductConfig,
   FarmerStepItem,
@@ -23,13 +25,14 @@ import {
   StaffStandardIcon,
   StaffStandardItem,
   getFirestorePayloadBytes,
+  getResolvedFooterText,
   mergeSettings,
   usePublicStats,
 } from '../hooks/useSettings';
 import { getTanzaniaDate, getTanzaniaTodayStr } from '../lib/dateUtils';
 import { format, subDays } from 'date-fns';
 import {
-  Plus, Trash2, Check, X, Shield, MapPin, Users, Edit2, Phone, Tag, ToggleLeft, ToggleRight,
+  Plus, Trash2, Check, X, Shield, MapPin, Users, Edit2, Phone, Tag,
   UserCog, Settings, Search, Truck, ChevronLeft, ChevronRight, FileText, BarChart3, ShieldCheck,
   Milk, AlertTriangle, Calendar, RefreshCw, PackageCheck, Globe, ArrowUp, ArrowDown, Eye, EyeOff,
   Upload, ExternalLink, Save, Palette, GripVertical
@@ -37,6 +40,8 @@ import {
 import { cn, formatNumber } from '../lib/utils';
 import { extractColorsFromImage } from '../lib/colorExtractor';
 import { syncPublicStatsToFirestore } from '../lib/syncPublicStats';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { MotionBadge, ToggleSwitch } from '../components/MicroMotions';
 import heroDropoffImg from '../assets/images/hero_milk_dropoff_1795078323173.jpg';
 import coolingTanksImg from '../assets/images/mcc_cooling_tanks_1795078323678.jpg';
 import chillingTempImg from '../assets/images/mcc_chilling_temp_check_1795097823145.jpg';
@@ -52,7 +57,13 @@ export default function Admin() {
                         (profile?.email?.toLowerCase() === 'mtaniwambura@gmail.com');
   const [searchParams, setSearchParams] = useSearchParams();
 
-  if (loading) return <div className="flex justify-center p-12"><Plus className="animate-spin text-primary" /></div>;
+  if (loading) {
+    return (
+      <div className="flex justify-center p-12">
+        <LiquidPillLoader size="md" label="Loading Admin Panel..." />
+      </div>
+    );
+  }
 
   if (!isActualAdmin) {
     return (
@@ -109,6 +120,7 @@ export default function Admin() {
   const [productPalettes, setProductPalettes] = useState<Record<string, string[]>>({});
   const [extractingProductId, setExtractingProductId] = useState<string | null>(null);
   const [activeSectionModalId, setActiveSectionModalId] = useState<HomepageSectionConfig['id'] | null>(null);
+  const [homepageEditLang, setHomepageEditLang] = useState<'en' | 'sw'>('en');
   const [draggedSectionIdx, setDraggedSectionIdx] = useState<number | null>(null);
   const [dragOverSectionIdx, setDragOverSectionIdx] = useState<number | null>(null);
   const { stats: livePublicStats } = usePublicStats();
@@ -747,11 +759,29 @@ export default function Admin() {
     });
   };
 
+  const isSwEdit = homepageEditLang === 'sw';
+  const activeHomepageContent = isSwEdit
+    ? (settings.homepageContentSw || DEFAULT_HOMEPAGE_CONTENT_SW)
+    : (settings.homepageContent || DEFAULT_HOMEPAGE_CONTENT);
+  const activeDefaultContent = isSwEdit ? DEFAULT_HOMEPAGE_CONTENT_SW : DEFAULT_HOMEPAGE_CONTENT;
+  const activeDefaultStaffSlides = isSwEdit ? DEFAULT_STAFF_SLIDES_SW : DEFAULT_STAFF_SLIDES;
+
   const updateHomepageContent = <K extends keyof HomepageContentConfig>(
     key: K,
     updater: (prevSection: HomepageContentConfig[K]) => HomepageContentConfig[K]
   ) => {
     updateSettingsDraft(prev => {
+      if (homepageEditLang === 'sw') {
+        const currentContent = prev.homepageContentSw || DEFAULT_HOMEPAGE_CONTENT_SW;
+        const baseSection = (currentContent[key] || DEFAULT_HOMEPAGE_CONTENT_SW[key]) as HomepageContentConfig[K];
+        return {
+          ...prev,
+          homepageContentSw: {
+            ...currentContent,
+            [key]: updater(baseSection),
+          },
+        };
+      }
       const currentContent = prev.homepageContent || DEFAULT_HOMEPAGE_CONTENT;
       const baseSection = (currentContent[key] || DEFAULT_HOMEPAGE_CONTENT[key]) as HomepageContentConfig[K];
       return {
@@ -822,10 +852,12 @@ export default function Admin() {
       const newStep: FarmerStepItem = {
         id: `step-${Date.now()}`,
         stepNumber: nextNum < 10 ? `0${nextNum}.` : `${nextNum}.`,
-        metaText: 'MCC Gate Standard',
+        metaText: isSwEdit ? 'Kiwango cha Kituo MCC' : 'MCC Gate Standard',
         accentTone: 'green',
-        title: 'New Farmer Step',
-        description: 'Describe how farmers complete this collection or quality step.',
+        title: isSwEdit ? 'Hatua Mpya ya Mkulima' : 'New Farmer Step',
+        description: isSwEdit
+          ? 'Elezea jinsi wakulima wanavyokamilisha hatua hii ya ukusanyaji au ubora.'
+          : 'Describe how farmers complete this collection or quality step.',
       };
       return { ...prev, steps: [...prev.steps, newStep] };
     });
@@ -864,14 +896,16 @@ export default function Admin() {
 
   const handleAddStaffSlide = () => {
     updateHomepageContent('staff', prev => {
-      const currentSlides = prev.slides || DEFAULT_STAFF_SLIDES;
+      const currentSlides = prev.slides || activeDefaultStaffSlides;
       const newSlide: StaffSlideItem = {
         id: `staff-slide-${Date.now()}`,
-        header: 'New Operational Standard',
-        highlightLabel: 'MCC Compliance',
+        header: isSwEdit ? 'Kiwango Kipya cha Uendeshaji' : 'New Operational Standard',
+        highlightLabel: isSwEdit ? 'Uzingatiaji wa MCC' : 'MCC Compliance',
         highlightColor: 'green',
         icon: 'shield',
-        summary: 'Describe the cold-chain procedure, target metric, or verification step for MCC staff.',
+        summary: isSwEdit
+          ? 'Elezea utaratibu wa mnyororo baridi, lengo la kipimo, au hatua ya uhakiki kwa wafanyakazi.'
+          : 'Describe the cold-chain procedure, target metric, or verification step for MCC staff.',
         imageUrl: 'preset:cooling-tanks',
       };
       return { ...prev, slides: [...currentSlides, newSlide] };
@@ -880,7 +914,7 @@ export default function Admin() {
 
   const handleUpdateStaffSlide = (idx: number, field: keyof StaffSlideItem, value: any) => {
     updateHomepageContent('staff', prev => {
-      const currentSlides = prev.slides || DEFAULT_STAFF_SLIDES;
+      const currentSlides = prev.slides || activeDefaultStaffSlides;
       return {
         ...prev,
         slides: currentSlides.map((sl, i) => (i === idx ? { ...sl, [field]: value } : sl)),
@@ -890,7 +924,7 @@ export default function Admin() {
 
   const handleDeleteStaffSlide = (idx: number) => {
     updateHomepageContent('staff', prev => {
-      const currentSlides = prev.slides || DEFAULT_STAFF_SLIDES;
+      const currentSlides = prev.slides || activeDefaultStaffSlides;
       if (currentSlides.length <= 1) return prev;
       return {
         ...prev,
@@ -901,7 +935,7 @@ export default function Admin() {
 
   const handleMoveStaffSlide = (idx: number, dir: 'up' | 'down') => {
     updateHomepageContent('staff', prev => {
-      const list = [...(prev.slides || DEFAULT_STAFF_SLIDES)];
+      const list = [...(prev.slides || activeDefaultStaffSlides)];
       const target = dir === 'up' ? idx - 1 : idx + 1;
       if (target < 0 || target >= list.length) return prev;
       [list[idx], list[target]] = [list[target], list[idx]];
@@ -924,10 +958,12 @@ export default function Admin() {
       const newStd: StaffStandardItem = {
         id: `std-${Date.now()}`,
         icon: 'shield',
-        title: 'New Hygiene Standard',
-        metricLabel: 'Verified Every Shift',
+        title: isSwEdit ? 'Kiwango Kipya cha Usafi' : 'New Hygiene Standard',
+        metricLabel: isSwEdit ? 'Huhakikiwa Kila Zamu' : 'Verified Every Shift',
         metricColor: 'green',
-        description: 'Operational cold-chain requirement for collection center teams.',
+        description: isSwEdit
+          ? 'Mahitaji ya mnyororo baridi kwa timu za vituo vya ukusanyaji.'
+          : 'Operational cold-chain requirement for collection center teams.',
       };
       return { ...prev, standards: [...prev.standards, newStd] };
     });
@@ -1014,9 +1050,12 @@ export default function Admin() {
       accentLabel: 'Fresh Red Accent',
       accentHex: '#D9232E',
       tagline: 'Fresh Tanzanian dairy crafted at Jamukaya HQ.',
+      taglineSw: 'Maziwa halisi ya Kitanzania yanayoandaliwa kiwandani Jamukaya HQ.',
       packSizes: '250 ml · 500 ml',
       shelfLife: '6 Months Ambient',
+      shelfLifeSw: 'Miezi 6 Kwenye Joto la Kawaida',
       storageType: 'No Refrigeration Needed Unopened',
+      storageTypeSw: 'Haihitaji Jokofu Kabla ya Kufunguliwa',
       imageUrl: defaultImg,
       active: true,
     };
@@ -1185,28 +1224,36 @@ export default function Admin() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1.5 p-1.5 bg-white rounded-xl overflow-x-auto no-scrollbar border border-primary/20 shadow-sm">
+      <div className="flex gap-1.5 p-1.5 glass-surface rounded-xl overflow-x-auto no-scrollbar border border-primary/20 shadow-sm">
         {[
-          { id: 'users', name: 'Users', icon: Shield },
-          { id: 'mccs', name: 'MCCs', icon: MapPin },
-          { id: 'drivers', name: 'Drivers', icon: Truck },
-          { id: 'sellers', name: 'Suppliers', icon: Users },
-          { id: 'inquiries', name: `Inquiries${inquiries.filter(i => i.status === 'New').length ? ` (${inquiries.filter(i => i.status === 'New').length})` : ''}`, icon: PackageCheck },
-          { id: 'homepage', name: 'Homepage', icon: Globe },
-          { id: 'settings', name: 'Settings', icon: Settings },
+          { id: 'users', name: 'Users', icon: Shield, badgeCount: 0 },
+          { id: 'mccs', name: 'MCCs', icon: MapPin, badgeCount: 0 },
+          { id: 'drivers', name: 'Drivers', icon: Truck, badgeCount: 0 },
+          { id: 'sellers', name: 'Suppliers', icon: Users, badgeCount: 0 },
+          { id: 'inquiries', name: 'Inquiries', icon: PackageCheck, badgeCount: inquiries.filter(i => i.status === 'New').length },
+          { id: 'homepage', name: 'Homepage', icon: Globe, badgeCount: 0 },
+          { id: 'settings', name: 'Settings', icon: Settings, badgeCount: 0 },
         ].map(tab => (
           <button
             key={tab.id}
             onClick={() => handleTabChange(tab.id)}
             className={cn(
-              "flex items-center gap-2 px-4 sm:px-5 py-2.5 font-bold text-xs transition-all rounded-lg whitespace-nowrap shrink-0",
+              "flex items-center gap-2 px-4 sm:px-5 py-2.5 font-bold text-xs transition-all rounded-lg whitespace-nowrap shrink-0 cursor-pointer",
               activeTab === tab.id 
                 ? "bg-primary text-white shadow-sm" 
                 : "text-on-surface-variant hover:bg-primary/5 hover:text-primary"
             )}
           >
             <tab.icon size={15} />
-            {tab.name}
+            <span>{tab.name}</span>
+            {tab.badgeCount > 0 && (
+              <MotionBadge
+                count={tab.badgeCount}
+                className={cn(
+                  activeTab === tab.id ? 'bg-white text-primary' : 'bg-primary text-white'
+                )}
+              />
+            )}
           </button>
         ))}
       </div>
@@ -1214,7 +1261,7 @@ export default function Admin() {
       {/* User Management */}
       {activeTab === 'users' && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
+          <div className="bg-white p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
             <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
               <input 
@@ -1224,7 +1271,7 @@ export default function Admin() {
                   setUserSearchTerm(e.target.value);
                   setUserPage(1);
                 }}
-                className="w-full pl-10 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm"
+                className="w-full pl-10 h-10 bg-white border border-primary/15 rounded-lg text-sm"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -1235,7 +1282,7 @@ export default function Admin() {
                   setUserRoleFilter(e.target.value);
                   setUserPage(1);
                 }}
-                className="bg-surface-container-low border border-neutral-200 rounded-lg px-3 py-2 text-xs font-semibold"
+                className="bg-white border border-primary/15 rounded-lg px-3 py-2 text-xs font-semibold"
               >
                 <option value="all">All Roles</option>
                 {roles.map(r => <option key={r} value={r}>{r}</option>)}
@@ -1249,7 +1296,7 @@ export default function Admin() {
                   setUserStatusFilter(e.target.value);
                   setUserPage(1);
                 }}
-                className="bg-surface-container-low border border-neutral-200 rounded-lg px-3 py-2 text-xs font-semibold"
+                className="bg-white border border-primary/15 rounded-lg px-3 py-2 text-xs font-semibold"
               >
                 <option value="all">All Status</option>
                 <option value="active">Active</option>
@@ -1265,13 +1312,13 @@ export default function Admin() {
                     handleMergeUsers(norahs[0].id, norahs[1].id);
                   }
                 }}
-                className="bg-white border border-neutral-200 hover:border-primary/40 text-primary px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
+                className="bg-white border border-primary/15 hover:border-primary/40 text-primary px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
               >
                 <Users size={14} /> Merge Norah Alfred
               </button>
             )}
           </div>
-          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-primary/15 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar-light">
             <table className="w-full text-left min-w-[640px]">
               <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
@@ -1283,9 +1330,9 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-primary/10">
                 {paginatedUsers.map(user => (
-                  <tr key={user.id} className="hover:bg-neutral-50/70 transition-colors">
+                  <tr key={user.id} className="hover:bg-primary/[0.03] transition-colors">
                     <td className="px-6 py-4">
                       <p className="text-sm font-bold">{user.fullName}</p>
                       <p className="text-xs text-on-surface-variant">{user.email}</p>
@@ -1296,7 +1343,7 @@ export default function Admin() {
                     <td className="px-6 py-4">
                       <div className="flex flex-wrap gap-1">
                         {user.mccIds?.map((id: string) => (
-                          <span key={id} className="text-[11px] bg-neutral-100 border border-neutral-200 text-on-surface px-2 py-0.5 rounded-md font-semibold">
+                          <span key={id} className="text-[11px] bg-primary/[0.06] border border-primary/15 text-on-surface px-2 py-0.5 rounded-md font-semibold">
                             {mccs.find(m => m.id === id)?.name || id || 'Unknown'}
                           </span>
                         ))}
@@ -1312,16 +1359,18 @@ export default function Admin() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button onClick={() => setSelectedUser({ ...user, role: normalizeRoleName(user.role) || user.role })} className="p-1 text-primary hover:bg-neutral-100 rounded" title="Edit User"><Edit2 size={16} /></button>
+                      <div className="flex items-center justify-end gap-2">
+                        <button onClick={() => setSelectedUser({ ...user, role: normalizeRoleName(user.role) || user.role })} className="p-1 text-primary hover:bg-primary/[0.06] rounded" title="Edit User"><Edit2 size={16} /></button>
                         {user.status === 'pending' && (
-                          <button onClick={() => handleUserStatus(user.id, 'active')} className="p-1 text-green-600 hover:bg-green-50 rounded" title="Activate"><Check size={16} /></button>
+                          <button onClick={() => handleUserStatus(user.id, 'active')} className="p-1 text-emerald-600 hover:bg-emerald-50 rounded" title="Approve & Activate"><Check size={16} /></button>
                         )}
-                        {user.status === 'active' && (
-                          <button onClick={() => handleUserStatus(user.id, 'inactive')} className="p-1 text-amber-600 hover:bg-amber-50 rounded" title="Deactivate"><ToggleLeft size={16} /></button>
-                        )}
-                        {user.status === 'inactive' && (
-                          <button onClick={() => handleUserStatus(user.id, 'active')} className="p-1 text-green-600 hover:bg-green-50 rounded" title="Activate"><ToggleRight size={16} /></button>
+                        {(user.status === 'active' || user.status === 'inactive') && (
+                          <ToggleSwitch
+                            size="sm"
+                            checked={user.status === 'active'}
+                            ariaLabel={`Toggle ${user.name || user.email} account active status`}
+                            onChange={(checked) => handleUserStatus(user.id, checked ? 'active' : 'inactive')}
+                          />
                         )}
                         <button onClick={() => handleDeleteUser(user.id)} className="p-1 text-error hover:bg-red-50 rounded" title="Delete Account"><Trash2 size={16} /></button>
                       </div>
@@ -1329,7 +1378,7 @@ export default function Admin() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-neutral-50 font-bold border-t border-neutral-200">
+              <tfoot className="bg-primary/[0.03] font-bold border-t border-primary/15">
                 <tr>
                   <td colSpan={2} className="px-6 py-4 text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
                   <td colSpan={3} className="px-6 py-4 text-right text-sm text-primary tabular-nums">
@@ -1343,7 +1392,7 @@ export default function Admin() {
           
           {/* User Pagination */}
           {filteredUsers.length > pageSize && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-neutral-200 rounded-xl shadow-sm">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-primary/15 rounded-xl shadow-sm">
               <p className="text-xs text-on-surface-variant text-center sm:text-left tabular-nums">
                 Showing <span className="font-bold text-on-surface">{(userPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(userPage * pageSize, filteredUsers.length)}</span> of <span className="font-bold text-on-surface">{filteredUsers.length}</span> users
               </p>
@@ -1351,7 +1400,7 @@ export default function Admin() {
                 <button 
                   disabled={userPage === 1}
                   onClick={() => setUserPage(p => p - 1)}
-                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
+                  className="p-2 rounded-lg border border-primary/15 disabled:opacity-30 hover:bg-primary/[0.04] transition-colors"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -1362,7 +1411,7 @@ export default function Admin() {
                       onClick={() => setUserPage(i + 1)}
                       className={cn(
                         "w-8 h-8 rounded-lg text-xs font-bold tabular-nums transition-all",
-                        userPage === i + 1 ? "bg-primary text-white shadow-sm" : "hover:bg-neutral-100 text-on-surface-variant"
+                        userPage === i + 1 ? "bg-primary text-white shadow-sm" : "hover:bg-primary/[0.06] text-on-surface-variant"
                       )}
                     >
                       {i + 1}
@@ -1372,7 +1421,7 @@ export default function Admin() {
                 <button 
                   disabled={userPage * pageSize >= filteredUsers.length}
                   onClick={() => setUserPage(p => p + 1)}
-                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
+                  className="p-2 rounded-lg border border-primary/15 disabled:opacity-30 hover:bg-primary/[0.04] transition-colors"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -1385,14 +1434,14 @@ export default function Admin() {
       {/* MCC Management */}
       {activeTab === 'mccs' && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
+          <div className="bg-white p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
             <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
               <input 
                 placeholder="Search MCCs by name or location..." 
                 value={mccSearchTerm}
                 onChange={e => setMccSearchTerm(e.target.value)}
-                className="w-full pl-10 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm"
+                className="w-full pl-10 h-10 bg-white border border-primary/15 rounded-lg text-sm"
               />
             </div>
             <button onClick={() => setIsAddingMcc(true)} className="w-full sm:w-auto bg-primary text-white px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-2 text-sm">
@@ -1422,7 +1471,7 @@ export default function Admin() {
                     placeholder="e.g. Kahama Main" 
                     value={selectedMcc ? (selectedMcc.name || '') : mccForm.name} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, name: e.target.value}) : setMccForm({...mccForm, name: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                     required 
                   />
                 </div>
@@ -1432,7 +1481,7 @@ export default function Admin() {
                     placeholder="e.g. Kahama, Shinyanga" 
                     value={selectedMcc ? (selectedMcc.location || '') : mccForm.location} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, location: e.target.value}) : setMccForm({...mccForm, location: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                     required 
                   />
                 </div>
@@ -1441,7 +1490,7 @@ export default function Admin() {
                   <select
                     value={selectedMcc ? (selectedMcc.status || 'Active') : mccForm.status}
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, status: e.target.value}) : setMccForm({...mccForm, status: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all"
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all"
                   >
                     <option value="Active">Active</option>
                     <option value="Coming Soon">Coming Soon</option>
@@ -1459,7 +1508,7 @@ export default function Admin() {
                     placeholder="e.g. Mwanza" 
                     value={selectedMcc ? (selectedMcc.region || '') : mccForm.region} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, region: e.target.value}) : setMccForm({...mccForm, region: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
                 <div className="space-y-1.5 min-w-0">
@@ -1468,7 +1517,7 @@ export default function Admin() {
                     placeholder="e.g. Nyamagana" 
                     value={selectedMcc ? (selectedMcc.district || '') : mccForm.district} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, district: e.target.value}) : setMccForm({...mccForm, district: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
                 <div className="space-y-1.5 min-w-0">
@@ -1477,7 +1526,7 @@ export default function Admin() {
                     placeholder="06:00 – 10:30" 
                     value={selectedMcc ? (selectedMcc.hours || '') : mccForm.hours} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, hours: e.target.value}) : setMccForm({...mccForm, hours: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
                 <div className="space-y-1.5 min-w-0">
@@ -1486,12 +1535,12 @@ export default function Admin() {
                     placeholder="+255 7XX..." 
                     value={selectedMcc ? (selectedMcc.phone || '') : mccForm.phone} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, phone: e.target.value}) : setMccForm({...mccForm, phone: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3.5 sm:p-4 bg-neutral-50 border border-neutral-200 rounded-xl">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3.5 sm:p-4 bg-primary/[0.03] border border-primary/15 rounded-xl">
                 {[
                   { label: 'Manager', field: 'manager' },
                   { label: 'Cashier', field: 'cashier' },
@@ -1506,14 +1555,14 @@ export default function Admin() {
                     <input 
                       value={selectedMcc ? (selectedMcc as any)[role.field] || '' : (mccForm as any)[role.field] || ''} 
                       onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, [role.field]: e.target.value}) : setMccForm({...mccForm, [role.field]: e.target.value})}
-                      className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg p-2.5 text-xs font-semibold focus:ring-2 focus:ring-primary/10 transition-all"
+                      className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-xs font-semibold focus:ring-2 focus:ring-primary/10 transition-all"
                       placeholder={`Assign name...`}
                     />
                   </div>
                 ))}
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
+              <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
                 {selectedMcc && (
                   <button
                     type="button"
@@ -1523,7 +1572,7 @@ export default function Admin() {
                     <Trash2 size={16} /> Delete
                   </button>
                 )}
-                <button type="button" onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-all">Cancel</button>
+                <button type="button" onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-primary/15 hover:bg-primary/[0.04] rounded-lg transition-all">Cancel</button>
                 <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3 rounded-lg font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
                   <Check size={16} /> {selectedMcc ? 'Update MCC' : 'Save MCC Center'}
                 </button>
@@ -1536,7 +1585,7 @@ export default function Admin() {
       {/* MCC Delete Confirmation Modal */}
       {mccToDelete && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-2 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[120] overscroll-contain animate-in fade-in duration-200">
-          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-sm min-w-0 max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-primary/15 w-full max-w-sm min-w-0 max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-3 text-error">
               <AlertTriangle size={22} className="shrink-0" />
               <h3 className="text-lg font-black">Delete MCC Center</h3>
@@ -1544,12 +1593,12 @@ export default function Admin() {
             <p className="text-sm text-on-surface-variant mb-5">
               Are you sure you want to permanently delete <span className="font-bold text-on-surface">{mccToDelete.name}</span>? This action cannot be undone.
             </p>
-            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-3 border-t border-neutral-200">
+            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-3 border-t border-primary/15">
               <button
                 type="button"
                 onClick={() => setMccToDelete(null)}
                 disabled={isDeletingMcc}
-                className="w-full sm:flex-1 py-2.5 rounded-lg border border-neutral-200 font-bold text-xs text-on-surface-variant hover:bg-neutral-50 transition-colors"
+                className="w-full sm:flex-1 py-2.5 rounded-lg border border-primary/15 font-bold text-xs text-on-surface-variant hover:bg-primary/[0.04] transition-colors"
               >
                 Cancel
               </button>
@@ -1584,20 +1633,20 @@ export default function Admin() {
               <div className="space-y-3.5 sm:space-y-4">
                 <div className="space-y-1.5 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant">Driver Name</label>
-                  <input placeholder="Full Name" value={selectedDriver ? selectedDriver.name : driverForm.name} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, name: e.target.value}) : setDriverForm({...driverForm, name: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" required />
+                  <input placeholder="Full Name" value={selectedDriver ? selectedDriver.name : driverForm.name} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, name: e.target.value}) : setDriverForm({...driverForm, name: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold" required />
                 </div>
                 <div className="space-y-1.5 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant">Phone Number</label>
-                  <input placeholder="e.g. 0712..." value={selectedDriver ? selectedDriver.phone : driverForm.phone} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, phone: e.target.value}) : setDriverForm({...driverForm, phone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" required />
+                  <input placeholder="e.g. 0712..." value={selectedDriver ? selectedDriver.phone : driverForm.phone} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, phone: e.target.value}) : setDriverForm({...driverForm, phone: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold" required />
                 </div>
                 <div className="space-y-1.5 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant">Tanker Reg No</label>
-                  <input placeholder="e.g. T 123 ABC" value={selectedDriver ? selectedDriver.tankerReg : driverForm.tankerReg} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, tankerReg: e.target.value}) : setDriverForm({...driverForm, tankerReg: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" required />
+                  <input placeholder="e.g. T 123 ABC" value={selectedDriver ? selectedDriver.tankerReg : driverForm.tankerReg} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, tankerReg: e.target.value}) : setDriverForm({...driverForm, tankerReg: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold" required />
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
-                <button type="button" onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
+                <button type="button" onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-primary/15 rounded-lg hover:bg-primary/[0.04]">Cancel</button>
                 <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3 rounded-lg font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
                   <Check size={16} /> {selectedDriver ? 'Update Driver' : 'Save Driver'}
                 </button>
@@ -1612,7 +1661,7 @@ export default function Admin() {
               <div
                 key={mcc.id}
                 onClick={() => setSelectedMcc(mcc)}
-                className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm space-y-4 group relative cursor-pointer hover:border-primary/40 hover:shadow-md transition-all"
+                className="bg-white p-6 rounded-xl border border-primary/15 shadow-sm space-y-4 group relative cursor-pointer hover:border-primary/40 hover:shadow-md transition-all"
               >
                 <div className="flex justify-between items-start gap-2">
                   <div className="min-w-0">
@@ -1634,7 +1683,7 @@ export default function Admin() {
                           setSelectedMcc(mcc);
                         }}
                         title="Edit MCC"
-                        className="p-1.5 bg-neutral-100 text-primary hover:bg-neutral-200/70 rounded-lg transition-colors"
+                        className="p-1.5 bg-primary/[0.06] text-primary hover:bg-primary/10 rounded-lg transition-colors"
                       >
                         <Edit2 size={14} />
                       </button>
@@ -1645,7 +1694,7 @@ export default function Admin() {
                           setMccToDelete(mcc);
                         }}
                         title="Delete MCC"
-                        className="p-1.5 bg-neutral-100 text-error hover:bg-red-50 rounded-lg transition-colors"
+                        className="p-1.5 bg-primary/[0.06] text-error hover:bg-red-50 rounded-lg transition-colors"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1653,7 +1702,7 @@ export default function Admin() {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-neutral-200 text-xs">
+                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-primary/15 text-xs">
                   <div className="space-y-0.5">
                     <p className="text-on-surface-variant font-semibold text-[11px]">Manager</p>
                     <p className="font-medium truncate">{mcc.manager || '---'}</p>
@@ -1674,7 +1723,7 @@ export default function Admin() {
               </div>
             ))}
             {filteredMccs.length === 0 && (
-              <div className="lg:col-span-3 py-20 text-center bg-neutral-50 rounded-xl border border-neutral-200">
+              <div className="lg:col-span-3 py-20 text-center bg-primary/[0.03] rounded-xl border border-primary/15">
                 <Search size={40} className="mx-auto mb-4 text-on-surface-variant opacity-30" />
                 <p className="text-on-surface-variant font-medium">No MCCs found matching your search.</p>
               </div>
@@ -1692,17 +1741,17 @@ export default function Admin() {
             </button>
           </div>
           {isAddingDriver && (
-            <form onSubmit={handleAddDriver} className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4">
-              <input placeholder="Driver Name" value={driverForm.name} onChange={e => setDriverForm({...driverForm, name: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
-              <input placeholder="Phone" value={driverForm.phone} onChange={e => setDriverForm({...driverForm, phone: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
-              <input placeholder="Tanker Reg No" value={driverForm.tankerReg} onChange={e => setDriverForm({...driverForm, tankerReg: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+            <form onSubmit={handleAddDriver} className="bg-white p-6 rounded-xl border border-primary/15 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4">
+              <input placeholder="Driver Name" value={driverForm.name} onChange={e => setDriverForm({...driverForm, name: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Phone" value={driverForm.phone} onChange={e => setDriverForm({...driverForm, phone: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Tanker Reg No" value={driverForm.tankerReg} onChange={e => setDriverForm({...driverForm, tankerReg: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
               <div className="flex gap-2 md:col-span-3 justify-end">
-                <button type="button" onClick={() => setIsAddingDriver(false)} className="px-4 py-2 rounded-lg border border-neutral-200 text-xs font-bold">Cancel</button>
+                <button type="button" onClick={() => setIsAddingDriver(false)} className="px-4 py-2 rounded-lg border border-primary/15 text-xs font-bold">Cancel</button>
                 <button type="submit" className="bg-primary text-white px-6 py-2 rounded-lg font-bold text-xs">Save Driver</button>
               </div>
             </form>
           )}
-          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-primary/15 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar-light">
             <table className="w-full text-left min-w-[540px]">
               <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
@@ -1713,15 +1762,15 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-primary/10">
                 {drivers.map(driver => (
-                  <tr key={driver.id} className="hover:bg-neutral-50/70 transition-colors">
+                  <tr key={driver.id} className="hover:bg-primary/[0.03] transition-colors">
                     <td className="px-6 py-4 text-sm font-bold">{driver.name}</td>
                     <td className="px-6 py-4 text-sm tabular-nums">{driver.phone}</td>
                     <td className="px-6 py-4 text-sm font-medium text-primary">{driver.tankerReg}</td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => setSelectedDriver(driver)} className="p-1 text-primary hover:bg-neutral-100 rounded"><Edit2 size={16} /></button>
+                        <button onClick={() => setSelectedDriver(driver)} className="p-1 text-primary hover:bg-primary/[0.06] rounded"><Edit2 size={16} /></button>
                         <button onClick={() => handleDeleteDriver(driver.id)} className="p-1 text-error hover:bg-red-50 rounded"><Trash2 size={16} /></button>
                       </div>
                     </td>
@@ -1738,7 +1787,7 @@ export default function Admin() {
       {activeTab === 'sellers' && (
         <div className="space-y-4">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="bg-white p-2 rounded-xl border border-neutral-200 shadow-sm flex flex-col md:flex-row gap-4 flex-1 w-full">
+            <div className="bg-white p-2 rounded-xl border border-primary/15 shadow-sm flex flex-col md:flex-row gap-4 flex-1 w-full">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
                 <input 
@@ -1748,7 +1797,7 @@ export default function Admin() {
                     setSellerSearchTerm(e.target.value);
                     setSellerPage(1);
                   }}
-                  className="w-full pl-10 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm"
+                  className="w-full pl-10 h-10 bg-white border border-primary/15 rounded-lg text-sm"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -1759,7 +1808,7 @@ export default function Admin() {
                     setSellerStatusFilter(e.target.value as any);
                     setSellerPage(1);
                   }}
-                  className="bg-surface-container-low border border-neutral-200 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-primary/20"
+                  className="bg-white border border-primary/15 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="all">All Sellers</option>
                   <option value="active">Active Only</option>
@@ -1785,19 +1834,19 @@ export default function Admin() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
                 <div className="space-y-1.5 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant">Supplier Name</label>
-                  <input placeholder="Name" value={selectedSeller ? selectedSeller.name : sellerForm.name} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, name: e.target.value}) : setSellerForm({...sellerForm, name: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" required />
+                  <input placeholder="Name" value={selectedSeller ? selectedSeller.name : sellerForm.name} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, name: e.target.value}) : setSellerForm({...sellerForm, name: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold" required />
                 </div>
                 <div className="space-y-1.5 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant">Phone Number</label>
-                  <input placeholder="Phone" value={selectedSeller ? selectedSeller.phone : sellerForm.phone} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, phone: e.target.value}) : setSellerForm({...sellerForm, phone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" />
+                  <input placeholder="Phone" value={selectedSeller ? selectedSeller.phone : sellerForm.phone} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, phone: e.target.value}) : setSellerForm({...sellerForm, phone: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold" />
                 </div>
                 <div className="space-y-1.5 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant">Location / Village</label>
-                  <input placeholder="Location" value={selectedSeller ? selectedSeller.location : sellerForm.location} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, location: e.target.value}) : setSellerForm({...sellerForm, location: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" />
+                  <input placeholder="Location" value={selectedSeller ? selectedSeller.location : sellerForm.location} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, location: e.target.value}) : setSellerForm({...sellerForm, location: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold" />
                 </div>
                 <div className="space-y-1.5 min-w-0">
                   <label className="text-xs font-semibold text-on-surface-variant">Category</label>
-                  <select value={selectedSeller ? selectedSeller.category : sellerForm.category} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, category: e.target.value}) : setSellerForm({...sellerForm, category: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold">
+                  <select value={selectedSeller ? selectedSeller.category : sellerForm.category} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, category: e.target.value}) : setSellerForm({...sellerForm, category: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-3 text-sm font-semibold">
                     <option value="Farmer">Farmer</option>
                     <option value="Middleman">Middleman</option>
                     <option value="Business">Business</option>
@@ -1810,7 +1859,7 @@ export default function Admin() {
                 <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                   {mccs.map(mcc => (
-                    <label key={mcc.id} className="flex items-center gap-2 p-2.5 bg-neutral-50 rounded-lg cursor-pointer hover:bg-neutral-100 transition-all border border-neutral-200 min-w-0">
+                    <label key={mcc.id} className="flex items-center gap-2 p-2.5 bg-primary/[0.03] rounded-lg cursor-pointer hover:bg-primary/[0.06] transition-all border border-primary/15 min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedSeller ? (selectedSeller.mccIds || []).includes(mcc.id) : (sellerForm.mccIds || []).includes(mcc.id)}
@@ -1828,7 +1877,7 @@ export default function Admin() {
                             setSellerForm({...sellerForm, mccIds: ids});
                           }
                         }}
-                        className="rounded border-neutral-300 text-primary shrink-0"
+                        className="rounded border-primary/25 text-primary shrink-0"
                       />
                       <span className="text-xs font-bold truncate">{mcc.name}</span>
                     </label>
@@ -1836,8 +1885,8 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
-                <button type="button" onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-all">Cancel</button>
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
+                <button type="button" onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-primary/15 hover:bg-primary/[0.04] rounded-lg transition-all">Cancel</button>
                 <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3 rounded-lg font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
                   <Check size={16} /> {selectedSeller ? 'Update Supplier' : 'Save Supplier'}
                 </button>
@@ -1854,25 +1903,25 @@ export default function Admin() {
                     handleMergeSellers(norahs[0].id, norahs[1].id);
                   }
                 }}
-                className="bg-white border border-neutral-200 hover:border-primary/40 text-primary px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
+                className="bg-white border border-primary/15 hover:border-primary/40 text-primary px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
               >
                 <Users size={14} /> Merge Norah Alfred (Sellers)
               </button>
             )}
           </div>
           {isAddingSeller && (
-            <form onSubmit={handleAddSeller} className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <input placeholder="Seller Name" value={sellerForm.name} onChange={e => setSellerForm({...sellerForm, name: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
-              <input placeholder="Phone" value={sellerForm.phone} onChange={e => setSellerForm({...sellerForm, phone: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
-              <input placeholder="Location" value={sellerForm.location} onChange={e => setSellerForm({...sellerForm, location: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
-              <select value={sellerForm.category} onChange={e => setSellerForm({...sellerForm, category: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm">
+            <form onSubmit={handleAddSeller} className="bg-white p-6 rounded-xl border border-primary/15 shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <input placeholder="Seller Name" value={sellerForm.name} onChange={e => setSellerForm({...sellerForm, name: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Phone" value={sellerForm.phone} onChange={e => setSellerForm({...sellerForm, phone: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Location" value={sellerForm.location} onChange={e => setSellerForm({...sellerForm, location: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
+              <select value={sellerForm.category} onChange={e => setSellerForm({...sellerForm, category: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm">
                 <option value="Farmer">Farmer</option>
                 <option value="Group">Group</option>
                 <option value="Agent">Agent</option>
               </select>
               <div className="space-y-1 lg:col-span-3">
                 <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 p-3 bg-neutral-50 rounded-lg border border-neutral-200">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 p-3 bg-primary/[0.03] rounded-lg border border-primary/15">
                   {mccs.map(mcc => (
                     <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1 rounded">
                       <input 
@@ -1892,12 +1941,12 @@ export default function Admin() {
                 </div>
               </div>
               <div className="flex gap-2 lg:col-span-3 justify-end">
-                <button type="button" onClick={() => setIsAddingSeller(false)} className="px-4 py-2 rounded-lg border border-neutral-200 text-xs font-bold">Cancel</button>
+                <button type="button" onClick={() => setIsAddingSeller(false)} className="px-4 py-2 rounded-lg border border-primary/15 text-xs font-bold">Cancel</button>
                 <button type="submit" className="bg-primary text-white px-6 py-2 rounded-lg font-bold text-xs">Save Seller</button>
               </div>
             </form>
           )}
-          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-primary/15 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar-light">
             <table className="w-full text-left min-w-[640px]">
               <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
@@ -1910,12 +1959,12 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-primary/10">
                 {paginatedSellers.map((seller, index) => (
                   <tr 
                     key={seller.id} 
                     onClick={() => setSelectedSeller(seller)}
-                    className="hover:bg-neutral-50/70 transition-colors cursor-pointer group"
+                    className="hover:bg-primary/[0.03] transition-colors cursor-pointer group"
                   >
                     <td className="px-6 py-4 text-xs font-medium text-on-surface-variant tabular-nums">
                       {(sellerPage - 1) * pageSize + index + 1}
@@ -1925,7 +1974,7 @@ export default function Admin() {
                     <td className="px-6 py-4 text-sm">
                       <div className="flex flex-wrap gap-1">
                         {seller.mccIds?.map((id: string) => (
-                          <span key={id} className="text-[11px] bg-neutral-100 border border-neutral-200 text-on-surface px-2 py-0.5 rounded-md font-semibold">
+                          <span key={id} className="text-[11px] bg-primary/[0.06] border border-primary/15 text-on-surface px-2 py-0.5 rounded-md font-semibold">
                             {mccs.find(m => m.id === id)?.name || id}
                           </span>
                         ))}
@@ -1947,7 +1996,7 @@ export default function Admin() {
                             e.stopPropagation();
                             setSelectedSeller(seller);
                           }} 
-                          className="p-1 text-primary hover:bg-neutral-100 rounded"
+                          className="p-1 text-primary hover:bg-primary/[0.06] rounded"
                         >
                           <Edit2 size={16} />
                         </button>
@@ -1965,7 +2014,7 @@ export default function Admin() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-neutral-50 font-bold border-t border-neutral-200">
+              <tfoot className="bg-primary/[0.03] font-bold border-t border-primary/15">
                 <tr>
                   <td colSpan={3} className="px-6 py-4 text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
                   <td colSpan={3} className="px-6 py-4 text-right text-sm text-primary tabular-nums">
@@ -1979,7 +2028,7 @@ export default function Admin() {
 
           {/* Seller Pagination */}
           {filteredSellers.length > pageSize && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-neutral-200 rounded-xl shadow-sm">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-primary/15 rounded-xl shadow-sm">
               <p className="text-xs text-on-surface-variant text-center sm:text-left tabular-nums">
                 Showing <span className="font-bold text-on-surface">{(sellerPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(sellerPage * pageSize, filteredSellers.length)}</span> of <span className="font-bold text-on-surface">{filteredSellers.length}</span> sellers
               </p>
@@ -1987,7 +2036,7 @@ export default function Admin() {
                 <button 
                   disabled={sellerPage === 1}
                   onClick={() => setSellerPage(p => p - 1)}
-                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
+                  className="p-2 rounded-lg border border-primary/15 disabled:opacity-30 hover:bg-primary/[0.04] transition-colors"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -1998,7 +2047,7 @@ export default function Admin() {
                       onClick={() => setSellerPage(i + 1)}
                       className={cn(
                         "w-8 h-8 rounded-lg text-xs font-bold tabular-nums transition-all",
-                        sellerPage === i + 1 ? "bg-primary text-white shadow-sm" : "hover:bg-neutral-100 text-on-surface-variant"
+                        sellerPage === i + 1 ? "bg-primary text-white shadow-sm" : "hover:bg-primary/[0.06] text-on-surface-variant"
                       )}
                     >
                       {i + 1}
@@ -2008,7 +2057,7 @@ export default function Admin() {
                 <button 
                   disabled={sellerPage * pageSize >= filteredSellers.length}
                   onClick={() => setSellerPage(p => p + 1)}
-                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
+                  className="p-2 rounded-lg border border-primary/15 disabled:opacity-30 hover:bg-primary/[0.04] transition-colors"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -2020,11 +2069,11 @@ export default function Admin() {
 
       {/* User Edit Modal */}
       {selectedUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
+          <div className="glass-surface rounded-t-2xl sm:rounded-xl border border-primary/20 w-full max-w-lg min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-primary/15 shrink-0">
               <h2 className="text-base sm:text-lg font-bold break-words">Edit User Details</h2>
-              <button onClick={() => setSelectedUser(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
+              <button onClick={() => setSelectedUser(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-primary/5 rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdateUser} className="space-y-3.5 sm:space-y-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:pr-2 custom-scrollbar">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
@@ -2033,7 +2082,7 @@ export default function Admin() {
                   <input 
                     value={selectedUser.fullName} 
                     onChange={e => setSelectedUser({...selectedUser, fullName: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
                     required
                   />
                 </div>
@@ -2042,7 +2091,7 @@ export default function Admin() {
                   <input 
                     value={selectedUser.email || ''} 
                     onChange={e => setSelectedUser({...selectedUser, email: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
                     type="email"
                   />
                 </div>
@@ -2053,7 +2102,7 @@ export default function Admin() {
                   <select 
                     value={selectedUser.role} 
                     onChange={e => setSelectedUser({...selectedUser, role: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
                   >
                     {roles.map(r => <option key={r} value={r}>{r}</option>)}
                   </select>
@@ -2063,7 +2112,7 @@ export default function Admin() {
                   <select 
                     value={selectedUser.status} 
                     onChange={e => setSelectedUser({...selectedUser, status: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
                   >
                     <option value="pending">Pending</option>
                     <option value="active">Active</option>
@@ -2074,7 +2123,7 @@ export default function Admin() {
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-primary/[0.03] border border-primary/15 rounded-lg">
                   {mccs.map(mcc => (
                     <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
                       <input 
@@ -2097,42 +2146,89 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="space-y-2.5 sm:space-y-3 border-t border-neutral-200 pt-3.5 sm:pt-4">
-                <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-2">
-                  <ShieldCheck size={14} /> Custom Page Access
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
-                  {pages.map(page => (
-                    <label key={page} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
-                      <input 
-                        type="checkbox" 
-                        checked={selectedUser.customPermissions?.pages?.[page] ?? (rolePermissions[selectedUser.role]?.pages?.[page] || false)} 
-                        onChange={e => {
-                          const customPerms = selectedUser.customPermissions || { pages: {}, dashboard: {} };
-                          setSelectedUser({
-                            ...selectedUser,
-                            customPermissions: {
-                              ...customPerms,
-                              pages: {
-                                ...customPerms.pages,
-                                [page]: e.target.checked
-                              }
+              <div className="space-y-2.5 sm:space-y-3 border-t border-primary/15 pt-3.5 sm:pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-2">
+                    <ShieldCheck size={14} className="text-primary" /> Custom Page Access
+                  </label>
+                  <span className="text-[11px] font-medium text-on-surface-variant">
+                    Read Only · Write Only · Both · Blocked
+                  </span>
+                </div>
+                <div className="space-y-2 p-2.5 bg-white/80 border border-primary/15 rounded-xl">
+                  {pages.map(page => {
+                    const rawCustom = selectedUser.customPermissions?.pages?.[page];
+                    const hasCustom = rawCustom !== undefined && rawCustom !== null;
+                    const normalizedCustom = normalizePageAccessValue(rawCustom);
+                    const roleDefault = normalizePageAccessValue(rolePermissions[selectedUser.role]?.pages?.[page]) || 'none';
+                    const selectValue: 'default' | PageAccessLevel = hasCustom && normalizedCustom ? normalizedCustom : 'default';
+
+                    return (
+                      <div key={page} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 bg-white rounded-lg border border-primary/10">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-on-surface truncate">{page}</p>
+                          <p className="text-[11px] text-on-surface-variant">
+                            {selectValue === 'default'
+                              ? `Role Default (${roleDefault === 'both' ? 'Both' : roleDefault === 'read' ? 'Read Only' : roleDefault === 'write' ? 'Write Only' : 'No Access'})`
+                              : selectValue === 'read'
+                                ? 'Read Only: See, View & Preview'
+                                : selectValue === 'write'
+                                  ? 'Write Only: Add, Edit & Delete'
+                                  : selectValue === 'both'
+                                    ? 'Both: Full View & Write Access'
+                                    : 'Blocked: Hidden from Navigation'}
+                          </p>
+                        </div>
+                        <select
+                          aria-label={`${page} access level`}
+                          value={selectValue}
+                          onChange={e => {
+                            const val = e.target.value as 'default' | PageAccessLevel;
+                            const customPerms = selectedUser.customPermissions || { pages: {}, dashboard: {} };
+                            const nextPages = { ...(customPerms.pages || {}) };
+                            if (val === 'default') {
+                              delete nextPages[page];
+                            } else {
+                              nextPages[page] = val;
                             }
-                          });
-                        }}
-                        className="w-4 h-4 rounded text-primary shrink-0"
-                      />
-                      <span className="truncate">{page}</span>
-                    </label>
-                  ))}
+                            setSelectedUser({
+                              ...selectedUser,
+                              customPermissions: {
+                                ...customPerms,
+                                pages: nextPages,
+                              },
+                            });
+                          }}
+                          className={cn(
+                            'px-2.5 py-1.5 rounded-lg border text-xs font-bold shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/25',
+                            selectValue === 'read'
+                              ? 'bg-amber-50 border-amber-300 text-amber-800'
+                              : selectValue === 'write'
+                                ? 'bg-primary/10 border-primary/30 text-primary'
+                                : selectValue === 'both'
+                                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                  : selectValue === 'none'
+                                    ? 'bg-red-50 border-red-300 text-red-700'
+                                    : 'bg-white border-primary/20 text-on-surface'
+                          )}
+                        >
+                          <option value="default">Role Default</option>
+                          <option value="read">Read Only (View / Preview)</option>
+                          <option value="write">Write Only (Add / Edit / Delete)</option>
+                          <option value="both">Both (Full Access)</option>
+                          <option value="none">No Access (Hidden)</option>
+                        </select>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="space-y-2.5 sm:space-y-3 border-t border-neutral-200 pt-3.5 sm:pt-4">
+              <div className="space-y-2.5 sm:space-y-3 border-t border-primary/15 pt-3.5 sm:pt-4">
                 <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-2">
                   <BarChart3 size={14} /> Custom Dashboard Widgets
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-primary/[0.03] border border-primary/15 rounded-lg">
                   {widgets.map(widget => (
                     <label key={widget} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
                       <input 
@@ -2159,8 +2255,8 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="pt-3 sm:pt-4 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 sticky bottom-0 bg-white pb-2">
-                <button type="button" onClick={() => setSelectedUser(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
+              <div className="pt-3 sm:pt-4 border-t border-primary/15 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 sticky bottom-0 bg-white pb-2">
+                <button type="button" onClick={() => setSelectedUser(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-primary/15 rounded-lg hover:bg-primary/[0.04]">Cancel</button>
                 <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">Save Changes</button>
               </div>
             </form>
@@ -2173,10 +2269,10 @@ export default function Admin() {
       {/* Driver Edit Modal */}
       {selectedDriver && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-primary/15 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-primary/15 shrink-0">
               <h2 className="text-base sm:text-lg font-bold break-words">Edit Driver Details</h2>
-              <button onClick={() => setSelectedDriver(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
+              <button onClick={() => setSelectedDriver(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-primary/[0.06] rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdateDriver} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5">
               <div className="space-y-1 min-w-0">
@@ -2184,7 +2280,7 @@ export default function Admin() {
                 <input 
                   value={selectedDriver.name} 
                   onChange={e => setSelectedDriver({...selectedDriver, name: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
@@ -2193,7 +2289,7 @@ export default function Admin() {
                 <input 
                   value={selectedDriver.phone} 
                   onChange={e => setSelectedDriver({...selectedDriver, phone: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
@@ -2202,12 +2298,12 @@ export default function Admin() {
                 <input 
                   value={selectedDriver.tankerReg} 
                   onChange={e => setSelectedDriver({...selectedDriver, tankerReg: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
-              <div className="pt-3 sm:pt-4 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
-                <button type="button" onClick={() => setSelectedDriver(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
+              <div className="pt-3 sm:pt-4 border-t border-primary/15 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setSelectedDriver(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-primary/15 rounded-lg hover:bg-primary/[0.04]">Cancel</button>
                 <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">Save Changes</button>
               </div>
             </form>
@@ -2218,10 +2314,10 @@ export default function Admin() {
       {/* Seller Edit Modal */}
       {selectedSeller && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-primary/15 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-primary/15 shrink-0">
               <h2 className="text-base sm:text-lg font-bold break-words">Edit Seller Details</h2>
-              <button onClick={() => setSelectedSeller(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
+              <button onClick={() => setSelectedSeller(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-primary/[0.06] rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdateSeller} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5">
               <div className="space-y-1 min-w-0">
@@ -2229,7 +2325,7 @@ export default function Admin() {
                 <input 
                   value={selectedSeller.name} 
                   onChange={e => setSelectedSeller({...selectedSeller, name: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
@@ -2238,7 +2334,7 @@ export default function Admin() {
                 <input 
                   value={selectedSeller.phone} 
                   onChange={e => setSelectedSeller({...selectedSeller, phone: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
@@ -2247,13 +2343,13 @@ export default function Admin() {
                 <input 
                   value={selectedSeller.location} 
                   onChange={e => setSelectedSeller({...selectedSeller, location: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-primary/[0.03] border border-primary/15 rounded-lg">
                   {mccs.map(mcc => (
                     <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
                       <input 
@@ -2284,8 +2380,8 @@ export default function Admin() {
                 />
                 <label className="text-sm font-bold">Active Status</label>
               </div>
-              <div className="pt-3 sm:pt-4 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
-                <button type="button" onClick={() => setSelectedSeller(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
+              <div className="pt-3 sm:pt-4 border-t border-primary/15 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setSelectedSeller(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-primary/15 rounded-lg hover:bg-primary/[0.04]">Cancel</button>
                 <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">Save Changes</button>
               </div>
             </form>
@@ -2311,7 +2407,7 @@ export default function Admin() {
             </span>
           </div>
 
-          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-x-auto">
+          <div className="bg-white rounded-xl border border-primary/15 shadow-sm overflow-x-auto">
             <table className="w-full text-left">
               <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
                 <tr>
@@ -2323,9 +2419,9 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-primary/10">
                 {inquiries.map(inq => (
-                  <tr key={inq.id} className="hover:bg-neutral-50/70 transition-colors">
+                  <tr key={inq.id} className="hover:bg-primary/[0.03] transition-colors">
                     <td className="px-6 py-4">
                       <p className="text-sm font-bold">{inq.businessName}</p>
                       <p className="text-xs text-on-surface-variant">{inq.contactName}</p>
@@ -2338,7 +2434,7 @@ export default function Admin() {
                         value={inq.status || 'New'}
                         onChange={e => handleInquiryStatus(inq.id, e.target.value as any)}
                         className={cn(
-                          'px-2.5 py-1 rounded-md text-xs font-bold border border-neutral-200',
+                          'px-2.5 py-1 rounded-md text-xs font-bold border border-primary/15',
                           inq.status === 'Resolved'
                             ? 'bg-green-100 text-green-700'
                             : inq.status === 'Contacted'
@@ -2379,9 +2475,9 @@ export default function Admin() {
       {/* Dedicated Homepage Manager Function */}
       {activeTab === 'homepage' && (
         <form onSubmit={handleSaveHomepage} className="space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="bg-white p-6 rounded-xl border border-primary/15 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-neutral-100 border border-neutral-200 rounded-lg text-primary">
+              <div className="p-3 bg-primary/[0.06] border border-primary/15 rounded-lg text-primary">
                 <Globe size={24} />
               </div>
               <div>
@@ -2399,35 +2495,78 @@ export default function Admin() {
                   </span>
                 </div>
                 <p className="text-sm text-on-surface-variant">
-                  Reorder &amp; toggle homepage sections, update impact metrics, and manage the Product Showcase Catalog
+                  Configure both English &amp; Swahili homepages, reorder &amp; toggle sections, update metrics, and manage products
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              {/* Language Switcher for Configuring EN vs SW Homepage */}
+              <div
+                role="group"
+                aria-label="Homepage language version editor"
+                className="inline-flex items-center p-1 rounded-lg bg-primary/[0.05] border border-primary/20"
+              >
+                <button
+                  type="button"
+                  onClick={() => setHomepageEditLang('en')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-md text-xs font-black transition-all cursor-pointer',
+                    homepageEditLang === 'en'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-on-surface-variant hover:text-primary'
+                  )}
+                >
+                  English (EN)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHomepageEditLang('sw')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-md text-xs font-black transition-all cursor-pointer',
+                    homepageEditLang === 'sw'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-on-surface-variant hover:text-primary'
+                  )}
+                >
+                  Kiswahili (SW)
+                </button>
+              </div>
               <Link
-                to="/"
-                className="px-4 py-2.5 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-on-surface font-bold text-xs flex items-center gap-2 transition-colors"
+                to={homepageEditLang === 'sw' ? '/?lang=sw' : '/?lang=en'}
+                className="px-4 py-2.5 rounded-lg bg-white border border-primary/15 hover:bg-primary/[0.04] text-on-surface font-bold text-xs flex items-center gap-2 transition-colors"
               >
                 <ExternalLink size={14} />
-                Preview Homepage
+                Preview {homepageEditLang === 'sw' ? 'Swahili' : 'English'}
               </Link>
               <button
                 type="button"
                 onClick={handleSyncMetricsFromDb}
                 disabled={isSyncingStats}
-                className="px-4 py-2.5 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary font-bold text-xs flex items-center gap-2 transition-colors disabled:opacity-50"
+                className="px-4 py-2.5 rounded-lg bg-white border border-primary/20 hover:border-primary/40 text-primary font-bold text-xs flex items-center gap-2 transition-colors disabled:opacity-50"
               >
-                <RefreshCw size={15} className={isSyncingStats ? 'animate-spin' : ''} />
-                {isSyncingStats ? 'Syncing DB...' : 'Sync Metrics & MCCs from DB'}
+                {isSyncingStats ? (
+                  <LiquidPillLoader inline size="xs" label="Syncing DB..." />
+                ) : (
+                  <>
+                    <RefreshCw size={15} />
+                    Sync Metrics &amp; MCCs from DB
+                  </>
+                )}
               </button>
               <button
                 type="submit"
                 disabled={isSavingHomepage}
                 className="px-5 py-2.5 rounded-lg bg-primary text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all disabled:opacity-50"
               >
-                <Save size={15} />
-                {isSavingHomepage ? 'Publishing...' : 'Save & Publish Homepage'}
+                {isSavingHomepage ? (
+                  <LiquidPillLoader inline tone="white" size="xs" label="Publishing..." />
+                ) : (
+                  <>
+                    <Save size={15} />
+                    Save &amp; Publish Homepage
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -2437,8 +2576,8 @@ export default function Admin() {
               className={cn(
                 'p-4 rounded-xl border text-sm font-bold flex items-center justify-between gap-3',
                 homepageNotice.type === 'success'
-                  ? 'bg-green-50 border-green-200 text-green-800'
-                  : 'bg-red-50 border-red-200 text-red-800'
+                  ? 'bg-green-50 border-green-200 text-green-800 animate-micro-pop'
+                  : 'bg-red-50 border-red-200 text-red-800 animate-error-shake'
               )}
             >
               <span>{homepageNotice.text}</span>
@@ -2449,7 +2588,7 @@ export default function Admin() {
           )}
 
           {/* 1. Drag-and-Drop Homepage Sections Layout & Click-to-Popup Controller */}
-          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6 sm:p-8 space-y-5">
+          <div className="bg-white rounded-xl border border-primary/15 shadow-sm p-6 sm:p-8 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
@@ -2516,12 +2655,12 @@ export default function Admin() {
                     className={cn(
                       'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border cursor-pointer select-none transition-all',
                       isDragging
-                        ? 'opacity-45 scale-[0.99] border-primary/50 bg-neutral-50'
+                        ? 'opacity-45 scale-[0.99] border-primary/50 bg-primary/[0.03]'
                         : isDragOver
-                        ? 'border-primary ring-2 ring-primary/30 bg-neutral-50 shadow-sm'
+                        ? 'border-primary ring-2 ring-primary/30 bg-primary/[0.03] shadow-sm'
                         : sec.enabled
-                        ? 'bg-neutral-50 border-neutral-200 hover:border-primary/40 hover:bg-white'
-                        : 'bg-neutral-50 border-neutral-200 opacity-75 hover:border-primary/30'
+                        ? 'bg-primary/[0.03] border-primary/15 hover:border-primary/40 hover:bg-white'
+                        : 'bg-primary/[0.03] border-primary/15 opacity-75 hover:border-primary/30'
                     )}
                   >
                     <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -2531,22 +2670,22 @@ export default function Admin() {
                       >
                         <GripVertical size={18} />
                       </span>
-                      <span className="w-7 h-7 rounded-lg bg-white border border-neutral-200 text-xs font-black text-primary flex items-center justify-center shrink-0 tabular-nums">
+                      <span className="w-7 h-7 rounded-lg bg-white border border-primary/15 text-xs font-black text-primary flex items-center justify-center shrink-0 tabular-nums">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-black text-on-surface">{sec.label}</span>
-                          <span className="text-[11px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-neutral-200">
+                          <span className="text-[11px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-primary/15">
                             #{sec.id}
                           </span>
                           {sec.id === 'products' && (
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-neutral-200 text-primary tabular-nums">
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-primary/15 text-primary tabular-nums">
                               {(settings.products || []).filter(p => p.active !== false).length} Active / {(settings.products || []).length} Products
                             </span>
                           )}
                           {sec.id === 'farmers' && (
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-neutral-200 text-primary tabular-nums">
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-primary/15 text-primary tabular-nums">
                               {mccs.filter(m => m.status === 'Active').length} Active MCCs
                             </span>
                           )}
@@ -2562,32 +2701,32 @@ export default function Admin() {
                       <button
                         type="button"
                         onClick={() => setActiveSectionModalId(sec.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-neutral-200 text-xs font-bold text-on-surface hover:text-primary hover:border-primary/40 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-primary/15 text-xs font-bold text-on-surface hover:text-primary hover:border-primary/40 transition-colors"
                       >
                         <Edit2 size={13} />
-                        Edit Section
+                        Edit ({homepageEditLang === 'sw' ? 'SW' : 'EN'})
                       </button>
-                      <button
-                        type="button"
-                        disabled={isSavingHomepage}
-                        onClick={() => handleToggleHomepageSection(sec.id)}
+                      <span
                         className={cn(
-                          'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-colors min-w-[84px] justify-center disabled:opacity-60',
-                          sec.enabled
-                            ? 'bg-green-100 text-green-800 hover:bg-green-200'
-                            : 'bg-neutral-200 text-neutral-700 hover:bg-neutral-300'
+                          'text-[10px] font-black uppercase px-1.5 py-0.5 rounded',
+                          sec.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
                         )}
                       >
-                        {sec.enabled ? <Eye size={14} /> : <EyeOff size={14} />}
-                        {sec.enabled ? 'On' : 'Off'}
-                      </button>
+                        {sec.enabled ? 'ON' : 'OFF'}
+                      </span>
+                      <ToggleSwitch
+                        checked={sec.enabled}
+                        disabled={isSavingHomepage}
+                        ariaLabel={`Toggle ${sec.label} visibility`}
+                        onChange={() => handleToggleHomepageSection(sec.id)}
+                      />
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            <div className="pt-4 border-t border-neutral-200">
+            <div className="pt-4 border-t border-primary/15">
               <button
                 type="submit"
                 disabled={isSavingHomepage}
@@ -2611,11 +2750,11 @@ export default function Admin() {
                 onClick={() => setActiveSectionModalId(null)}
               >
                 <div
-                  className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-5xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+                  className="bg-white rounded-t-2xl sm:rounded-xl border border-primary/15 w-full max-w-5xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
                   onClick={e => e.stopPropagation()}
                 >
                   {/* Modal Header */}
-                  <div className="px-4 py-3.5 sm:px-6 sm:py-5 border-b border-neutral-200 flex items-center justify-between gap-2 sm:gap-4 bg-neutral-50 shrink-0">
+                  <div className="px-4 py-3.5 sm:px-6 sm:py-5 border-b border-primary/15 flex items-center justify-between gap-2 sm:gap-4 bg-primary/[0.03] shrink-0">
                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                       <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-primary text-white text-xs sm:text-sm font-black flex items-center justify-center shrink-0 tabular-nums">
                         {modalIdx + 1}
@@ -2625,13 +2764,13 @@ export default function Admin() {
                           <h2 className="text-sm sm:text-xl font-black tracking-tight text-on-surface break-words">
                             {activeSec.label}
                           </h2>
-                          <span className="text-[11px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-neutral-200">
+                          <span className="text-[11px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-primary/15">
                             #{activeSec.id}
                           </span>
                           <span
                             className={cn(
                               'text-[11px] font-bold px-2 py-0.5 rounded-md',
-                              activeSec.enabled ? 'bg-green-100 text-green-800' : 'bg-neutral-200 text-neutral-700'
+                              activeSec.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
                             )}
                           >
                             {activeSec.enabled ? 'Visible on Homepage' : 'Hidden'}
@@ -2641,18 +2780,58 @@ export default function Admin() {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setActiveSectionModalId(null)}
-                      className="p-2 text-on-surface-variant hover:text-on-surface hover:bg-neutral-200/70 rounded-lg transition-colors shrink-0"
-                      aria-label="Close section editor"
-                    >
-                      <X size={20} />
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div
+                        role="group"
+                        aria-label="Edit language version"
+                        className="inline-flex items-center p-0.5 rounded-lg bg-white border border-primary/20"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setHomepageEditLang('en')}
+                          className={cn(
+                            'px-2.5 py-1 rounded-md text-[11px] font-black transition-colors cursor-pointer',
+                            homepageEditLang === 'en' ? 'bg-primary text-white' : 'text-on-surface-variant hover:text-primary'
+                          )}
+                        >
+                          EN
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHomepageEditLang('sw')}
+                          className={cn(
+                            'px-2.5 py-1 rounded-md text-[11px] font-black transition-colors cursor-pointer',
+                            homepageEditLang === 'sw' ? 'bg-primary text-white' : 'text-on-surface-variant hover:text-primary'
+                          )}
+                        >
+                          SW
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveSectionModalId(null)}
+                        className="p-2 text-on-surface-variant hover:text-on-surface hover:bg-primary/10 rounded-lg transition-colors shrink-0"
+                        aria-label="Close section editor"
+                      >
+                        <X size={20} />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Modal Scrollable Body */}
                   <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 custom-scrollbar">
+                    <div className="px-3.5 py-2.5 rounded-xl bg-primary/[0.04] border border-primary/15 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-on-surface">
+                        Editing Language Version:{' '}
+                        <span className="text-primary font-black">
+                          {isSwEdit ? 'Kiswahili (SW — Tanzania, Kenya & Uganda Default)' : 'English (EN — Global Default)'}
+                        </span>
+                      </span>
+                      <span className="text-[11px] text-on-surface-variant font-medium">
+                        Switch EN / SW above to customize both versions independently.
+                      </span>
+                    </div>
+
                     {homepageNotice && homepageNotice.type === 'error' && (
                       <div className="p-3.5 rounded-xl border bg-red-50 border-red-200 text-red-800 text-xs font-bold flex items-center justify-between gap-2">
                         <span>{homepageNotice.text}</span>
@@ -2663,14 +2842,14 @@ export default function Admin() {
                     )}
 
                     {/* Section Metadata */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-5 border-b border-neutral-200">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-5 border-b border-primary/15">
                       <div className="space-y-1">
                         <label className="text-xs font-semibold text-on-surface-variant">Section Title (Admin Layout)</label>
                         <input
                           type="text"
                           value={activeSec.label}
                           onChange={e => handleHomepageSectionMetaChange(activeSec.id, 'label', e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                          className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                         />
                       </div>
                       <div className="space-y-1">
@@ -2679,31 +2858,39 @@ export default function Admin() {
                           type="text"
                           value={activeSec.description}
                           onChange={e => handleHomepageSectionMetaChange(activeSec.id, 'description', e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium"
+                          className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-medium"
                         />
                       </div>
                     </div>
 
                     {/* Section-Specific Add / Delete / Update Controls */}
                     {activeSec.id === 'hero' && (() => {
-                      const hc = settings.homepageContent || DEFAULT_HOMEPAGE_CONTENT;
-                      const navCopy = hc.nav || DEFAULT_HOMEPAGE_CONTENT.nav;
-                      const heroCopy = hc.hero || DEFAULT_HOMEPAGE_CONTENT.hero;
+                      const hc = activeHomepageContent;
+                      const navCopy = hc.nav || activeDefaultContent.nav;
+                      const heroCopy = hc.hero || activeDefaultContent.hero;
                       return (
                         <div className="space-y-6">
                           {/* Headline & Drop-Off Strip */}
                           <div className="space-y-4">
                             <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                              Hero Banner, Brand &amp; Drop-Off Rate Strip
+                              Hero Banner, Brand &amp; Drop-Off Rate Strip ({isSwEdit ? 'Kiswahili' : 'English'})
                             </h4>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div className="space-y-1.5">
-                                <label className="text-xs font-semibold text-on-surface-variant">Hero Headline</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">
+                                  Hero Headline ({isSwEdit ? 'SW' : 'EN'})
+                                </label>
                                 <input
                                   type="text"
-                                  value={settings.heroHeadline || ''}
-                                  onChange={e => updateSettingsDraft(prev => ({ ...prev, heroHeadline: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
+                                  value={(isSwEdit ? settings.heroHeadlineSw : settings.heroHeadline) || ''}
+                                  onChange={e =>
+                                    updateSettingsDraft(prev =>
+                                      isSwEdit
+                                        ? { ...prev, heroHeadlineSw: e.target.value }
+                                        : { ...prev, heroHeadline: e.target.value }
+                                    )
+                                  }
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-sm font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
@@ -2712,7 +2899,7 @@ export default function Admin() {
                                   type="text"
                                   value={heroCopy.badgeText || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, badgeText: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-sm font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
@@ -2721,17 +2908,25 @@ export default function Admin() {
                                   type="text"
                                   value={settings.companyName || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, companyName: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-sm font-bold"
                                 />
                               </div>
                             </div>
                             <div className="space-y-1.5">
-                              <label className="text-xs font-semibold text-on-surface-variant">Hero Subheadline</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">
+                                Hero Subheadline ({isSwEdit ? 'SW' : 'EN'})
+                              </label>
                               <textarea
                                 rows={2}
-                                value={settings.heroSubheadline || ''}
-                                onChange={e => updateSettingsDraft(prev => ({ ...prev, heroSubheadline: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold resize-none"
+                                value={(isSwEdit ? settings.heroSubheadlineSw : settings.heroSubheadline) || ''}
+                                onChange={e =>
+                                  updateSettingsDraft(prev =>
+                                    isSwEdit
+                                      ? { ...prev, heroSubheadlineSw: e.target.value }
+                                      : { ...prev, heroSubheadline: e.target.value }
+                                  )
+                                }
+                                className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-sm font-bold resize-none"
                               />
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2741,7 +2936,7 @@ export default function Admin() {
                                   type="text"
                                   value={heroCopy.primaryCtaLabel || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, primaryCtaLabel: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
@@ -2750,7 +2945,7 @@ export default function Admin() {
                                   type="text"
                                   value={heroCopy.secondaryCtaLabel || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, secondaryCtaLabel: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                             </div>
@@ -2772,7 +2967,7 @@ export default function Admin() {
                                     Edit Rate
                                   </button>
                                 </div>
-                                <div className="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-sm font-black text-primary flex items-center justify-between tabular-nums">
+                                <div className="w-full px-3.5 py-2.5 bg-primary/[0.03] border border-primary/15 rounded-lg text-sm font-black text-primary flex items-center justify-between tabular-nums">
                                   <span>TSh {formatNumber(settings.milkPrice, 0)} / Litre</span>
                                   <span className="text-[11px] font-bold text-on-surface-variant">
                                     Auto-Synced
@@ -2785,16 +2980,24 @@ export default function Admin() {
                                   type="text"
                                   value={heroCopy.rateLabel || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, rateLabel: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <label className="text-xs font-semibold text-on-surface-variant">Farmer Payout Schedule</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">
+                                  Farmer Payout Schedule ({isSwEdit ? 'SW' : 'EN'})
+                                </label>
                                 <input
                                   type="text"
-                                  value={settings.payoutSchedule || ''}
-                                  onChange={e => updateSettingsDraft(prev => ({ ...prev, payoutSchedule: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  value={(isSwEdit ? settings.payoutScheduleSw : settings.payoutSchedule) || ''}
+                                  onChange={e =>
+                                    updateSettingsDraft(prev =>
+                                      isSwEdit
+                                        ? { ...prev, payoutScheduleSw: e.target.value }
+                                        : { ...prev, payoutSchedule: e.target.value }
+                                    )
+                                  }
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
@@ -2803,7 +3006,7 @@ export default function Admin() {
                                   type="text"
                                   value={heroCopy.qualityLabel || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, qualityLabel: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
@@ -2812,24 +3015,32 @@ export default function Admin() {
                                   type="text"
                                   value={heroCopy.qualityValue || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, qualityValue: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <label className="text-xs font-semibold text-on-surface-variant">MCC Intake / Cut-Off Hours</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">
+                                  MCC Intake / Cut-Off Hours ({isSwEdit ? 'SW' : 'EN'})
+                                </label>
                                 <input
                                   type="text"
-                                  value={settings.dropOffCutoffHours || ''}
-                                  onChange={e => updateSettingsDraft(prev => ({ ...prev, dropOffCutoffHours: e.target.value }))}
+                                  value={(isSwEdit ? settings.dropOffCutoffHoursSw : settings.dropOffCutoffHours) || ''}
+                                  onChange={e =>
+                                    updateSettingsDraft(prev =>
+                                      isSwEdit
+                                        ? { ...prev, dropOffCutoffHoursSw: e.target.value }
+                                        : { ...prev, dropOffCutoffHours: e.target.value }
+                                    )
+                                  }
                                   placeholder="06:00 – 10:30 EAT · 16:00 – 18:00 EAT"
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                             </div>
                           </div>
 
                           {/* Hero Image & Overlay Caption */}
-                          <div className="pt-4 border-t border-neutral-200 space-y-4">
+                          <div className="pt-4 border-t border-primary/15 space-y-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                 Hero Gate Reception Photo &amp; Caption
@@ -2849,7 +3060,7 @@ export default function Admin() {
                                 <img
                                   src={heroCopy.imageUrl || heroDropoffImg}
                                   alt="Hero reception preview"
-                                  className="w-full h-28 object-cover rounded-lg border border-neutral-200 bg-surface-container-low"
+                                  className="w-full h-28 object-cover rounded-lg border border-primary/15 bg-white"
                                   referrerPolicy="no-referrer"
                                 />
                               </div>
@@ -2860,9 +3071,9 @@ export default function Admin() {
                                     value={heroCopy.imageUrl || ''}
                                     onChange={e => updateHomepageContent('hero', prev => ({ ...prev, imageUrl: e.target.value }))}
                                     placeholder="Leave blank for default gate photo or paste https:// URL"
-                                    className="w-full px-3.5 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium"
+                                    className="w-full px-3.5 py-2 bg-white border border-primary/15 rounded-lg text-xs font-medium"
                                   />
-                                  <label className="px-3 py-2 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary text-xs font-bold cursor-pointer shrink-0 inline-flex items-center gap-1.5">
+                                  <label className="px-3 py-2 rounded-lg bg-white border border-primary/15 hover:border-primary/40 text-primary text-xs font-bold cursor-pointer shrink-0 inline-flex items-center gap-1.5">
                                     <Upload size={13} /> Upload
                                     <input
                                       type="file"
@@ -2878,14 +3089,14 @@ export default function Admin() {
                                     value={heroCopy.imageCaptionEyebrow || ''}
                                     onChange={e => updateHomepageContent('hero', prev => ({ ...prev, imageCaptionEyebrow: e.target.value }))}
                                     placeholder="Morning Milk Reception · {{dropOffHours}}"
-                                    className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                    className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                   />
                                   <input
                                     type="text"
                                     value={heroCopy.imageCaptionText || ''}
                                     onChange={e => updateHomepageContent('hero', prev => ({ ...prev, imageCaptionText: e.target.value }))}
                                     placeholder="Photo overlay description"
-                                    className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium"
+                                    className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-medium"
                                   />
                                 </div>
                               </div>
@@ -2893,7 +3104,7 @@ export default function Admin() {
                           </div>
 
                           {/* Top Navigation Labels */}
-                          <div className="pt-4 border-t border-neutral-200 space-y-3">
+                          <div className="pt-4 border-t border-primary/15 space-y-3">
                             <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                               Top Navigation Bar Labels &amp; Logo
                             </h4>
@@ -2904,7 +3115,7 @@ export default function Admin() {
                                   type="text"
                                   value={navCopy.farmersLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, farmersLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -2913,7 +3124,7 @@ export default function Admin() {
                                   type="text"
                                   value={navCopy.staffLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, staffLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -2922,7 +3133,7 @@ export default function Admin() {
                                   type="text"
                                   value={navCopy.productsLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, productsLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -2931,7 +3142,7 @@ export default function Admin() {
                                   type="text"
                                   value={navCopy.locationsLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, locationsLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -2940,7 +3151,7 @@ export default function Admin() {
                                   type="text"
                                   value={navCopy.staffLoginLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, staffLoginLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -2949,7 +3160,7 @@ export default function Admin() {
                                   type="text"
                                   value={navCopy.ratesButtonLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, ratesButtonLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                             </div>
@@ -2959,8 +3170,8 @@ export default function Admin() {
                     })()}
 
                     {activeSec.id === 'farmers' && (() => {
-                      const hc = settings.homepageContent || DEFAULT_HOMEPAGE_CONTENT;
-                      const farmersCopy = hc.farmers || DEFAULT_HOMEPAGE_CONTENT.farmers;
+                      const hc = activeHomepageContent;
+                      const farmersCopy = hc.farmers || activeDefaultContent.farmers;
                       return (
                         <div className="space-y-6">
                           {/* Farmers Header & Locator Copy */}
@@ -2975,7 +3186,7 @@ export default function Admin() {
                                   type="text"
                                   value={farmersCopy.eyebrow || ''}
                                   onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, eyebrow: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1 md:col-span-2">
@@ -2984,7 +3195,7 @@ export default function Admin() {
                                   type="text"
                                   value={farmersCopy.headline || ''}
                                   onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, headline: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -2993,7 +3204,7 @@ export default function Admin() {
                                   type="text"
                                   value={farmersCopy.trustBadge || ''}
                                   onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, trustBadge: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -3002,7 +3213,7 @@ export default function Admin() {
                                   type="text"
                                   value={farmersCopy.locatorEyebrow || ''}
                                   onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, locatorEyebrow: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -3011,7 +3222,7 @@ export default function Admin() {
                                   type="text"
                                   value={farmersCopy.locatorHeadline || ''}
                                   onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, locatorHeadline: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                             </div>
@@ -3021,13 +3232,13 @@ export default function Admin() {
                                 type="text"
                                 value={farmersCopy.locatorSubheadline || ''}
                                 onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, locatorSubheadline: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium"
+                                className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-medium"
                               />
                             </div>
                           </div>
 
                           {/* Farmer Process Steps CRUD */}
-                          <div className="pt-4 border-t border-neutral-200 space-y-3">
+                          <div className="pt-4 border-t border-primary/15 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
                                 <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
@@ -3047,19 +3258,19 @@ export default function Admin() {
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                               {(farmersCopy.steps || []).map((step, sIdx) => (
-                                <div key={step.id || sIdx} className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
+                                <div key={step.id || sIdx} className="p-3.5 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-2.5">
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
                                       <input
                                         type="text"
                                         value={step.stepNumber}
                                         onChange={e => handleUpdateFarmerStep(sIdx, 'stepNumber', e.target.value)}
-                                        className="w-12 px-2 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
+                                        className="w-12 px-2 py-1 bg-white rounded-lg text-xs font-black border border-primary/15"
                                       />
                                       <select
                                         value={step.accentTone}
                                         onChange={e => handleUpdateFarmerStep(sIdx, 'accentTone', e.target.value)}
-                                        className="px-2 py-1 bg-white rounded-lg text-[11px] font-bold border border-neutral-200"
+                                        className="px-2 py-1 bg-white rounded-lg text-[11px] font-bold border border-primary/15"
                                       >
                                         <option value="red">Red</option>
                                         <option value="green">Green</option>
@@ -3069,7 +3280,7 @@ export default function Admin() {
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteFarmerStep(sIdx)}
-                                      className="p-1.5 rounded-lg bg-white border border-neutral-200 text-error hover:bg-red-50"
+                                      className="p-1.5 rounded-lg bg-white border border-primary/15 text-error hover:bg-red-50"
                                       title="Delete card"
                                     >
                                       <Trash2 size={13} />
@@ -3080,20 +3291,20 @@ export default function Admin() {
                                     value={step.metaText}
                                     onChange={e => handleUpdateFarmerStep(sIdx, 'metaText', e.target.value)}
                                     placeholder="Right badge text"
-                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-[11px] font-semibold border border-neutral-200"
+                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-[11px] font-semibold border border-primary/15"
                                   />
                                   <input
                                     type="text"
                                     value={step.title}
                                     onChange={e => handleUpdateFarmerStep(sIdx, 'title', e.target.value)}
                                     placeholder="Step title"
-                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-black border border-neutral-200"
+                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-black border border-primary/15"
                                   />
                                   <textarea
                                     rows={3}
                                     value={step.description}
                                     onChange={e => handleUpdateFarmerStep(sIdx, 'description', e.target.value)}
-                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-medium border border-neutral-200 resize-none"
+                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-medium border border-primary/15 resize-none"
                                   />
                                 </div>
                               ))}
@@ -3101,7 +3312,7 @@ export default function Admin() {
                           </div>
 
                           {/* MCC Directory CRUD */}
-                          <div className="pt-4 border-t border-neutral-200 space-y-3">
+                          <div className="pt-4 border-t border-primary/15 space-y-3">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                               <div>
                                 <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
@@ -3115,7 +3326,7 @@ export default function Admin() {
                                 <button
                                   type="button"
                                   onClick={() => syncPublicDirectory()}
-                                  className="px-3 py-2 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5"
+                                  className="px-3 py-2 rounded-lg bg-white border border-primary/15 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5"
                                 >
                                   <RefreshCw size={13} /> Sync Directory
                                 </button>
@@ -3133,7 +3344,7 @@ export default function Admin() {
                               {mccs.map(mcc => (
                                 <div
                                   key={mcc.id}
-                                  className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 flex items-center justify-between gap-3"
+                                  className="p-3.5 rounded-xl bg-primary/[0.03] border border-primary/15 flex items-center justify-between gap-3"
                                 >
                                   <div className="min-w-0">
                                     <p className="text-xs font-black text-on-surface truncate">{mcc.name}</p>
@@ -3145,7 +3356,7 @@ export default function Admin() {
                                     <select
                                       value={mcc.status || 'Active'}
                                       onChange={e => handleUpdateMccField(mcc.id, 'status', e.target.value)}
-                                      className="px-2 py-1 rounded-lg bg-white text-[11px] font-bold border border-neutral-200"
+                                      className="px-2 py-1 rounded-lg bg-white text-[11px] font-bold border border-primary/15"
                                     >
                                       <option value="Active">Active</option>
                                       <option value="Coming Soon">Coming Soon</option>
@@ -3155,7 +3366,7 @@ export default function Admin() {
                                       type="button"
                                       onClick={() => setSelectedMcc(mcc)}
                                       title="Edit MCC"
-                                      className="p-1.5 rounded-lg bg-white border border-neutral-200 text-primary hover:bg-neutral-50"
+                                      className="p-1.5 rounded-lg bg-white border border-primary/15 text-primary hover:bg-primary/[0.04]"
                                     >
                                       <Edit2 size={13} />
                                     </button>
@@ -3163,7 +3374,7 @@ export default function Admin() {
                                       type="button"
                                       onClick={() => setMccToDelete(mcc)}
                                       title="Delete MCC"
-                                      className="p-1.5 rounded-lg bg-white border border-neutral-200 text-error hover:bg-red-50"
+                                      className="p-1.5 rounded-lg bg-white border border-primary/15 text-error hover:bg-red-50"
                                     >
                                       <Trash2 size={13} />
                                     </button>
@@ -3182,15 +3393,15 @@ export default function Admin() {
                     })()}
 
                     {activeSec.id === 'staff' && (() => {
-                      const hc = settings.homepageContent || DEFAULT_HOMEPAGE_CONTENT;
-                      const staffCopy = hc.staff || DEFAULT_HOMEPAGE_CONTENT.staff;
-                      const staffSlides = staffCopy.slides && staffCopy.slides.length > 0 ? staffCopy.slides : DEFAULT_STAFF_SLIDES;
+                      const hc = activeHomepageContent;
+                      const staffCopy = hc.staff || activeDefaultContent.staff;
+                      const staffSlides = staffCopy.slides && staffCopy.slides.length > 0 ? staffCopy.slides : activeDefaultStaffSlides;
                       return (
                         <div className="space-y-6">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                               <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                                MCC Staff Auto-Slider ({staffSlides.length} Slides) &amp; Portal Links
+                                MCC Staff Auto-Slider ({staffSlides.length} Slides · {isSwEdit ? 'Kiswahili' : 'English'}) &amp; Portal Links
                               </h4>
                               <p className="text-xs text-on-surface-variant mt-0.5">
                                 Each slide showcases its own photo, header, target highlight, and summary description — auto-sliding on the homepage.
@@ -3202,20 +3413,20 @@ export default function Admin() {
                                 setActiveSectionModalId(null);
                                 handleTabChange('users');
                               }}
-                              className="px-3.5 py-2 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto"
+                              className="px-3.5 py-2 rounded-lg bg-white border border-primary/15 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto"
                             >
                               <Users size={14} /> Manage Staff Accounts ({users.length})
                             </button>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-neutral-50 border border-neutral-200">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-primary/[0.03] border border-primary/15">
                             <div className="space-y-1 md:col-span-2">
                               <label className="text-xs font-semibold text-on-surface-variant">Section Eyebrow</label>
                               <input
                                 type="text"
                                 value={staffCopy.eyebrow || ''}
                                 onChange={e => updateHomepageContent('staff', prev => ({ ...prev, eyebrow: e.target.value }))}
-                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                               />
                             </div>
                             <div className="space-y-1">
@@ -3230,7 +3441,7 @@ export default function Admin() {
                                   const secs = Math.max(1.5, Math.min(15, Number(e.target.value) || 3.8));
                                   updateHomepageContent('staff', prev => ({ ...prev, slideIntervalMs: Math.round(secs * 1000) }));
                                 }}
-                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-neutral-200 tabular-nums"
+                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-primary/15 tabular-nums"
                               />
                             </div>
                           </div>
@@ -3244,7 +3455,7 @@ export default function Admin() {
                               <div className="flex items-center gap-3">
                                 <button
                                   type="button"
-                                  onClick={() => updateHomepageContent('staff', prev => ({ ...prev, slides: DEFAULT_STAFF_SLIDES }))}
+                                  onClick={() => updateHomepageContent('staff', prev => ({ ...prev, slides: activeDefaultStaffSlides }))}
                                   className="text-xs font-bold text-on-surface-variant hover:text-primary"
                                 >
                                   Reset Default 4 Slides
@@ -3261,13 +3472,13 @@ export default function Admin() {
 
                             <div className="space-y-4">
                               {staffSlides.map((slide, sIdx, sArr) => (
-                                <div key={slide.id || sIdx} className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-3">
+                                <div key={slide.id || sIdx} className="p-4 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div className="flex items-center gap-3 min-w-0">
                                       <img
                                         src={resolveStaffSlidePreview(slide.imageUrl)}
                                         alt={slide.header}
-                                        className="w-20 h-14 rounded-lg object-cover bg-white border border-neutral-200 shrink-0"
+                                        className="w-20 h-14 rounded-lg object-cover bg-white border border-primary/15 shrink-0"
                                         referrerPolicy="no-referrer"
                                       />
                                       <div className="min-w-0">
@@ -3286,7 +3497,7 @@ export default function Admin() {
                                         disabled={sIdx === 0}
                                         onClick={() => handleMoveStaffSlide(sIdx, 'up')}
                                         title="Move slide earlier"
-                                        className="p-1.5 rounded-lg bg-white border border-neutral-200 hover:text-primary disabled:opacity-30"
+                                        className="p-1.5 rounded-lg bg-white border border-primary/15 hover:text-primary disabled:opacity-30"
                                       >
                                         <ArrowUp size={13} />
                                       </button>
@@ -3295,7 +3506,7 @@ export default function Admin() {
                                         disabled={sIdx === sArr.length - 1}
                                         onClick={() => handleMoveStaffSlide(sIdx, 'down')}
                                         title="Move slide later"
-                                        className="p-1.5 rounded-lg bg-white border border-neutral-200 hover:text-primary disabled:opacity-30"
+                                        className="p-1.5 rounded-lg bg-white border border-primary/15 hover:text-primary disabled:opacity-30"
                                       >
                                         <ArrowDown size={13} />
                                       </button>
@@ -3304,7 +3515,7 @@ export default function Admin() {
                                         disabled={sArr.length <= 1}
                                         onClick={() => handleDeleteStaffSlide(sIdx)}
                                         title="Delete slide"
-                                        className="p-1.5 rounded-lg bg-white border border-neutral-200 text-error hover:bg-red-50 disabled:opacity-30"
+                                        className="p-1.5 rounded-lg bg-white border border-primary/15 text-error hover:bg-red-50 disabled:opacity-30"
                                       >
                                         <Trash2 size={13} />
                                       </button>
@@ -3318,7 +3529,7 @@ export default function Admin() {
                                         type="text"
                                         value={slide.header}
                                         onChange={e => handleUpdateStaffSlide(sIdx, 'header', e.target.value)}
-                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-neutral-200"
+                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-primary/15"
                                       />
                                     </div>
                                     <div className="md:col-span-3 space-y-1">
@@ -3328,7 +3539,7 @@ export default function Admin() {
                                         value={slide.highlightLabel}
                                         onChange={e => handleUpdateStaffSlide(sIdx, 'highlightLabel', e.target.value)}
                                         placeholder="e.g. ≤ 4.0 °C Target"
-                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                                       />
                                     </div>
                                     <div className="md:col-span-2 space-y-1">
@@ -3336,7 +3547,7 @@ export default function Admin() {
                                       <select
                                         value={slide.icon || 'shield'}
                                         onChange={e => handleUpdateStaffSlide(sIdx, 'icon', e.target.value as StaffStandardIcon)}
-                                        className="w-full px-2.5 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                                        className="w-full px-2.5 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                                       >
                                         <option value="shield">Shield</option>
                                         <option value="thermometer">Temp</option>
@@ -3351,7 +3562,7 @@ export default function Admin() {
                                       <select
                                         value={slide.highlightColor || 'green'}
                                         onChange={e => handleUpdateStaffSlide(sIdx, 'highlightColor', e.target.value)}
-                                        className="w-full px-2.5 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                                        className="w-full px-2.5 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                                       >
                                         <option value="green">Green</option>
                                         <option value="red">Red</option>
@@ -3367,7 +3578,7 @@ export default function Admin() {
                                       rows={2}
                                       value={slide.summary}
                                       onChange={e => handleUpdateStaffSlide(sIdx, 'summary', e.target.value)}
-                                      className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200 resize-none"
+                                      className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-primary/15 resize-none"
                                     />
                                   </div>
 
@@ -3381,7 +3592,7 @@ export default function Admin() {
                                             handleUpdateStaffSlide(sIdx, 'imageUrl', e.target.value);
                                           }
                                         }}
-                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                                       >
                                         {STAFF_IMAGE_PRESETS.map(p => (
                                           <option key={p.value} value={p.value}>{p.label}</option>
@@ -3399,9 +3610,9 @@ export default function Admin() {
                                           value={slide.imageUrl || ''}
                                           onChange={e => handleUpdateStaffSlide(sIdx, 'imageUrl', e.target.value)}
                                           placeholder="preset:cooling-tanks or https://..."
-                                          className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
+                                          className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-primary/15"
                                         />
-                                        <label className="px-3 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-neutral-50 border border-neutral-200 cursor-pointer shrink-0 inline-flex items-center gap-1">
+                                        <label className="px-3 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-primary/[0.04] border border-primary/15 cursor-pointer shrink-0 inline-flex items-center gap-1">
                                           <Upload size={13} /> Upload
                                           <input
                                             type="file"
@@ -3418,14 +3629,14 @@ export default function Admin() {
                             </div>
                           </div>
 
-                          <div className="pt-4 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                          <div className="pt-4 border-t border-primary/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div className="space-y-1">
                               <label className="text-xs font-semibold text-on-surface-variant">Portal Btn (Signed Out)</label>
                               <input
                                 type="text"
                                 value={staffCopy.portalCtaLoggedOut || ''}
                                 onChange={e => updateHomepageContent('staff', prev => ({ ...prev, portalCtaLoggedOut: e.target.value }))}
-                                className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1">
@@ -3434,7 +3645,7 @@ export default function Admin() {
                                 type="text"
                                 value={staffCopy.portalCtaLoggedIn || ''}
                                 onChange={e => updateHomepageContent('staff', prev => ({ ...prev, portalCtaLoggedIn: e.target.value }))}
-                                className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1">
@@ -3443,7 +3654,7 @@ export default function Admin() {
                                 type="text"
                                 value={settings.supportPhone || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, supportPhone: e.target.value }))}
-                                className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1">
@@ -3452,7 +3663,7 @@ export default function Admin() {
                                 type="email"
                                 value={settings.supportEmail || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, supportEmail: e.target.value }))}
-                                className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                               />
                             </div>
                           </div>
@@ -3461,12 +3672,12 @@ export default function Admin() {
                     })()}
 
                     {activeSec.id === 'products' && (() => {
-                      const hc = settings.homepageContent || DEFAULT_HOMEPAGE_CONTENT;
-                      const prodCopy = hc.products || DEFAULT_HOMEPAGE_CONTENT.products;
+                      const hc = activeHomepageContent;
+                      const prodCopy = hc.products || activeDefaultContent.products;
                       return (
                       <div className="space-y-5">
                         {/* Slider Timing & CTA Controls */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-neutral-50 border border-neutral-200">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-primary/[0.03] border border-primary/15">
                           <div className="space-y-1">
                             <label className="text-xs font-semibold text-on-surface-variant">Auto-Slide Interval (Seconds)</label>
                             <input
@@ -3479,7 +3690,7 @@ export default function Admin() {
                                 const secs = Math.max(1.5, Math.min(15, Number(e.target.value) || 3.5));
                                 updateHomepageContent('products', prev => ({ ...prev, slideIntervalMs: Math.round(secs * 1000) }));
                               }}
-                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-neutral-200 tabular-nums"
+                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-primary/15 tabular-nums"
                             />
                           </div>
                           <div className="space-y-1">
@@ -3488,7 +3699,7 @@ export default function Admin() {
                               type="text"
                               value={prodCopy.primaryCtaLabel || ''}
                               onChange={e => updateHomepageContent('products', prev => ({ ...prev, primaryCtaLabel: e.target.value }))}
-                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                             />
                           </div>
                           <div className="space-y-1">
@@ -3497,7 +3708,7 @@ export default function Admin() {
                               type="text"
                               value={prodCopy.secondaryCtaLabel || ''}
                               onChange={e => updateHomepageContent('products', prev => ({ ...prev, secondaryCtaLabel: e.target.value }))}
-                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                             />
                           </div>
                         </div>
@@ -3536,8 +3747,8 @@ export default function Admin() {
                               className={cn(
                                 'p-4 sm:p-5 rounded-xl border space-y-4 transition-all',
                                 prod.active !== false
-                                  ? 'bg-neutral-50 border-neutral-200'
-                                  : 'bg-neutral-50 border-neutral-200 opacity-75'
+                                  ? 'bg-primary/[0.03] border-primary/15'
+                                  : 'bg-primary/[0.03] border-primary/15 opacity-75'
                               )}
                             >
                               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -3545,12 +3756,12 @@ export default function Admin() {
                                   <img
                                     src={resolveProductPreview(prod)}
                                     alt={prod.name}
-                                    className="w-14 h-14 rounded-lg object-cover bg-white border border-neutral-200 shrink-0"
+                                    className="w-14 h-14 rounded-lg object-cover bg-white border border-primary/15 shrink-0"
                                     referrerPolicy="no-referrer"
                                   />
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-2">
-                                      <span className="w-3 h-3 rounded-sm border border-neutral-200 shrink-0" style={{ backgroundColor: prod.accentHex || '#D9232E' }} />
+                                      <span className="w-3 h-3 rounded-sm border border-primary/15 shrink-0" style={{ backgroundColor: prod.accentHex || '#D9232E' }} />
                                       <span className="font-black text-sm truncate">{prod.name}</span>
                                     </div>
                                     <p className="text-[11px] font-semibold text-on-surface-variant mt-0.5 tabular-nums">
@@ -3565,7 +3776,7 @@ export default function Admin() {
                                     disabled={pIdx === 0}
                                     onClick={() => handleMoveProduct(pIdx, 'up')}
                                     title="Move slide earlier"
-                                    className="p-2 rounded-lg bg-white border border-neutral-200 hover:text-primary disabled:opacity-30"
+                                    className="p-2 rounded-lg bg-white border border-primary/15 hover:text-primary disabled:opacity-30"
                                   >
                                     <ArrowUp size={14} />
                                   </button>
@@ -3574,28 +3785,33 @@ export default function Admin() {
                                     disabled={pIdx === pArr.length - 1}
                                     onClick={() => handleMoveProduct(pIdx, 'down')}
                                     title="Move slide later"
-                                    className="p-2 rounded-lg bg-white border border-neutral-200 hover:text-primary disabled:opacity-30"
+                                    className="p-2 rounded-lg bg-white border border-primary/15 hover:text-primary disabled:opacity-30"
                                   >
                                     <ArrowDown size={14} />
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleProductFieldChange(pIdx, 'active', prod.active === false)}
-                                    className={cn(
-                                      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors',
-                                      prod.active !== false
-                                        ? 'bg-green-100 text-green-800 hover:bg-green-200'
-                                        : 'bg-neutral-200 text-neutral-700 hover:bg-neutral-300'
-                                    )}
-                                  >
-                                    {prod.active !== false ? <Eye size={13} /> : <EyeOff size={13} />}
-                                    {prod.active !== false ? 'Visible' : 'Hidden'}
-                                  </button>
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={cn(
+                                        'text-[10px] font-black uppercase px-1.5 py-0.5 rounded',
+                                        prod.active !== false
+                                          ? 'bg-emerald-100 text-emerald-700'
+                                          : 'bg-red-100 text-red-700'
+                                      )}
+                                    >
+                                      {prod.active !== false ? 'Visible' : 'Hidden'}
+                                    </span>
+                                    <ToggleSwitch
+                                      size="sm"
+                                      checked={prod.active !== false}
+                                      ariaLabel={`Toggle ${prod.name} homepage visibility`}
+                                      onChange={(checked) => handleProductFieldChange(pIdx, 'active', checked)}
+                                    />
+                                  </div>
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteProduct(pIdx)}
                                     title="Delete Product"
-                                    className="p-2 rounded-lg bg-white border border-neutral-200 text-error hover:bg-red-50 transition-colors"
+                                    className="p-2 rounded-lg bg-white border border-primary/15 text-error hover:bg-red-50 transition-colors"
                                   >
                                     <Trash2 size={14} />
                                   </button>
@@ -3609,7 +3825,7 @@ export default function Admin() {
                                     type="text"
                                     value={prod.name}
                                     onChange={e => handleProductFieldChange(pIdx, 'name', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                                   />
                                 </div>
                                 <div className="space-y-1">
@@ -3617,7 +3833,7 @@ export default function Admin() {
                                   <select
                                     value={prod.category}
                                     onChange={e => handleProductFieldChange(pIdx, 'category', e.target.value as DairyProductCategory)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                                   >
                                     <option value="UHT Long-Life Milk">UHT Long-Life Milk</option>
                                     <option value="Fresh Yogurts">Fresh Yogurts</option>
@@ -3630,12 +3846,12 @@ export default function Admin() {
                                     type="text"
                                     value={prod.accentLabel}
                                     onChange={e => handleProductFieldChange(pIdx, 'accentLabel', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                                   />
                                 </div>
                                 <div className="space-y-1">
                                   <label className="text-xs font-semibold text-on-surface-variant">Accent Color (Auto from Photo)</label>
-                                  <div className="flex items-center gap-1.5 bg-white border border-neutral-200 rounded-lg px-2 py-1">
+                                  <div className="flex items-center gap-1.5 bg-white border border-primary/15 rounded-lg px-2 py-1">
                                     <input
                                       type="color"
                                       value={prod.accentHex || '#D9232E'}
@@ -3653,10 +3869,16 @@ export default function Admin() {
                                       onClick={() => syncProductAccentFromImage(prod.id, prod.category, prod.imageUrl, true)}
                                       disabled={extractingProductId === prod.id}
                                       title="Auto-pick accent color from product photo"
-                                      className="px-2 py-1 rounded-md bg-neutral-100 border border-neutral-200 hover:border-primary/40 text-primary text-[11px] font-bold inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
+                                      className="px-2 py-1 rounded-md bg-white border border-primary/20 hover:border-primary/40 text-primary text-[11px] font-bold inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
                                     >
-                                      <Palette size={12} className={extractingProductId === prod.id ? 'animate-spin' : ''} />
-                                      Auto
+                                      {extractingProductId === prod.id ? (
+                                        <LiquidPillLoader inline size="xs" />
+                                      ) : (
+                                        <>
+                                          <Palette size={12} />
+                                          Auto
+                                        </>
+                                      )}
                                     </button>
                                   </div>
                                   {productPalettes[prod.id]?.length > 0 && (
@@ -3689,40 +3911,64 @@ export default function Admin() {
                                     type="text"
                                     value={prod.packSizes}
                                     onChange={e => handleProductFieldChange(pIdx, 'packSizes', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-primary/15"
                                     placeholder="e.g. 250 ml · 500 ml · 1 L"
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-xs font-semibold text-on-surface-variant">Shelf Life</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">
+                                    Shelf Life ({isSwEdit ? 'SW' : 'EN'})
+                                  </label>
                                   <input
                                     type="text"
-                                    value={prod.shelfLife}
-                                    onChange={e => handleProductFieldChange(pIdx, 'shelfLife', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
-                                    placeholder="e.g. 6 Months Ambient"
+                                    value={(isSwEdit ? prod.shelfLifeSw : prod.shelfLife) || ''}
+                                    onChange={e =>
+                                      handleProductFieldChange(
+                                        pIdx,
+                                        isSwEdit ? 'shelfLifeSw' : 'shelfLife',
+                                        e.target.value
+                                      )
+                                    }
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-primary/15"
+                                    placeholder={isSwEdit ? 'mf. Miezi 6 Kwenye Joto la Kawaida' : 'e.g. 6 Months Ambient'}
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-xs font-semibold text-on-surface-variant">Storage Type</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">
+                                    Storage Type ({isSwEdit ? 'SW' : 'EN'})
+                                  </label>
                                   <input
                                     type="text"
-                                    value={prod.storageType || ''}
-                                    onChange={e => handleProductFieldChange(pIdx, 'storageType', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
-                                    placeholder="e.g. Keep Refrigerated 2–4 °C"
+                                    value={(isSwEdit ? prod.storageTypeSw : prod.storageType) || ''}
+                                    onChange={e =>
+                                      handleProductFieldChange(
+                                        pIdx,
+                                        isSwEdit ? 'storageTypeSw' : 'storageType',
+                                        e.target.value
+                                      )
+                                    }
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-primary/15"
+                                    placeholder={isSwEdit ? 'mf. Hifadhi Kwenye Baridi 2–4 °C' : 'e.g. Keep Refrigerated 2–4 °C'}
                                   />
                                 </div>
                               </div>
 
                               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                                 <div className="md:col-span-5 space-y-1">
-                                  <label className="text-xs font-semibold text-on-surface-variant">Tagline</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">
+                                    Tagline ({isSwEdit ? 'SW' : 'EN'})
+                                  </label>
                                   <input
                                     type="text"
-                                    value={prod.tagline}
-                                    onChange={e => handleProductFieldChange(pIdx, 'tagline', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
+                                    value={(isSwEdit ? prod.taglineSw : prod.tagline) || ''}
+                                    onChange={e =>
+                                      handleProductFieldChange(
+                                        pIdx,
+                                        isSwEdit ? 'taglineSw' : 'tagline',
+                                        e.target.value
+                                      )
+                                    }
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-primary/15"
                                   />
                                 </div>
                                 <div className="md:col-span-3 space-y-1">
@@ -3735,7 +3981,7 @@ export default function Admin() {
                                         syncProductAccentFromImage(prod.id, prod.category, e.target.value, true);
                                       }
                                     }}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
                                   >
                                     {PRODUCT_IMAGE_PRESETS.map(preset => (
                                       <option key={preset.label} value={preset.value}>{preset.label}</option>
@@ -3754,10 +4000,10 @@ export default function Admin() {
                                       onChange={e => handleProductFieldChange(pIdx, 'imageUrl', e.target.value)}
                                       onBlur={e => syncProductAccentFromImage(prod.id, prod.category, e.target.value, true)}
                                       placeholder="./assets/aistudio/... or https://..."
-                                      className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
+                                      className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-primary/15"
                                     />
                                     <label
-                                      className="px-2.5 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-neutral-50 border border-neutral-200 cursor-pointer shrink-0 inline-flex items-center gap-1"
+                                      className="px-2.5 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-primary/[0.04] border border-primary/15 cursor-pointer shrink-0 inline-flex items-center gap-1"
                                       title="Upload custom product photo"
                                     >
                                       <Upload size={13} />
@@ -3774,7 +4020,7 @@ export default function Admin() {
                             </div>
                           ))}
                           {(settings.products || []).length === 0 && (
-                            <div className="p-8 rounded-xl bg-neutral-50 border border-neutral-200 text-center space-y-2">
+                            <div className="p-8 rounded-xl bg-primary/[0.03] border border-primary/15 text-center space-y-2">
                               <p className="text-sm font-bold text-on-surface-variant">No products in catalog yet.</p>
                               <button
                                 type="button"
@@ -3791,8 +4037,8 @@ export default function Admin() {
                     })()}
 
                     {activeSec.id === 'wholesale' && (() => {
-                      const hc = settings.homepageContent || DEFAULT_HOMEPAGE_CONTENT;
-                      const wholesaleCopy = hc.wholesale || DEFAULT_HOMEPAGE_CONTENT.wholesale;
+                      const hc = activeHomepageContent;
+                      const wholesaleCopy = hc.wholesale || activeDefaultContent.wholesale;
                       return (
                         <div className="space-y-5">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -3810,7 +4056,7 @@ export default function Admin() {
                                 setActiveSectionModalId(null);
                                 handleTabChange('inquiries');
                               }}
-                              className="px-3.5 py-2 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto"
+                              className="px-3.5 py-2 rounded-lg bg-white border border-primary/15 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto"
                             >
                               <PackageCheck size={14} /> Open Inquiries Inbox ({inquiries.length})
                             </button>
@@ -3823,7 +4069,7 @@ export default function Admin() {
                                 type="text"
                                 value={wholesaleCopy.eyebrow || ''}
                                 onChange={e => updateHomepageContent('wholesale', prev => ({ ...prev, eyebrow: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1.5 md:col-span-2">
@@ -3832,7 +4078,7 @@ export default function Admin() {
                                 type="text"
                                 value={wholesaleCopy.headline || ''}
                                 onChange={e => updateHomepageContent('wholesale', prev => ({ ...prev, headline: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                               />
                             </div>
                           </div>
@@ -3843,7 +4089,7 @@ export default function Admin() {
                               rows={2}
                               value={wholesaleCopy.description || ''}
                               onChange={e => updateHomepageContent('wholesale', prev => ({ ...prev, description: e.target.value }))}
-                              className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium resize-none"
+                              className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-medium resize-none"
                             />
                           </div>
 
@@ -3854,7 +4100,7 @@ export default function Admin() {
                                 type="text"
                                 value={wholesaleCopy.footerNote || ''}
                                 onChange={e => updateHomepageContent('wholesale', prev => ({ ...prev, footerNote: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium"
+                                className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-medium"
                               />
                             </div>
                             <div className="space-y-1.5">
@@ -3863,19 +4109,19 @@ export default function Admin() {
                                 type="text"
                                 value={wholesaleCopy.submitButtonLabel || ''}
                                 onChange={e => updateHomepageContent('wholesale', prev => ({ ...prev, submitButtonLabel: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                               />
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-neutral-200">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-primary/15">
                             <div className="space-y-1.5">
                               <label className="text-xs font-semibold text-on-surface-variant">Wholesale Desk Email</label>
                               <input
                                 type="email"
                                 value={settings.wholesaleEmail || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, wholesaleEmail: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1.5">
@@ -3884,7 +4130,7 @@ export default function Admin() {
                                 type="text"
                                 value={settings.supportPhone || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, supportPhone: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1.5">
@@ -3893,7 +4139,7 @@ export default function Admin() {
                                 type="text"
                                 value={settings.companyAddress || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, companyAddress: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                               />
                             </div>
                           </div>
@@ -3902,7 +4148,7 @@ export default function Admin() {
                             <div className="space-y-2 pt-2">
                               <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Recent Inquiries</p>
                               {inquiries.slice(0, 3).map(inq => (
-                                <div key={inq.id} className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div key={inq.id} className="p-3 rounded-lg bg-primary/[0.03] border border-primary/15 flex flex-wrap items-center justify-between gap-2 text-xs">
                                   <div>
                                     <span className="font-black text-on-surface">{inq.businessName}</span>
                                     <span className="text-on-surface-variant"> · {inq.productFocus} · {inq.phoneOrEmail}</span>
@@ -3911,7 +4157,7 @@ export default function Admin() {
                                     <select
                                       value={inq.status || 'New'}
                                       onChange={e => handleInquiryStatus(inq.id, e.target.value as any)}
-                                      className="px-2 py-1 rounded-md bg-white font-bold text-[11px] border border-neutral-200"
+                                      className="px-2 py-1 rounded-md bg-white font-bold text-[11px] border border-primary/15"
                                     >
                                       <option value="New">New</option>
                                       <option value="Contacted">Contacted</option>
@@ -3935,9 +4181,9 @@ export default function Admin() {
                     })()}
 
                     {activeSec.id === 'impact' && (() => {
-                      const hc = settings.homepageContent || DEFAULT_HOMEPAGE_CONTENT;
-                      const impactCopy = hc.impact || DEFAULT_HOMEPAGE_CONTENT.impact;
-                      const footerCopy = hc.footer || DEFAULT_HOMEPAGE_CONTENT.footer;
+                      const hc = activeHomepageContent;
+                      const impactCopy = hc.impact || activeDefaultContent.impact;
+                      const footerCopy = hc.footer || activeDefaultContent.footer;
                       const liveFarmers = livePublicStats ? livePublicStats.activeFarmers : (settings.impactMetrics?.activeFarmers ?? 2400);
                       const liveMccs = livePublicStats ? livePublicStats.activeMccs : (settings.impactMetrics?.activeMccs ?? 6);
                       const liveLiters = livePublicStats ? livePublicStats.dailyLitersHq : (settings.impactMetrics?.dailyLitersHq ?? 45000);
@@ -3958,43 +4204,43 @@ export default function Admin() {
                               disabled={isSyncingStats}
                               className="px-3.5 py-2 rounded-lg bg-white hover:bg-green-100 text-green-800 border border-green-300 font-bold text-xs inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0"
                             >
-                              <RefreshCw size={13} className={isSyncingStats ? 'animate-spin' : ''} />
-                              {isSyncingStats ? 'Syncing...' : 'Refresh Live DB Now'}
+                              {isSyncingStats ? (
+                                <LiquidPillLoader inline size="xs" label="Syncing..." />
+                              ) : (
+                                <>
+                                  <RefreshCw size={13} />
+                                  Refresh Live DB Now
+                                </>
+                              )}
                             </button>
                           </div>
 
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {/* Active Farmers */}
-                            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
+                            <div className="p-4 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <input
                                   type="text"
                                   value={impactCopy.farmersLabel || ''}
                                   onChange={e => updateHomepageContent('impact', prev => ({ ...prev, farmersLabel: e.target.value }))}
-                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
+                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-primary/15"
                                 />
-                                <button
-                                  type="button"
-                                  onClick={() =>
+                                <ToggleSwitch
+                                  size="sm"
+                                  checked={settings.impactMetrics?.showActiveFarmers !== false}
+                                  ariaLabel="Toggle Active Farmers metric visibility"
+                                  onChange={(checked) =>
                                     updateSettingsDraft(prev => ({
                                       ...prev,
                                       impactMetrics: {
                                         ...prev.impactMetrics,
-                                        showActiveFarmers: prev.impactMetrics?.showActiveFarmers === false,
+                                        showActiveFarmers: checked,
                                       },
                                     }))
                                   }
-                                  className={cn(
-                                    'text-[11px] font-bold px-2 py-1 rounded-md shrink-0',
-                                    settings.impactMetrics?.showActiveFarmers !== false
-                                      ? 'bg-green-100 text-green-800'
-                                      : 'bg-neutral-200 text-neutral-600'
-                                  )}
-                                >
-                                  {settings.impactMetrics?.showActiveFarmers !== false ? 'Visible' : 'Hidden'}
-                                </button>
+                                />
                               </div>
-                              <div className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
+                              <div className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
                                 <span>{formatNumber(liveFarmers, 0)}+</span>
                                 <span className="text-[11px] font-bold text-green-700">Live DB</span>
                               </div>
@@ -4002,41 +4248,35 @@ export default function Admin() {
                                 rows={2}
                                 value={impactCopy.farmersDesc || ''}
                                 onChange={e => updateHomepageContent('impact', prev => ({ ...prev, farmersDesc: e.target.value }))}
-                                className="w-full px-2.5 py-1.5 bg-white border border-neutral-200 rounded-lg text-[11px] font-medium resize-none"
+                                className="w-full px-2.5 py-1.5 bg-white border border-primary/15 rounded-lg text-[11px] font-medium resize-none"
                               />
                             </div>
 
                             {/* Collection Centers */}
-                            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
+                            <div className="p-4 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <input
                                   type="text"
                                   value={impactCopy.mccsLabel || ''}
                                   onChange={e => updateHomepageContent('impact', prev => ({ ...prev, mccsLabel: e.target.value }))}
-                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
+                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-primary/15"
                                 />
-                                <button
-                                  type="button"
-                                  onClick={() =>
+                                <ToggleSwitch
+                                  size="sm"
+                                  checked={settings.impactMetrics?.showActiveMccs !== false}
+                                  ariaLabel="Toggle Collection Centers metric visibility"
+                                  onChange={(checked) =>
                                     updateSettingsDraft(prev => ({
                                       ...prev,
                                       impactMetrics: {
                                         ...prev.impactMetrics,
-                                        showActiveMccs: prev.impactMetrics?.showActiveMccs === false,
+                                        showActiveMccs: checked,
                                       },
                                     }))
                                   }
-                                  className={cn(
-                                    'text-[11px] font-bold px-2 py-1 rounded-md shrink-0',
-                                    settings.impactMetrics?.showActiveMccs !== false
-                                      ? 'bg-green-100 text-green-800'
-                                      : 'bg-neutral-200 text-neutral-600'
-                                  )}
-                                >
-                                  {settings.impactMetrics?.showActiveMccs !== false ? 'Visible' : 'Hidden'}
-                                </button>
+                                />
                               </div>
-                              <div className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
+                              <div className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
                                 <span>{formatNumber(liveMccs, 0)}</span>
                                 <span className="text-[11px] font-bold text-green-700">Live DB</span>
                               </div>
@@ -4044,41 +4284,35 @@ export default function Admin() {
                                 rows={2}
                                 value={impactCopy.mccsDesc || ''}
                                 onChange={e => updateHomepageContent('impact', prev => ({ ...prev, mccsDesc: e.target.value }))}
-                                className="w-full px-2.5 py-1.5 bg-white border border-neutral-200 rounded-lg text-[11px] font-medium resize-none"
+                                className="w-full px-2.5 py-1.5 bg-white border border-primary/15 rounded-lg text-[11px] font-medium resize-none"
                               />
                             </div>
 
                             {/* Liters Processed Daily at HQ */}
-                            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
+                            <div className="p-4 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <input
                                   type="text"
                                   value={impactCopy.litersLabel || ''}
                                   onChange={e => updateHomepageContent('impact', prev => ({ ...prev, litersLabel: e.target.value }))}
-                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
+                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-primary/15"
                                 />
-                                <button
-                                  type="button"
-                                  onClick={() =>
+                                <ToggleSwitch
+                                  size="sm"
+                                  checked={settings.impactMetrics?.showDailyLitersHq !== false}
+                                  ariaLabel="Toggle Daily Liters HQ metric visibility"
+                                  onChange={(checked) =>
                                     updateSettingsDraft(prev => ({
                                       ...prev,
                                       impactMetrics: {
                                         ...prev.impactMetrics,
-                                        showDailyLitersHq: prev.impactMetrics?.showDailyLitersHq === false,
+                                        showDailyLitersHq: checked,
                                       },
                                     }))
                                   }
-                                  className={cn(
-                                    'text-[11px] font-bold px-2 py-1 rounded-md shrink-0',
-                                    settings.impactMetrics?.showDailyLitersHq !== false
-                                      ? 'bg-green-100 text-green-800'
-                                      : 'bg-neutral-200 text-neutral-600'
-                                  )}
-                                >
-                                  {settings.impactMetrics?.showDailyLitersHq !== false ? 'Visible' : 'Hidden'}
-                                </button>
+                                />
                               </div>
-                              <div className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
+                              <div className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
                                 <span>{formatNumber(liveLiters, 0)}+ L</span>
                                 <span className="text-[11px] font-bold text-green-700">Live DB</span>
                               </div>
@@ -4086,13 +4320,13 @@ export default function Admin() {
                                 rows={2}
                                 value={impactCopy.litersDesc || ''}
                                 onChange={e => updateHomepageContent('impact', prev => ({ ...prev, litersDesc: e.target.value }))}
-                                className="w-full px-2.5 py-1.5 bg-white border border-neutral-200 rounded-lg text-[11px] font-medium resize-none"
+                                className="w-full px-2.5 py-1.5 bg-white border border-primary/15 rounded-lg text-[11px] font-medium resize-none"
                               />
                             </div>
                           </div>
 
                           {/* Footer Quick Actions & HQ Contacts */}
-                          <div className="pt-4 border-t border-neutral-200 space-y-3">
+                          <div className="pt-4 border-t border-primary/15 space-y-3">
                             <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                               Red Footer Quick Actions &amp; Official Contacts
                             </h4>
@@ -4103,7 +4337,7 @@ export default function Admin() {
                                   type="text"
                                   value={footerCopy.wholesaleCtaLabel || ''}
                                   onChange={e => updateHomepageContent('footer', prev => ({ ...prev, wholesaleCtaLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -4112,7 +4346,7 @@ export default function Admin() {
                                   type="text"
                                   value={footerCopy.supportDeskPrefix || ''}
                                   onChange={e => updateHomepageContent('footer', prev => ({ ...prev, supportDeskPrefix: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -4121,7 +4355,7 @@ export default function Admin() {
                                   type="text"
                                   value={settings.supportPhone || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, supportPhone: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -4130,7 +4364,7 @@ export default function Admin() {
                                   type="email"
                                   value={settings.supportEmail || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, supportEmail: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1 sm:col-span-2">
@@ -4139,7 +4373,7 @@ export default function Admin() {
                                   type="text"
                                   value={settings.companyAddress || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, companyAddress: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-xs font-bold"
                                 />
                               </div>
                             </div>
@@ -4150,7 +4384,7 @@ export default function Admin() {
                   </div>
 
                   {/* Modal Footer */}
-                  <div className="p-4 sm:p-5 border-t border-neutral-200 bg-neutral-50 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+                  <div className="p-4 sm:p-5 border-t border-primary/15 bg-primary/[0.03] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
                     <span className="text-xs text-on-surface-variant font-medium hidden sm:inline">
                       Changes are saved directly to the live Jamukaya database.
                     </span>
@@ -4158,7 +4392,7 @@ export default function Admin() {
                       <button
                         type="button"
                         onClick={() => setActiveSectionModalId(null)}
-                        className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-white border border-neutral-200 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors text-center"
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-white border border-primary/15 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors text-center"
                       >
                         Cancel
                       </button>
@@ -4183,9 +4417,9 @@ export default function Admin() {
       {/* Dedicated System Settings Function */}
       {activeTab === 'settings' && (
         <div className="space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white p-6 rounded-xl border border-primary/15 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-neutral-100 border border-neutral-200 rounded-lg text-primary">
+              <div className="p-3 bg-primary/[0.06] border border-primary/15 rounded-lg text-primary">
                 <Settings size={24} />
               </div>
               <div>
@@ -4207,8 +4441,8 @@ export default function Admin() {
               className={cn(
                 'p-4 rounded-xl border text-sm font-bold flex items-center justify-between',
                 settingsNotice.type === 'success'
-                  ? 'bg-green-50 border-green-200 text-green-800'
-                  : 'bg-red-50 border-red-200 text-red-800'
+                  ? 'bg-green-50 border-green-200 text-green-800 animate-micro-pop'
+                  : 'bg-red-50 border-red-200 text-red-800 animate-error-shake'
               )}
             >
               <span>{settingsNotice.text}</span>
@@ -4258,7 +4492,7 @@ export default function Admin() {
                 </div>
               )}
 
-              <form onSubmit={handleSaveSettings} className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6 sm:p-8 space-y-8">
+              <form onSubmit={handleSaveSettings} className="bg-white rounded-xl border border-primary/15 shadow-sm p-6 sm:p-8 space-y-8">
                 {/* Core System & Rates */}
                 <div className="space-y-4">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Core System &amp; Official Contacts</h3>
@@ -4269,7 +4503,7 @@ export default function Admin() {
                         type="text" 
                         value={settings.systemName} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, systemName: e.target.value}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
+                        className="w-full px-4 py-3 bg-white border border-primary/15 rounded-lg text-sm font-bold"
                         required
                       />
                     </div>
@@ -4279,7 +4513,7 @@ export default function Admin() {
                         type="text" 
                         value={settings.companyName} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, companyName: e.target.value}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
+                        className="w-full px-4 py-3 bg-white border border-primary/15 rounded-lg text-sm font-bold"
                         required
                       />
                     </div>
@@ -4289,7 +4523,7 @@ export default function Admin() {
                         type="number" 
                         value={settings.milkPrice} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, milkPrice: Number(e.target.value)}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold tabular-nums"
+                        className="w-full px-4 py-3 bg-white border border-primary/15 rounded-lg text-sm font-bold tabular-nums"
                         required
                       />
                     </div>
@@ -4299,7 +4533,7 @@ export default function Admin() {
                         type="text" 
                         value={settings.supportPhone || ''} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, supportPhone: e.target.value}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
+                        className="w-full px-4 py-3 bg-white border border-primary/15 rounded-lg text-sm font-bold"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -4308,7 +4542,7 @@ export default function Admin() {
                         type="email" 
                         value={settings.supportEmail} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, supportEmail: e.target.value}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
+                        className="w-full px-4 py-3 bg-white border border-primary/15 rounded-lg text-sm font-bold"
                         required
                       />
                     </div>
@@ -4318,7 +4552,7 @@ export default function Admin() {
                         type="email" 
                         value={settings.wholesaleEmail || ''} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, wholesaleEmail: e.target.value}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
+                        className="w-full px-4 py-3 bg-white border border-primary/15 rounded-lg text-sm font-bold"
                       />
                     </div>
                     <div className="space-y-1.5 md:col-span-2">
@@ -4328,17 +4562,76 @@ export default function Admin() {
                         value={settings.companyAddress || ''} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, companyAddress: e.target.value}))}
                         placeholder="P.O Box 71. Ibadakuli, Mwanza Road, Shinyanya - Tanzania"
-                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
+                        className="w-full px-4 py-3 bg-white border border-primary/15 rounded-lg text-sm font-bold"
                       />
                     </div>
                   </div>
                 </div>
 
+                {/* Footer Copyright Notice */}
+                <div className="pt-6 border-t border-primary/15 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                        Footer Copyright Notice
+                      </h3>
+                      <p className="text-xs text-on-surface-variant mt-0.5">
+                        Auto-updates copyright year, company, and system name automatically, or switch to manual to enter custom text.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className="text-xs font-bold text-on-surface">
+                        {settings.footerMode === 'manual' ? 'Manual Custom' : 'Auto-Updated'}
+                      </span>
+                      <ToggleSwitch
+                        checked={settings.footerMode === 'manual'}
+                        ariaLabel="Toggle manual footer copyright mode"
+                        onChange={(checked) =>
+                          updateSettingsDraft((prev) => ({
+                            ...prev,
+                            footerMode: checked ? 'manual' : 'auto',
+                            footerText:
+                              checked && !prev.footerText
+                                ? getResolvedFooterText({ ...prev, footerMode: 'auto' })
+                                : prev.footerText,
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  {settings.footerMode === 'manual' && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-on-surface-variant">
+                        Custom Footer Copyright Text
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.footerText || ''}
+                        onChange={(e) =>
+                          updateSettingsDraft((prev) => ({ ...prev, footerText: e.target.value }))
+                        }
+                        placeholder={`© ${new Date().getFullYear()} Jambo Group · MCC Management System`}
+                        className="w-full px-4 py-3 bg-white border border-primary/20 rounded-lg text-sm font-bold"
+                      />
+                    </div>
+                  )}
+
+                  <div className="p-3.5 rounded-xl glass-card border border-primary/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                      Live Footer Preview
+                    </span>
+                    <span className="text-xs font-bold text-on-surface">
+                      {getResolvedFooterText(settings)}
+                    </span>
+                  </div>
+                </div>
+
                 {/* Appearance & Branding */}
-                <div className="pt-6 border-t border-neutral-200 space-y-4">
+                <div className="pt-6 border-t border-primary/15 space-y-4">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Appearance &amp; Branding</h3>
                   <div className="grid grid-cols-1 gap-4">
-                    <div className="p-4 bg-neutral-50 rounded-xl border border-neutral-200">
+                    <div className="p-4 glass-card rounded-xl border border-primary/15">
                       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-4">
                         <span className="text-xs font-bold">Standard Logo (Red — Top Nav Bar)</span>
                         <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'logoRed')} className="text-xs max-w-full w-full sm:w-auto" />
@@ -4352,7 +4645,7 @@ export default function Admin() {
                       </div>
                       {(settings.logoWhite || settings.logoUrl) && <img src={settings.logoWhite || settings.logoUrl} className="h-10 object-contain" />}
                     </div>
-                    <div className="p-4 bg-neutral-50 rounded-xl border border-neutral-200">
+                    <div className="p-4 glass-card rounded-xl border border-primary/15">
                       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-4">
                         <span className="text-xs font-bold">Login Background Image</span>
                         <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'loginBgUrl')} className="text-xs max-w-full w-full sm:w-auto" />
@@ -4362,13 +4655,17 @@ export default function Admin() {
                   </div>
                 </div>
 
-                <div className="pt-6 border-t border-neutral-200">
+                <div className="pt-6 border-t border-primary/15">
                   <button 
                     type="submit" 
                     disabled={isSavingSettings}
-                    className="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-sm transition-all disabled:opacity-50"
+                    className="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-sm transition-all disabled:opacity-70 flex items-center justify-center gap-2"
                   >
-                    {isSavingSettings ? 'Saving System Settings...' : 'Save System Settings'}
+                    {isSavingSettings ? (
+                      <LiquidPillLoader inline tone="white" size="xs" label="Saving System Settings..." />
+                    ) : (
+                      'Save System Settings'
+                    )}
                   </button>
                 </div>
               </form>
@@ -4376,7 +4673,7 @@ export default function Admin() {
 
             <div className="space-y-6">
               {/* Role Permissions Section */}
-              <div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6 space-y-6">
+              <div className="bg-white rounded-xl border border-primary/15 shadow-sm p-6 space-y-6">
                 <div className="flex items-center gap-2 text-primary">
                   <Shield size={20} />
                   <h3 className="font-bold text-on-surface">Role Access</h3>
@@ -4384,7 +4681,7 @@ export default function Admin() {
                 <select 
                   value={selectedRoleForPerms} 
                   onChange={e => setSelectedRoleForPerms(e.target.value)}
-                  className="w-full bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-bold"
+                  className="w-full bg-white border border-primary/15 rounded-lg p-3 text-sm font-bold"
                 >
                   {roles.map(role => <option key={role} value={role}>{role}</option>)}
                 </select>
@@ -4392,26 +4689,26 @@ export default function Admin() {
                 <div className="max-h-[500px] overflow-y-auto space-y-3 pr-2 custom-scrollbar-light">
                   <h4 className="text-xs font-bold uppercase text-on-surface-variant tracking-wider">Page Visibility</h4>
                   {pages.map(page => (
-                    <label key={page} className="flex items-center justify-between p-3 bg-neutral-50 border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-100/70">
+                    <label key={page} className="flex items-center justify-between p-3 bg-primary/[0.03] border border-primary/15 rounded-lg cursor-pointer hover:bg-primary/[0.05]">
                       <span className="text-xs font-bold">{page}</span>
                       <input 
                         type="checkbox" 
                         checked={!!rolePermissions[selectedRoleForPerms]?.pages?.[page]}
                         onChange={() => togglePermission(selectedRoleForPerms, 'pages', page)}
-                        className="rounded border-neutral-300 text-primary"
+                        className="rounded border-primary/25 text-primary"
                       />
                     </label>
                   ))}
 
                   <h4 className="text-xs font-bold uppercase text-on-surface-variant tracking-wider mt-6">Dashboard Functions</h4>
                   {widgets.map(widget => (
-                    <label key={widget} className="flex items-center justify-between p-3 bg-neutral-50 border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-100/70">
+                    <label key={widget} className="flex items-center justify-between p-3 bg-primary/[0.03] border border-primary/15 rounded-lg cursor-pointer hover:bg-primary/[0.05]">
                       <span className="text-xs font-bold">{widget}</span>
                       <input 
                         type="checkbox" 
                         checked={!!rolePermissions[selectedRoleForPerms]?.dashboard?.[widget]}
                         onChange={() => togglePermission(selectedRoleForPerms, 'dashboard', widget)}
-                        className="rounded border-neutral-300 text-primary"
+                        className="rounded border-primary/25 text-primary"
                       />
                     </label>
                   ))}

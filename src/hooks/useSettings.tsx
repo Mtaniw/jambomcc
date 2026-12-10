@@ -136,9 +136,12 @@ export interface DairyProductConfig {
   accentLabel: string;
   accentHex: string;
   tagline: string;
+  taglineSw?: string;
   packSizes: string;
   shelfLife: string;
+  shelfLifeSw?: string;
   storageType: string;
+  storageTypeSw?: string;
   imageUrl?: string;
   active: boolean;
 }
@@ -172,9 +175,15 @@ export interface GlobalSettings {
   supportPhone: string;
   wholesaleEmail: string;
   dropOffCutoffHours: string;
+  dropOffCutoffHoursSw?: string;
   payoutSchedule: string;
+  payoutScheduleSw?: string;
+  footerMode: 'auto' | 'manual';
+  footerText: string;
   heroHeadline: string;
+  heroHeadlineSw?: string;
   heroSubheadline: string;
+  heroSubheadlineSw?: string;
   logoUrl: string;
   logoRed: string;
   logoWhite: string;
@@ -183,7 +192,20 @@ export interface GlobalSettings {
   impactMetrics: ImpactMetricsConfig;
   homepageSections: HomepageSectionConfig[];
   homepageContent: HomepageContentConfig;
+  homepageContentSw: HomepageContentConfig;
   products: DairyProductConfig[];
+}
+
+export function getResolvedFooterText(settings?: Partial<GlobalSettings> | null): string {
+  const mode = settings?.footerMode === 'manual' ? 'manual' : 'auto';
+  const manualText = (settings?.footerText || '').trim();
+  if (mode === 'manual' && manualText) {
+    return manualText;
+  }
+  const year = new Date().getFullYear();
+  const company = (settings?.companyName || '').trim() || 'Jambo Group';
+  const system = (settings?.systemName || '').trim() || 'MCC Management System';
+  return `© ${year} ${company} · ${system}`;
 }
 
 export const PRODUCT_IMAGE_PRESETS = [
@@ -241,6 +263,49 @@ export const DEFAULT_STAFF_SLIDES: StaffSlideItem[] = [
     icon: 'truck',
     summary:
       'Scheduled insulated tankers dispatch verified batches with digital seal & QA logs.',
+    imageUrl: 'preset:bulk-tanker',
+  },
+];
+
+export const DEFAULT_STAFF_SLIDES_SW: StaffSlideItem[] = [
+  {
+    id: 'slide-cold-chain-portal',
+    header: 'Usafi wa Mnyororo Baridi & Mfumo wa Uendeshaji',
+    highlightLabel: 'Upokeaji Kituoni hadi Kiwandani Makao Makuu',
+    highlightColor: 'green',
+    icon: 'shield',
+    summary:
+      'Wafanyakazi wa vituo, wakaguzi wa ubora na makashia hufuata viwango vikali vya uhifadhi wa maziwa tangu yanapopokelewa hadi kiwandani.',
+    imageUrl: 'preset:cooling-tanks',
+  },
+  {
+    id: 'slide-chilling-temp',
+    header: 'Kiwango cha Ubaridi',
+    highlightLabel: 'Lengo ≤ 4.0 °C',
+    highlightColor: 'red',
+    icon: 'thermometer',
+    summary:
+      'Poza maziwa mabichi kwa haraka ndani ya saa 2 ili kulinda ubichi na kupunguza bakteria.',
+    imageUrl: 'preset:chilling-temp',
+  },
+  {
+    id: 'slide-tank-sanitation',
+    header: 'Usafi wa Matanki',
+    highlightLabel: 'Usafishaji wa CIP Kila Safari',
+    highlightColor: 'green',
+    icon: 'flask',
+    summary:
+      'Mzunguko kamili wa kusafisha matanki ya chuma na madumu ya maziwa hurekodiwa kwa kila shehena.',
+    imageUrl: 'preset:tank-sanitation',
+  },
+  {
+    id: 'slide-transport',
+    header: 'Usafirishaji Salama',
+    highlightLabel: 'Malori ya Matanki Yenye Lakiri',
+    highlightColor: 'dark',
+    icon: 'truck',
+    summary:
+      'Malori maalum yenye uhifadhi wa baridi husafirisha maziwa yaliyohakikiwa yakiwa na lakiri ya kidijitali na ripoti ya ubora.',
     imageUrl: 'preset:bulk-tanker',
   },
 ];
@@ -414,6 +479,136 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContentConfig = {
   },
 };
 
+export const DEFAULT_HOMEPAGE_CONTENT_SW: HomepageContentConfig = {
+  nav: {
+    farmersLabel: 'Kwa Wakulima',
+    staffLabel: 'Wafanyakazi wa MCC',
+    productsLabel: 'Bidhaa Zetu',
+    locationsLabel: 'Vituo Vyetu',
+    staffLoginLabel: 'Ingia (Wafanyakazi)',
+    staffPortalLabel: 'Tovuti ya Kazi',
+    ratesButtonLabel: 'Bei za Maziwa',
+  },
+  hero: {
+    badgeText: 'Mnyororo Baridi Uliohakikiwa',
+    primaryCtaLabel: 'Tafuta Kituo cha Karibu',
+    secondaryCtaLabel: 'Tovuti ya Wafanyakazi MCC',
+    rateLabel: 'Bei ya Sasa ya Maziwa',
+    qualityLabel: 'Uhakiki wa Ubora',
+    qualityValue: '100% Hupimwa Kituoni',
+    imageUrl: '',
+    imageCaptionEyebrow: 'Upokeaji wa Maziwa Asubuhi · {{dropOffHours}}',
+    imageCaptionText:
+      'Upimaji wa kidijitali, ukaguzi wa laktomita, na upoozaji wa haraka katika kila kituo cha MCC.',
+  },
+  farmers: {
+    eyebrow: 'Kwa Wakulima',
+    headline: 'Uwasilishaji Rahisi Asubuhi, Ubora Uliohakikiwa, Malipo ya Uhakika',
+    trustBadge: '100% Uwazi Katika Vipimo vya Laktomita & Ubora Kituoni',
+    steps: [
+      {
+        id: 'step-delivery',
+        stepNumber: '01.',
+        metaText: '{{dropOffHours}}',
+        accentTone: 'red',
+        title: 'Uwasilishaji wa Maziwa Asubuhi',
+        description:
+          'Wasilisha maziwa mabichi katika madumu safi ya chuma au alumini yaliyoidhinishwa wakati wa saa za upokeaji.',
+      },
+      {
+        id: 'step-quality',
+        stepNumber: '02.',
+        metaText: 'TSh {{milkPrice}} / Lita',
+        accentTone: 'green',
+        title: 'Vipimo vya Haraka & Usajili wa Kidijitali',
+        description:
+          'Maziwa hukaguliwa kwa vipimo vya pombe, uzito na joto langoni na kurekodiwa papo hapo kwenye akaunti yako ya mkulima.',
+      },
+      {
+        id: 'step-payouts',
+        stepNumber: '03.',
+        metaText: '{{payoutSchedule}}',
+        accentTone: 'gold',
+        title: 'Malipo Kwa Wakati',
+        description:
+          'Pokea malipo yako yaliyothibitishwa moja kwa moja kupitia akaunti yako ya benki au malipo ya simu.',
+      },
+    ],
+    locatorEyebrow: 'Vituo Vyetu · Orodha Hai ya MCC',
+    locatorHeadline: 'Kituo cha Kutafuta MCC',
+    locatorSubheadline:
+      'Chuja Vituo vya Ukusanyaji Maziwa (MCC) kwa mkoa au wilaya ili kuona saa za kazi na mawasiliano.',
+  },
+  staff: {
+    eyebrow: 'Kwa Wafanyakazi wa MCC · Uendeshaji & Viwango',
+    headline: 'Usafi wa Mnyororo Baridi & Mfumo wa Uendeshaji',
+    description:
+      'Wafanyakazi wa vituo, wakaguzi wa ubora na makashia hufuata viwango vikali vya uhifadhi wa maziwa tangu yanapopokelewa hadi kiwandani.',
+    imageUrl: '',
+    imageCaptionTitle: 'Nidhamu ya Mnyororo Baridi',
+    imageCaptionText:
+      'Matanki ya kupooza husafishwa kila baada ya usafirishaji na kufungwa kwa lakiri.',
+    slideIntervalMs: 3800,
+    slides: DEFAULT_STAFF_SLIDES_SW,
+    standards: [
+      {
+        id: 'std-chilling',
+        icon: 'thermometer',
+        title: 'Kiwango cha Ubaridi',
+        metricLabel: 'Lengo ≤ 4.0 °C',
+        metricColor: 'red',
+        description:
+          'Poza maziwa mabichi kwa haraka ndani ya saa 2 ili kulinda ubichi na kupunguza bakteria.',
+      },
+      {
+        id: 'std-sanitation',
+        icon: 'flask',
+        title: 'Usafi wa Matanki',
+        metricLabel: 'Usafishaji wa CIP Kila Safari',
+        metricColor: 'green',
+        description:
+          'Mzunguko kamili wa kusafisha matanki ya chuma na madumu ya maziwa hurekodiwa kwa kila shehena.',
+      },
+      {
+        id: 'std-transport',
+        icon: 'truck',
+        title: 'Usafirishaji HQ',
+        metricLabel: 'Malori ya Matanki Yenye Lakiri',
+        metricColor: 'dark',
+        description:
+          'Malori maalum yenye uhifadhi wa baridi husafirisha maziwa yaliyohakikiwa yakiwa na lakiri ya kidijitali na ripoti ya ubora.',
+      },
+    ],
+    portalCtaLoggedOut: 'Ingia Kwenye Mfumo',
+    portalCtaLoggedIn: 'Fungua Eneo la Kazi',
+  },
+  products: {
+    slideIntervalMs: 3500,
+    primaryCtaLabel: 'Jifunze Zaidi',
+    secondaryCtaLabel: 'Agiza Kwa Jumla',
+  },
+  wholesale: {
+    eyebrow: '',
+    headline: 'Maswali ya Jumla na Wasambazaji',
+    description:
+      'Tuma maombi ya biashara moja kwa moja makao makuu kwa bei za jumla, ratiba ya usafirishaji wa ubaridi, au mgao wa katoni za UHT.',
+    footerNote: 'Usafirishaji wa moja kwa moja kutoka kiwandani kwa ratiba ya mnyororo baridi.',
+    submitButtonLabel: 'Omba Bei ya Jumla',
+  },
+  impact: {
+    farmersLabel: 'Wakulima Hai',
+    farmersDesc: 'Wafugaji washirika waliosajiliwa katika mtandao wetu wa ukusanyaji.',
+    mccsLabel: 'Vituo vya Ukusanyaji',
+    mccsDesc: 'Vituo vya MCC vinavyofanya kazi kwa vipimo halisi vya ubora.',
+    litersLabel: 'Lita Zinazochakatwa Kila Siku HQ',
+    litersDesc: 'Maziwa mabichi yanayochakatwa kuwa UHT, Yogurt, na Mtindi kiwandani.',
+  },
+  footer: {
+    wholesaleCtaLabel: 'Maswali ya Jumla / Wasambazaji',
+    supportDeskPrefix: 'Dawati la Msaada la MCC',
+  },
+};
+
 export const DEFAULT_IMPACT_METRICS: ImpactMetricsConfig = {
   activeFarmers: 2400,
   activeMccs: 6,
@@ -431,9 +626,12 @@ export const DEFAULT_PRODUCTS: DairyProductConfig[] = [
     accentLabel: 'Clean white & red pack accent',
     accentHex: '#D9232E',
     tagline: 'Pure everyday nutrition, no refrigeration needed before opening.',
+    taglineSw: 'Lishe halisi ya kila siku, haihitaji jokofu kabla ya kufunguliwa.',
     packSizes: '250 ml · 500 ml · 1 L',
     shelfLife: '6 Months Ambient',
+    shelfLifeSw: 'Miezi 6 Kwenye Joto la Kawaida',
     storageType: 'No Refrigeration Needed Unopened',
+    storageTypeSw: 'Haihitaji Jokofu Kabla ya Kufunguliwa',
     imageUrl: './assets/aistudio/images_a44354cc.jpg',
     active: true,
   },
@@ -444,9 +642,12 @@ export const DEFAULT_PRODUCTS: DairyProductConfig[] = [
     accentLabel: 'Red berry badge',
     accentHex: '#D9232E',
     tagline: 'Sweet, fruity refreshment for kids and on-the-go.',
+    taglineSw: 'Kinywaji kitamu cha stroberi kwa watoto na safari.',
     packSizes: '200 ml · 250 ml · 500 ml',
     shelfLife: '6 Months Ambient',
+    shelfLifeSw: 'Miezi 6 Kwenye Joto la Kawaida',
     storageType: 'Ready-to-Pack Lunchbox Carton',
+    storageTypeSw: 'Tayari kwa Pakiti ya Shule na Safari',
     active: true,
   },
   {
@@ -456,9 +657,12 @@ export const DEFAULT_PRODUCTS: DairyProductConfig[] = [
     accentLabel: 'Deep cocoa & red accent',
     accentHex: '#5C3A21',
     tagline: 'Rich chocolate taste packed with dairy goodness.',
+    taglineSw: 'Ladha tamu ya chokoleti iliyosheheni ubora wa maziwa.',
     packSizes: '200 ml · 250 ml · 500 ml',
     shelfLife: '6 Months Ambient',
+    shelfLifeSw: 'Miezi 6 Kwenye Joto la Kawaida',
     storageType: 'Shelf-Stable Pantry Pack',
+    storageTypeSw: 'Hudumu Kabatini Bila Jokofu',
     imageUrl: './assets/aistudio/images__2__4206e0fe.jpg',
     active: true,
   },
@@ -469,9 +673,12 @@ export const DEFAULT_PRODUCTS: DairyProductConfig[] = [
     accentLabel: 'Warm yellow accent',
     accentHex: '#F4B400',
     tagline: 'Smooth, aromatic vanilla flavor.',
+    taglineSw: 'Ladha laini na yenye harufu nzuri ya vanila.',
     packSizes: '200 ml · 250 ml · 500 ml',
     shelfLife: '6 Months Ambient',
+    shelfLifeSw: 'Miezi 6 Kwenye Joto la Kawaida',
     storageType: 'Shelf-Stable Pantry Pack',
+    storageTypeSw: 'Hudumu Kabatini Bila Jokofu',
     active: true,
   },
   {
@@ -481,9 +688,12 @@ export const DEFAULT_PRODUCTS: DairyProductConfig[] = [
     accentLabel: 'Bold red fruit tag',
     accentHex: '#D9232E',
     tagline: 'Thick, creamy cultured yogurt blended with strawberry flavor.',
+    taglineSw: 'Mtindi mzito na laini uliotengenezwa kwa ladha ya stroberi.',
     packSizes: '150 ml · 250 g · 500 g',
     shelfLife: '21 Days Chilled',
+    shelfLifeSw: 'Siku 21 Kwenye Ubaridi',
     storageType: 'Keep Refrigerated 2–4 °C',
+    storageTypeSw: 'Hifadhi Kwenye Baridi 2–4 °C',
     imageUrl: './assets/aistudio/images__5__49e66576.jpg',
     active: true,
   },
@@ -494,9 +704,12 @@ export const DEFAULT_PRODUCTS: DairyProductConfig[] = [
     accentLabel: 'Warm yellow tag',
     accentHex: '#F4B400',
     tagline: 'Velvety classic vanilla yogurt for any time of day.',
+    taglineSw: 'Mtindi maridadi wa vanila unaofaa wakati wowote.',
     packSizes: '150 ml · 250 g · 500 g',
     shelfLife: '21 Days Chilled',
+    shelfLifeSw: 'Siku 21 Kwenye Ubaridi',
     storageType: 'Keep Refrigerated 2–4 °C',
+    storageTypeSw: 'Hifadhi Kwenye Baridi 2–4 °C',
     imageUrl: './assets/aistudio/images__5__49e66576.jpg',
     active: true,
   },
@@ -507,9 +720,12 @@ export const DEFAULT_PRODUCTS: DairyProductConfig[] = [
     accentLabel: 'Rich cocoa & yellow tag',
     accentHex: '#5C3A21',
     tagline: 'Indulgent, smooth chocolate yogurt treat.',
+    taglineSw: 'Mtindi laini wa chokoleti wenye ladha ya kipekee.',
     packSizes: '150 ml · 250 g · 500 g',
     shelfLife: '21 Days Chilled',
+    shelfLifeSw: 'Siku 21 Kwenye Ubaridi',
     storageType: 'Keep Refrigerated 2–4 °C',
+    storageTypeSw: 'Hifadhi Kwenye Baridi 2–4 °C',
     imageUrl: './assets/aistudio/images__4__5f649f38.jpg',
     active: true,
   },
@@ -520,9 +736,12 @@ export const DEFAULT_PRODUCTS: DairyProductConfig[] = [
     accentLabel: 'Fresh green heritage seal',
     accentHex: '#1E7E34',
     tagline: 'Authentic, tangy fermented milk crafted for daily meals.',
+    taglineSw: 'Maziwa halisi ya mtindi yaliyochachushwa kwa ajili ya mlo wa kila siku.',
     packSizes: '500 ml · 1 L',
     shelfLife: '14 Days Chilled',
+    shelfLifeSw: 'Siku 14 Kwenye Ubaridi',
     storageType: 'Keep Refrigerated 2–4 °C',
+    storageTypeSw: 'Hifadhi Kwenye Baridi 2–4 °C',
     active: true,
   },
 ];
@@ -599,10 +818,17 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   supportPhone: '+255 [0] 622 666 692',
   wholesaleEmail: 'info@jambogrouptz.net',
   dropOffCutoffHours: '06:00 – 10:30 EAT · 16:00 – 18:00 EAT',
+  dropOffCutoffHoursSw: '06:00 – 10:30 EAT · 16:00 – 18:00 EAT',
   payoutSchedule: 'Bi-Weekly & Direct Mobile/Bank Settlement',
+  payoutScheduleSw: 'Malipo ya Kila Wiki Mbili & Benki/Simu Moja kwa Moja',
+  footerMode: 'auto',
+  footerText: '© 2026 Jambo Group · MCC Management System',
   heroHeadline: 'Jamukaya.',
+  heroHeadlineSw: 'Jamukaya.',
   heroSubheadline:
     'Connecting Tanzanian dairy farmers, modern Milk Collection Centers (MCCs), and pure dairy products.',
+  heroSubheadlineSw:
+    'Tunawaunganisha wafugaji wa ng’ombe wa maziwa Tanzania na Afrika Mashariki, vituo vya kisasa vya ukusanyaji maziwa (MCCs), na bidhaa halisi za maziwa.',
   logoUrl:
     'https://lh3.googleusercontent.com/aida/ADBb0uiCdrgZRYj1Imqfwxw4sPIxAsPSjWWx9Pr0aWPDVa5-_Rm1bTwdZ2TLFhW-9ZAB_si9aC0BQ7OWnieEDClcJUNnVYZzCYGEOjCz46Rk3kz9jlvRTOYiGQbxtD6JkkLePDVYyPSa7uVt_Pn-CX089J9DKeBzfM7WtFQYcyTlaKUlN2Wwq8U5CzbopOmTC6RxHGJ2jHxaMWLhsCZWoJszc9TiUnsh8yKObLs_z8gAyDRt_1eCr6CAfRAoctphD9HyqNGn5mbYYfZvzw',
   logoRed: '',
@@ -612,6 +838,7 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   impactMetrics: DEFAULT_IMPACT_METRICS,
   homepageSections: DEFAULT_HOMEPAGE_SECTIONS,
   homepageContent: DEFAULT_HOMEPAGE_CONTENT,
+  homepageContentSw: DEFAULT_HOMEPAGE_CONTENT_SW,
   products: DEFAULT_PRODUCTS,
 };
 
@@ -671,6 +898,9 @@ export function mergeSettings(raw?: Partial<GlobalSettings> | null): GlobalSetti
         return {
           ...(fallback || {}),
           ...p,
+          taglineSw: p.taglineSw ?? fallback?.taglineSw ?? p.tagline ?? '',
+          shelfLifeSw: p.shelfLifeSw ?? fallback?.shelfLifeSw ?? p.shelfLife ?? '',
+          storageTypeSw: p.storageTypeSw ?? fallback?.storageTypeSw ?? p.storageType ?? '',
           imageUrl: p.imageUrl ?? fallback?.imageUrl ?? '',
           storageType: p.storageType ?? fallback?.storageType ?? '',
           active: p.active !== false,
@@ -784,6 +1014,86 @@ export function mergeSettings(raw?: Partial<GlobalSettings> | null): GlobalSetti
     },
   };
 
+  const rawContentSw: Partial<HomepageContentConfig> = raw.homepageContentSw || {};
+  const mergedContentSw: HomepageContentConfig = {
+    nav: {
+      ...DEFAULT_HOMEPAGE_CONTENT_SW.nav,
+      ...(rawContentSw.nav || {}),
+    },
+    hero: {
+      ...DEFAULT_HOMEPAGE_CONTENT_SW.hero,
+      ...(rawContentSw.hero || {}),
+      imageUrl: rawContentSw.hero?.imageUrl || mergedContent.hero.imageUrl || '',
+    },
+    farmers: {
+      ...DEFAULT_HOMEPAGE_CONTENT_SW.farmers,
+      ...(rawContentSw.farmers || {}),
+      steps: Array.isArray(rawContentSw.farmers?.steps)
+        ? rawContentSw.farmers.steps.map((st, idx) => ({
+            id: st?.id || `step-sw-${idx + 1}`,
+            stepNumber: st?.stepNumber ?? `0${idx + 1}.`,
+            metaText: st?.metaText ?? '',
+            accentTone: st?.accentTone || 'red',
+            title: st?.title ?? '',
+            description: st?.description ?? '',
+          }))
+        : DEFAULT_HOMEPAGE_CONTENT_SW.farmers.steps,
+    },
+    staff: {
+      ...DEFAULT_HOMEPAGE_CONTENT_SW.staff,
+      ...(rawContentSw.staff || {}),
+      slideIntervalMs: Math.max(
+        1500,
+        Number(rawContentSw.staff?.slideIntervalMs ?? mergedContent.staff.slideIntervalMs ?? DEFAULT_HOMEPAGE_CONTENT_SW.staff.slideIntervalMs) || 3800
+      ),
+      slides:
+        Array.isArray(rawContentSw.staff?.slides) && rawContentSw.staff.slides.length > 0
+          ? rawContentSw.staff.slides.map((sl, idx) => {
+              const fallback = DEFAULT_STAFF_SLIDES_SW[idx % DEFAULT_STAFF_SLIDES_SW.length];
+              return {
+                id: sl?.id || `staff-slide-sw-${idx + 1}`,
+                header: sl?.header ?? fallback.header,
+                highlightLabel: sl?.highlightLabel ?? fallback.highlightLabel,
+                highlightColor: sl?.highlightColor || fallback.highlightColor,
+                icon: sl?.icon || fallback.icon,
+                summary: sl?.summary ?? fallback.summary,
+                imageUrl: sl?.imageUrl || fallback.imageUrl,
+              };
+            })
+          : DEFAULT_STAFF_SLIDES_SW,
+      standards: Array.isArray(rawContentSw.staff?.standards)
+        ? rawContentSw.staff.standards.map((std, idx) => ({
+            id: std?.id || `std-sw-${idx + 1}`,
+            icon: std?.icon || 'shield',
+            title: std?.title ?? '',
+            metricLabel: std?.metricLabel ?? '',
+            metricColor: std?.metricColor || 'green',
+            description: std?.description ?? '',
+          }))
+        : DEFAULT_HOMEPAGE_CONTENT_SW.staff.standards,
+    },
+    products: {
+      ...DEFAULT_HOMEPAGE_CONTENT_SW.products,
+      ...(rawContentSw.products || {}),
+      slideIntervalMs: Math.max(
+        1500,
+        Number(rawContentSw.products?.slideIntervalMs ?? mergedContent.products.slideIntervalMs ?? DEFAULT_HOMEPAGE_CONTENT_SW.products.slideIntervalMs) || 3500
+      ),
+    },
+    wholesale: {
+      ...DEFAULT_HOMEPAGE_CONTENT_SW.wholesale,
+      ...(rawContentSw.wholesale || {}),
+    },
+    impact: {
+      ...DEFAULT_HOMEPAGE_CONTENT_SW.impact,
+      ...(rawContentSw.impact || {}),
+    },
+    footer: {
+      ...DEFAULT_HOMEPAGE_CONTENT_SW.footer,
+      ...(rawContentSw.footer || {}),
+    },
+  };
+
   return sanitizeFirestoreValue({
     ...DEFAULT_GLOBAL_SETTINGS,
     ...raw,
@@ -791,6 +1101,14 @@ export function mergeSettings(raw?: Partial<GlobalSettings> | null): GlobalSetti
     wholesaleEmail: resolvedWholesaleEmail,
     supportPhone: resolvedSupportPhone,
     companyAddress: raw.companyAddress || DEFAULT_GLOBAL_SETTINGS.companyAddress,
+    dropOffCutoffHoursSw: raw.dropOffCutoffHoursSw || raw.dropOffCutoffHours || DEFAULT_GLOBAL_SETTINGS.dropOffCutoffHoursSw,
+    payoutScheduleSw: raw.payoutScheduleSw || DEFAULT_GLOBAL_SETTINGS.payoutScheduleSw,
+    heroHeadlineSw: raw.heroHeadlineSw || raw.heroHeadline || DEFAULT_GLOBAL_SETTINGS.heroHeadlineSw,
+    heroSubheadlineSw: raw.heroSubheadlineSw || DEFAULT_GLOBAL_SETTINGS.heroSubheadlineSw,
+    footerMode: raw.footerMode === 'manual' ? 'manual' : 'auto',
+    footerText: typeof raw.footerText === 'string' && raw.footerText.trim()
+      ? raw.footerText
+      : DEFAULT_GLOBAL_SETTINGS.footerText,
     impactMetrics: {
       ...DEFAULT_IMPACT_METRICS,
       ...(raw.impactMetrics || {}),
@@ -803,6 +1121,7 @@ export function mergeSettings(raw?: Partial<GlobalSettings> | null): GlobalSetti
     },
     homepageSections: mergedSections,
     homepageContent: mergedContent,
+    homepageContentSw: mergedContentSw,
     products: mergedProducts,
   });
 }

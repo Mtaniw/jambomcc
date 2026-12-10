@@ -1,22 +1,26 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, addDoc, updateDoc, doc, deleteDoc, setDoc, getDocs } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, updateDoc, doc, deleteDoc, setDoc, getDocs } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
-import { Plus, Trash2, Edit2, X, Save, Search, Filter, Milk, Package, ArrowRight, History, AlertTriangle, Check } from 'lucide-react';
+import { offlineSafeWrite, cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { useOfflineSync } from '../hooks/useOfflineSync';
+import { Plus, Trash2, Edit2, X, Search, Filter, Milk, Package, History, Check, WifiOff, CloudUpload, AlertCircle, Eye, PenTool } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { format, startOfMonth } from 'date-fns';
-import { getTanzaniaTodayStr, safeFormat, getTanzaniaDate } from '../lib/dateUtils';
+import { getTanzaniaTodayStr, safeFormat } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
 import { TypeAhead } from '../components/TypeAhead';
 import { Modal } from '../components/Modal';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { UndoToastBanner } from '../components/MicroMotions';
 
 export default function MilkCans() {
-  const { profile, effectiveRole } = useAuth();
-  const [records, setRecords] = useState<any[]>([]);
-  const [inventory, setInventory] = useState<any[]>([]);
-  const [mccs, setMccs] = useState<any[]>([]);
-  const [sellers, setSellers] = useState<any[]>([]);
+  const { profile, effectiveRole, permissions } = useAuth();
+  const offlineSync = useOfflineSync();
+  const [records, setRecords] = useState<any[]>(() => readCachedCollection('milk_cans'));
+  const [inventory, setInventory] = useState<any[]>(() => readCachedCollection('milk_can_inventory'));
+  const [mccs, setMccs] = useState<any[]>(() => readCachedCollection('mccs'));
+  const [sellers, setSellers] = useState<any[]>(() => readCachedCollection('sellers'));
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [isManagingInventory, setIsManagingInventory] = useState(false);
@@ -28,13 +32,27 @@ export default function MilkCans() {
   const [endDate, setEndDate] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingRecord, setIsSavingRecord] = useState(false);
   const [inventoryMessage, setInventoryMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [lastUpdatedId, setLastUpdatedId] = useState<string | null>(null);
+  const [undoDeleted, setUndoDeleted] = useState<{ id: string; payload: Record<string, any>; label: string } | null>(null);
   const hasCleanedUp = React.useRef(false);
 
-  const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const isGlobalViewer = isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Viewer'].includes(effectiveRole as string));
-  const canWrite = isActualAdmin || (profile && ['Cashier', 'Quality Controller', 'Supervisor', 'Field Extension Officer'].includes(effectiveRole as string));
+  const raiseError = (msg: string) => {
+    setActionError(msg);
+    setErrorTick(n => n + 1);
+  };
+
+  const isActualAdmin = Boolean(profile && ['Admin', 'Super User'].includes(profile.role));
+  const isGlobalViewer = Boolean(isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director', 'Viewer'].includes(effectiveRole as string)));
+  const roleDefaultCanWrite = Boolean(isActualAdmin || (profile && ['Cashier', 'Quality Controller', 'Supervisor', 'Field Extension Officer'].includes(effectiveRole as string)));
+  const pageAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Milk Cans', roleDefaultCanWrite);
+  const canRead = pageAccess.canRead;
+  const canWrite = pageAccess.canWrite;
+  const canDelete = pageAccess.canDelete;
 
   const [formData, setFormData] = useState({
     mccId: '',
@@ -54,16 +72,7 @@ export default function MilkCans() {
     totalQuantity: ''
   });
 
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
+  // Offline status handled via useOfflineSync hook
 
   useEffect(() => {
     if (inventoryForm.mccId && inventoryForm.capacity) {
@@ -81,6 +90,7 @@ export default function MilkCans() {
 
     const unsubscribeMccs = onSnapshot(collection(db, 'mccs'), (snapshot) => {
       const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('mccs', list);
       setMccs(list);
       if (list.length > 0) {
         if (!formData.mccId) setFormData(prev => ({ ...prev, mccId: list[0].id }));
@@ -89,15 +99,19 @@ export default function MilkCans() {
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
 
     const unsubscribeSellers = onSnapshot(collection(db, 'sellers'), (snapshot) => {
-      setSellers(snapshot.docs.map(doc => {
+      const list = snapshot.docs.map(doc => {
         const data = doc.data();
         const smccIds = data.mccIds || (data.mccId ? [data.mccId] : []);
         return { id: doc.id, ...data, mccIds: smccIds };
-      }));
+      });
+      cacheLocalCollection('sellers', list);
+      setSellers(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'sellers'));
 
     const unsubscribeInventory = onSnapshot(collection(db, 'milk_can_inventory'), (snapshot) => {
-      setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      cacheLocalCollection('milk_can_inventory', list);
+      setInventory(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'milk_can_inventory'));
 
     let constraints: any[] = [];
@@ -117,8 +131,13 @@ export default function MilkCans() {
     const q = query(collection(db, 'milk_cans'), ...constraints);
 
     let unsubscribeRecords = () => {};
-    unsubscribeRecords = onSnapshot(q, (snapshot) => {
-      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    unsubscribeRecords = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+      const list = snapshot.docs.map(d => ({
+        id: d.id,
+        ...d.data(),
+        _pendingSync: d.metadata.hasPendingWrites
+      }));
+      cacheLocalCollection('milk_cans', list);
       setRecords(list);
       setLoading(false);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'milk_cans'));
@@ -133,7 +152,7 @@ export default function MilkCans() {
 
   // One-time cleanup for Sam Mahega from the entire system
   useEffect(() => {
-    if (!profile || mccs.length === 0 || hasCleanedUp.current) return;
+    if (!profile || mccs.length === 0 || hasCleanedUp.current || !navigator.onLine) return;
 
     const performCleanup = async () => {
       hasCleanedUp.current = true;
@@ -244,13 +263,16 @@ export default function MilkCans() {
         totalQuantity = Number(invSnap.docs[0].data().totalQuantity || 0);
       }
 
-      await setDoc(invRef, { 
-        mccId,
-        capacity,
-        totalQuantity,
-        availableQuantity: totalQuantity - netIssued,
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
+      await offlineSafeWrite(
+        setDoc(invRef, { 
+          mccId,
+          capacity,
+          totalQuantity,
+          availableQuantity: totalQuantity - netIssued,
+          updatedAt: new Date().toISOString()
+        }, { merge: true }),
+        'milk_can_inventory_sync'
+      );
     } catch (error) {
       console.error("Error updating inventory available:", error);
     }
@@ -258,10 +280,13 @@ export default function MilkCans() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canWrite) return;
+    if (!canWrite || isSavingRecord) return;
+    setIsSavingRecord(true);
+    setActionError(null);
 
+    const { _pendingSync, id: _ignoreId, ...cleanForm } = formData as any;
     const data = {
-      ...formData,
+      ...cleanForm,
       quantity: Number(formData.quantity),
       issuedBy: profile?.fullName || profile?.email || 'System',
       updatedAt: new Date().toISOString()
@@ -269,13 +294,19 @@ export default function MilkCans() {
 
     try {
       let newRecords = [...records];
+      let savedId = editingId || '';
+      let queuedOffline = false;
       if (editingId) {
-        await updateDoc(doc(db, 'milk_cans', editingId), data);
+        const res = await offlineSafeWrite(updateDoc(doc(db, 'milk_cans', editingId), data), 'milk_cans_update');
+        queuedOffline = res.queuedOffline;
         newRecords = records.map(r => r.id === editingId ? { ...r, ...data } : r);
         setEditingId(null);
       } else {
-        const docRef = await addDoc(collection(db, 'milk_cans'), { ...data, createdAt: new Date().toISOString() });
-        newRecords = [...records, { id: docRef.id, ...data }];
+        const ref = doc(collection(db, 'milk_cans'));
+        savedId = ref.id;
+        const res = await offlineSafeWrite(setDoc(ref, { ...data, createdAt: new Date().toISOString() }), 'milk_cans_create');
+        queuedOffline = res.queuedOffline;
+        newRecords = [...records, { id: ref.id, ...data }];
       }
       
       // Update inventory using the predicted state to avoid race conditions with onSnapshot
@@ -283,8 +314,47 @@ export default function MilkCans() {
       
       setIsAdding(false);
       setFormData({ ...formData, sellerId: '', sellerName: '', phone: '', quantity: '1', remarks: '' });
-    } catch (error) {
+      if (savedId) {
+        setLastUpdatedId(savedId);
+        window.setTimeout(() => setLastUpdatedId(prev => (prev === savedId ? null : prev)), 1800);
+      }
+      setSuccessMsg(queuedOffline ? 'Milk can entry saved offline — queued for sync.' : 'Milk can record saved.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (error: any) {
       handleFirestoreError(error, OperationType.WRITE, 'milk_cans');
+      raiseError(error?.message || 'Failed to save milk can record.');
+    } finally {
+      setIsSavingRecord(false);
+    }
+  };
+
+  const handleDeleteRecord = async (rec: any) => {
+    if (!canDelete) return;
+    const { id, _pendingSync, ...restorePayload } = rec;
+    try {
+      await offlineSafeWrite(deleteDoc(doc(db, 'milk_cans', id)), 'milk_cans_delete');
+      const remainingRecords = records.filter(r => r.id !== id);
+      await updateInventoryAvailable(rec.mccId, rec.capacity, remainingRecords);
+      setUndoDeleted({ id, payload: restorePayload, label: rec.sellerName || 'Milk can entry' });
+    } catch (error: any) {
+      handleFirestoreError(error, OperationType.DELETE, `milk_cans/${id}`);
+      raiseError(error?.message || 'Could not delete milk can record.');
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undoDeleted) return;
+    const item = undoDeleted;
+    setUndoDeleted(null);
+    try {
+      await offlineSafeWrite(setDoc(doc(db, 'milk_cans', item.id), item.payload), 'milk_cans_restore');
+      await updateInventoryAvailable(item.payload.mccId, item.payload.capacity, [...records, { id: item.id, ...item.payload }]);
+      setLastUpdatedId(item.id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === item.id ? null : prev)), 1800);
+      setSuccessMsg('Deleted milk can entry restored.');
+      window.setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (error: any) {
+      raiseError('Failed to restore entry: ' + error.message);
     }
   };
 
@@ -300,6 +370,7 @@ export default function MilkCans() {
     
     if (!inventoryForm.mccId) {
       setInventoryMessage({ type: 'error', text: 'Please select an MCC' });
+      setErrorTick(n => n + 1);
       setIsSubmitting(false);
       return;
     }
@@ -319,19 +390,23 @@ export default function MilkCans() {
     };
 
     try {
-      await setDoc(doc(db, 'milk_can_inventory', invDocId), data);
-      setInventoryMessage({ type: 'success', text: 'Stock updated successfully!' });
+      const res = await offlineSafeWrite(setDoc(doc(db, 'milk_can_inventory', invDocId), data), 'milk_can_inventory_update');
+      setInventoryMessage({
+        type: 'success',
+        text: res.queuedOffline ? 'Stock updated offline — queued for sync.' : 'Stock updated successfully!'
+      });
       setTimeout(() => {
         setIsManagingInventory(false);
         setInventoryMessage(null);
-      }, 2000);
+      }, 1600);
     } catch (error: any) {
       console.error("Inventory update error:", error);
-      const errorDetail = error?.message || 'Network timeout or permission denied';
+      const errorDetail = error?.message || 'Permission denied';
       setInventoryMessage({ 
         type: 'error', 
-        text: `Failed to update stock: ${errorDetail}. Please check your internet connection.` 
+        text: `Failed to update stock: ${errorDetail}.` 
       });
+      setErrorTick(n => n + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -368,32 +443,27 @@ export default function MilkCans() {
     return acc;
   }, { totalIssued: 0, totalReturned: 0 } as any);
 
-  if (loading) return <div className="flex justify-center p-10"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>;
+  if (loading && records.length === 0) return <div className="flex justify-center p-16"><LiquidPillLoader size="lg" label="Loading milk cans..." /></div>;
 
   return (
     <div className="space-y-6">
-      {!isOnline && (
-        <div className="bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2">
-          <AlertTriangle size={14} /> You are currently offline. Changes may not be saved.
-        </div>
-      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Milk Cans Issued</h1>
           <p className="text-on-surface-variant text-sm">Track milk containers provided to sellers</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 print:hidden">
           {canWrite && (
             <>
               <button 
                 onClick={() => setIsManagingInventory(!isManagingInventory)} 
-                className="bg-surface-container-high text-primary px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-primary/20 text-sm"
+                className="glass-card bg-white/95 text-primary px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-primary/20 text-sm cursor-pointer"
               >
                 {isManagingInventory ? <X size={18} /> : <Package size={18} />} {isManagingInventory ? 'Cancel' : 'Manage Inventory'}
               </button>
               <button 
-                onClick={() => setIsAdding(!isAdding)} 
-                className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg text-sm"
+                onClick={() => { setActionError(null); setIsAdding(!isAdding); }} 
+                className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg text-sm cursor-pointer"
               >
                 {isAdding ? <X size={18} /> : <Plus size={18} />} {isAdding ? 'Cancel' : 'Issue Can'}
               </button>
@@ -401,6 +471,51 @@ export default function MilkCans() {
           )}
         </div>
       </div>
+
+      {(!offlineSync.isOnline || offlineSync.hasPendingWrites) && (
+        <div className={cn(
+          'p-3 rounded-xl border text-xs font-bold flex items-center gap-2 animate-micro-pop glass-surface print:hidden',
+          !offlineSync.isOnline ? 'bg-amber-50/90 border-amber-300 text-amber-900' : 'bg-primary/[0.06] border-primary/25 text-primary'
+        )}>
+          {!offlineSync.isOnline ? <WifiOff size={15} /> : <CloudUpload size={15} />}
+          <span>
+            {!offlineSync.isOnline
+              ? 'Offline mode active — milk can records are saved locally and sync automatically when reconnected.'
+              : `Syncing ${offlineSync.pendingCount} pending offline change(s)...`}
+          </span>
+        </div>
+      )}
+
+      {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
+        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+          {pageAccess.isReadOnly ? (
+            <>
+              <Eye size={15} className="text-primary shrink-0" />
+              <span>Read-Only Access: You can view milk can inventory and balances. Issuing or modifying stock is disabled.</span>
+            </>
+          ) : (
+            <>
+              <PenTool size={15} className="text-primary shrink-0" />
+              <span>Write-Only Access: You can issue/return cans or update stock. Inventory summaries and logs are hidden.</span>
+            </>
+          )}
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-2 text-xs font-bold animate-micro-pop print:hidden">
+          <Check size={16} className="animate-check-draw shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {actionError && (
+        <div key={errorTick} className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2 print:hidden animate-error-shake">
+          <AlertCircle size={18} />
+          <span className="text-sm font-medium">{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="ml-auto"><X size={16} /></button>
+        </div>
+      )}
 
       {/* Inventory Management Modal */}
       <Modal
@@ -420,7 +535,7 @@ export default function MilkCans() {
               <select 
                 value={inventoryForm.mccId} 
                 onChange={e => setInventoryForm({...inventoryForm, mccId: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -431,7 +546,7 @@ export default function MilkCans() {
               <select 
                 value={inventoryForm.capacity} 
                 onChange={e => setInventoryForm({...inventoryForm, capacity: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all"
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold transition-all"
               >
                 <option value="30L">30L</option>
                 <option value="50L">50L</option>
@@ -444,7 +559,7 @@ export default function MilkCans() {
                   type="number" 
                   value={inventoryForm.totalQuantity} 
                   onChange={e => setInventoryForm({...inventoryForm, totalQuantity: e.target.value})} 
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-4 pr-14 font-bold tabular-nums" 
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 pl-4 pr-14 font-bold tabular-nums" 
                   placeholder="Total cans in system"
                   required 
                 />
@@ -453,7 +568,7 @@ export default function MilkCans() {
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Calculated Availability</label>
-              <div className="h-11 flex items-center px-4 bg-surface-container-low rounded-xl border border-neutral-200 min-w-0">
+              <div className="h-11 flex items-center px-4 bg-white rounded-xl border border-primary/15 min-w-0">
                 <span className="text-sm font-bold text-primary truncate tabular-nums">
                   {inventory.find(i => i.mccId === inventoryForm.mccId && i.capacity === inventoryForm.capacity)?.availableQuantity || 0} Cans Available
                 </span>
@@ -462,37 +577,43 @@ export default function MilkCans() {
           </div>
 
           {inventoryMessage && (
-            <div className={cn(
-              "p-3.5 rounded-xl text-xs font-semibold text-center border",
-              inventoryMessage.type === 'success' ? "bg-green-50 border-green-200 text-green-700" : "bg-red-50 border-red-200 text-red-700"
-            )}>
+            <div
+              key={inventoryMessage.type === 'error' ? errorTick : 'ok'}
+              className={cn(
+                "p-3.5 rounded-xl text-xs font-semibold text-center border",
+                inventoryMessage.type === 'success'
+                  ? "bg-green-50 border-green-200 text-green-700 animate-micro-pop"
+                  : "bg-red-50 border-red-200 text-red-700 animate-error-shake"
+              )}
+            >
               {inventoryMessage.text}
             </div>
           )}
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
             <button 
               type="button" 
               onClick={() => setIsManagingInventory(false)}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-all text-center"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-primary/[0.06] transition-all text-center"
             >
               Close
             </button>
             <button 
               type="submit" 
               disabled={isSubmitting}
-              className="w-full sm:w-auto bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Check size={16} />
-              {isSubmitting ? 'Updating...' : 'Update Stock'}
+              {isSubmitting ? <LiquidPillLoader inline tone="white" size="xs" /> : <><Check size={16} /> Update Stock</>}
             </button>
           </div>
         </form>
       </Modal>
 
+      {canRead && (
+      <>
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm flex items-center justify-between gap-4">
+        <div className="glass-card bg-white/95 p-5 rounded-xl border border-primary/15 shadow-sm flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-on-surface-variant mb-1">Total Cans Taken</p>
             <p className="text-3xl font-black text-amber-700 tabular-nums">{summary.totalIssued}</p>
@@ -503,7 +624,7 @@ export default function MilkCans() {
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm flex items-center justify-between gap-4">
+        <div className="bg-white p-5 rounded-xl border border-primary/15 shadow-sm flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-on-surface-variant mb-1">Total Cans Returned</p>
             <p className="text-3xl font-black text-green-700 tabular-nums">{summary.totalReturned}</p>
@@ -534,13 +655,13 @@ export default function MilkCans() {
           const availableStock = inventory.filter(i => i.capacity === cap && (mccFilter === 'all' ? true : i.mccId === mccFilter)).reduce((sum, i) => sum + Number(i.availableQuantity), 0);
 
           return (
-            <div key={cap} className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+            <div key={cap} className="bg-white p-5 rounded-xl border border-primary/15 shadow-sm">
               <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
                 <h3 className="text-sm font-bold text-on-surface flex items-center gap-2">
                   <Milk size={16} className="text-primary" /> {cap} Capacity {mccFilter !== 'all' ? `(${mccs.find(m => m.id === mccFilter)?.name})` : 'Global'}
                 </h3>
                 <div className="flex gap-2 tabular-nums">
-                  <span className="bg-surface-container-low border border-neutral-200 text-on-surface text-xs font-semibold px-2.5 py-1 rounded-md">
+                  <span className="bg-white border border-primary/15 text-on-surface text-xs font-semibold px-2.5 py-1 rounded-md">
                     Stock: {totalStock}
                   </span>
                   <span className={cn(
@@ -552,15 +673,15 @@ export default function MilkCans() {
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2.5 tabular-nums">
-                <div className="bg-surface-container-low p-3 rounded-lg border border-neutral-200">
+                <div className="bg-white p-3 rounded-lg border border-primary/15">
                   <p className="text-xs font-semibold text-on-surface-variant">Taken</p>
                   <p className="text-lg font-bold text-amber-700 mt-0.5">{data.taken}</p>
                 </div>
-                <div className="bg-surface-container-low p-3 rounded-lg border border-neutral-200">
+                <div className="bg-white p-3 rounded-lg border border-primary/15">
                   <p className="text-xs font-semibold text-on-surface-variant">Returned</p>
                   <p className="text-lg font-bold text-green-700 mt-0.5">{data.returned}</p>
                 </div>
-                <div className="bg-surface-container-low p-3 rounded-lg border border-neutral-200">
+                <div className="bg-white p-3 rounded-lg border border-primary/15">
                   <p className="text-xs font-semibold text-on-surface-variant">Net Issued</p>
                   <p className="text-lg font-bold text-on-surface mt-0.5">{data.taken - data.returned}</p>
                 </div>
@@ -570,14 +691,14 @@ export default function MilkCans() {
         })}
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
+      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center print:hidden">
         <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
           <input 
             placeholder="Search seller..." 
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-10 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm"
+            className="w-full pl-10 h-10 bg-white border border-primary/15 rounded-lg text-sm"
           />
         </div>
         {isGlobalViewer && (
@@ -586,7 +707,7 @@ export default function MilkCans() {
             <select 
               value={mccFilter} 
               onChange={e => setMccFilter(e.target.value)}
-              className="flex-1 sm:flex-none bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10 px-3"
+              className="flex-1 sm:flex-none bg-white border border-primary/15 rounded-lg text-sm h-10 px-3"
             >
               <option value="all">All MCCs</option>
               {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -598,7 +719,7 @@ export default function MilkCans() {
           <select 
             value={statusFilter} 
             onChange={e => setStatusFilter(e.target.value)}
-            className="flex-1 sm:flex-none bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10 px-3"
+            className="flex-1 sm:flex-none bg-white border border-primary/15 rounded-lg text-sm h-10 px-3"
           >
             <option value="all">All Status</option>
             <option value="Taken">Taken</option>
@@ -606,6 +727,8 @@ export default function MilkCans() {
           </select>
         </div>
       </div>
+      </>
+      )}
 
       {/* Issuing Form Modal */}
       <Modal
@@ -626,7 +749,7 @@ export default function MilkCans() {
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -671,11 +794,11 @@ export default function MilkCans() {
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Supplier Phone</label>
-              <input placeholder="---" value={formData.phone} readOnly className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold text-on-surface-variant cursor-not-allowed tabular-nums" />
+              <input placeholder="---" value={formData.phone} readOnly className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold text-on-surface-variant cursor-not-allowed tabular-nums" />
             </div>
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Can Capacity</label>
-              <select value={formData.capacity} onChange={e => setFormData({...formData, capacity: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold">
+              <select value={formData.capacity} onChange={e => setFormData({...formData, capacity: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-semibold">
                 <option value="30L">30L</option>
                 <option value="50L">50L</option>
               </select>
@@ -687,7 +810,7 @@ export default function MilkCans() {
                   type="number" 
                   value={formData.quantity} 
                   onChange={e => setFormData({...formData, quantity: e.target.value})} 
-                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-4 pr-14 font-bold tabular-nums" 
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 pl-4 pr-14 font-bold tabular-nums" 
                   required 
                 />
                 <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-on-surface-variant pointer-events-none">Cans</div>
@@ -696,7 +819,7 @@ export default function MilkCans() {
             <div className="space-y-1 min-w-0">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Movement Status</label>
               <select value={formData.status} onChange={e => setFormData({...formData, status: e.target.value})} className={cn(
-                "w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold transition-colors",
+                "w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-4 font-bold transition-colors",
                 formData.status === 'Taken' ? "text-amber-700" : "text-green-700"
               )}>
                 <option value="Taken">Taken</option>
@@ -706,30 +829,32 @@ export default function MilkCans() {
           </div>
           <div className="space-y-1">
             <label className="text-xs font-semibold text-on-surface-variant block mb-1">Additional Remarks</label>
-            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" placeholder="Condition of can upon issue/return..." />
+            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" placeholder="Condition of can upon issue/return..." />
           </div>
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
             <button 
               type="button" 
               onClick={() => {
                 setIsAdding(false);
                 setEditingId(null);
               }}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-all text-center"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-primary/[0.06] transition-all text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
-              className="w-full sm:w-auto bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2"
+              disabled={isSavingRecord}
+              className="w-full sm:w-auto bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
-              <Check size={16} /> {editingId ? 'Update Record' : 'Save Record'}
+              {isSavingRecord ? <LiquidPillLoader inline tone="white" size="xs" /> : <><Check size={16} /> {editingId ? 'Update Record' : 'Save Record'}</>}
             </button>
           </div>
         </form>
       </Modal>
 
-      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+      {canRead && (
+      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left min-w-[680px]">
           <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
@@ -744,11 +869,18 @@ export default function MilkCans() {
               <th className="px-6 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-200/70">
+          <tbody className="divide-y divide-primary/10">
             {filteredRecords.sort((a, b) => new Date(b.dateIssued).getTime() - new Date(a.dateIssued).getTime()).map((rec, index) => (
-              <tr key={rec.id} className="hover:bg-surface-container-low/50 transition-colors">
+              <tr key={rec.id} className={cn("hover:bg-primary/[0.03] transition-colors", lastUpdatedId === rec.id && "animate-row-updated")}>
                 <td className="px-6 py-3.5 text-xs font-semibold text-on-surface-variant tabular-nums">{index + 1}</td>
-                <td className="px-6 py-3.5 text-sm tabular-nums">{safeFormat(rec.dateIssued, 'dd/MM/yyyy')}</td>
+                <td className="px-6 py-3.5 text-sm tabular-nums">
+                  <div className="flex items-center gap-1.5">
+                    <span>{safeFormat(rec.dateIssued, 'dd/MM/yyyy')}</span>
+                    {rec._pendingSync && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Queued</span>
+                    )}
+                  </div>
+                </td>
                 <td className="px-6 py-3.5 text-sm">{mccs.find(m => m.id === rec.mccId)?.name || 'Unknown'}</td>
                 <td className="px-6 py-3.5 text-sm">
                   <div className="font-bold text-on-surface">{rec.sellerName}</div>
@@ -768,14 +900,10 @@ export default function MilkCans() {
                   <div className="flex justify-end gap-2">
                     {canWrite && (
                       <>
-                        <button onClick={() => { setEditingId(rec.id); setFormData(rec); setIsAdding(true); }} className="p-1 hover:text-primary transition-colors"><Edit2 size={16} /></button>
-                        <button onClick={async () => { 
-                          if(window.confirm('Delete this record?')) { 
-                            await deleteDoc(doc(db, 'milk_cans', rec.id)); 
-                            const remainingRecords = records.filter(r => r.id !== rec.id);
-                            await updateInventoryAvailable(rec.mccId, rec.capacity, remainingRecords); 
-                          } 
-                        }} className="p-1 hover:text-error transition-colors"><Trash2 size={16} /></button>
+                        <button onClick={() => { setEditingId(rec.id); setFormData(rec); setIsAdding(true); }} className="p-1 hover:text-primary transition-colors cursor-pointer"><Edit2 size={16} /></button>
+                        {canDelete && (
+                          <button onClick={() => handleDeleteRecord(rec)} className="p-1 hover:text-error transition-colors cursor-pointer" title="Delete record"><Trash2 size={16} /></button>
+                        )}
                       </>
                     )}
                   </div>
@@ -787,11 +915,19 @@ export default function MilkCans() {
         </div>
         {filteredRecords.length === 0 && (
           <div className="text-center py-20">
-            <Milk className="mx-auto text-outline-variant mb-4" size={48} />
+            <Milk className="mx-auto text-primary/35 mb-4" size={48} />
             <p className="text-on-surface-variant">No milk can records found.</p>
           </div>
         )}
       </div>
+      )}
+
+      <UndoToastBanner
+        visible={Boolean(undoDeleted)}
+        label={undoDeleted ? `Deleted ${undoDeleted.label}` : ''}
+        onUndo={handleUndoDelete}
+        onDismiss={() => setUndoDeleted(null)}
+      />
     </div>
   );
 }

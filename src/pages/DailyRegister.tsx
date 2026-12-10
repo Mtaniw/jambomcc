@@ -1,18 +1,22 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, addDoc, updateDoc, doc, deleteDoc, writeBatch, getDocs, getDoc, orderBy } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, setDoc, updateDoc, doc, deleteDoc, writeBatch, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { useSearchParams } from 'react-router-dom';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
 import { syncPublicStatsToFirestore } from '../lib/syncPublicStats';
-import { Plus, Search, Filter, Download, Trash2, Edit2, Check, X, FileText, Table as TableIcon, FileDown, AlertCircle, Loader2, Calendar, History, Upload, ChevronDown, TrendingUp, TrendingDown, Phone } from 'lucide-react';
+import { offlineSafeWrite, cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
+import { useOfflineSync } from '../hooks/useOfflineSync';
+import { Plus, Search, Trash2, Edit2, Check, X, FileText, Table as TableIcon, FileDown, AlertCircle, History, Upload, ChevronDown, TrendingUp, TrendingDown, Phone, WifiOff, CloudUpload, Eye, PenTool } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
-import { format, isWithinInterval, startOfDay, endOfDay, startOfWeek, startOfMonth } from 'date-fns';
-import { getTanzaniaTodayStr, parseTanzaniaDate, safeFormat, getTanzaniaMonthStartStr, getTanzaniaDate, getSystemStartDate } from '../lib/dateUtils';
+import { format, startOfWeek, startOfMonth } from 'date-fns';
+import { getTanzaniaTodayStr, safeFormat, getTanzaniaDate, getSystemStartDate } from '../lib/dateUtils';
 import { TypeAhead } from '../components/TypeAhead';
 import { ImportModal } from '../components/ImportModal';
 import { DateInput } from '../components/DateInput';
 import { Modal } from '../components/Modal';
+import { LiquidPillLoader } from '../components/LiquidPillLoader';
+import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -45,11 +49,13 @@ interface Entry {
   amount: number;
   status: string;
   remarks?: string;
+  _pendingSync?: boolean;
   [key: string]: any;
 }
 
 export default function DailyRegister() {
-  const { profile, effectiveRole } = useAuth();
+  const { profile, effectiveRole, permissions } = useAuth();
+  const offlineSync = useOfflineSync();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const [isAdding, setIsAdding] = useState(false);
@@ -57,7 +63,15 @@ export default function DailyRegister() {
   const editingIdRef = React.useRef<string | null>(null);
   useEffect(() => { editingIdRef.current = editingId; }, [editingId]);
   const [error, setError] = useState<string | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
   const [success, setSuccess] = useState<string | null>(null);
+  const [lastUpdatedId, setLastUpdatedId] = useState<string | null>(null);
+  const [undoDeleted, setUndoDeleted] = useState<{ id: string; payload: Record<string, any>; label: string } | null>(null);
+
+  const raiseError = (msg: string) => {
+    setError(msg);
+    setErrorTick(n => n + 1);
+  };
 
   // Filter States
   const [searchTerm, setSearchTerm] = useState('');
@@ -72,32 +86,47 @@ export default function DailyRegister() {
   const [priceHistory, setPriceHistory] = useState<any[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [sellerSearch, setSellerSearch] = useState('');
-  const [showSellerDropdown, setShowSellerDropdown] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' }>({ key: 'date', direction: 'desc' });
   const [sellerExistConfirm, setSellerExistConfirm] = useState<{ name: string, id: string } | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<Entry | null>(null);
 
   const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const isActualAdmin = profile && ['Admin', 'Super User'].includes(profile.role);
-  const isGlobalViewer = isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string));
-  const canWrite = isActualAdmin || (profile && !['Supervisor', 'Manager', 'Director', 'Viewer'].includes(effectiveRole as string));
-  const canDelete = isActualAdmin || (profile && ['Cashier', 'Quality Controller', 'Grader', 'Milk Receiving Unit (MRU)'].includes(effectiveRole as string));
+  const isActualAdmin = Boolean(profile && ['Admin', 'Super User'].includes(profile.role));
+  const isGlobalViewer = Boolean(isActualAdmin || (profile && ['Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string)));
+  const roleDefaultCanWrite = isActualAdmin || Boolean(profile && !['Supervisor', 'Manager', 'Director', 'Viewer'].includes(effectiveRole as string));
+  const pageAccess = resolvePageAccess(profile, effectiveRole, permissions, 'Daily Register', roleDefaultCanWrite);
+  const canRead = pageAccess.canRead;
+  const canWrite = pageAccess.canWrite;
+  const canDelete = pageAccess.canDelete && (isActualAdmin || pageAccess.hasCustomOverride || Boolean(profile && ['Cashier', 'Quality Controller', 'Grader', 'Milk Receiving Unit (MRU)'].includes(effectiveRole as string)));
 
-  // Consolidated Listeners
+  // Consolidated Listeners + Offline Warm Cache Hydration
   useEffect(() => {
     if (!profile) return;
 
+    const cachedMccs = readCachedCollection<MCC>('mccs');
+    if (cachedMccs.length > 0 && !queryClient.getQueryData(['mccs'])) {
+      queryClient.setQueryData(['mccs'], cachedMccs);
+    }
+    const cachedSellers = readCachedCollection<Seller>('sellers');
+    if (cachedSellers.length > 0 && !queryClient.getQueryData(['sellers'])) {
+      queryClient.setQueryData(['sellers'], cachedSellers);
+    }
+
     const unsubMccs = onSnapshot(collection(db, 'mccs'), (snap) => {
-      queryClient.setQueryData(['mccs'], snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const items = snap.docs.map(d => ({ id: d.id, ...d.data() })) as MCC[];
+      queryClient.setQueryData(['mccs'], items);
+      cacheLocalCollection('mccs', items);
     }, (err) => handleFirestoreError(err, OperationType.LIST, 'mccs'));
 
     const unsubSellers = onSnapshot(collection(db, 'sellers'), (snap) => {
-      queryClient.setQueryData(['sellers'], snap.docs.map(d => {
+      const items = snap.docs.map(d => {
         const data = d.data();
         const mccIds = data.mccIds || (data.mccId ? [data.mccId] : []);
         return { id: d.id, ...data, mccIds };
-      }));
+      }) as Seller[];
+      queryClient.setQueryData(['sellers'], items);
+      cacheLocalCollection('sellers', items);
     }, (err) => handleFirestoreError(err, OperationType.LIST, 'sellers'));
 
     const unsubConfig = onSnapshot(doc(db, 'settings', 'global_config'), (snap) => {
@@ -143,13 +172,13 @@ export default function DailyRegister() {
 
   const { data: mccs = [] } = useQuery<MCC[]>({
     queryKey: ['mccs'],
-    queryFn: () => [],
+    queryFn: () => readCachedCollection<MCC>('mccs'),
     enabled: false
   });
 
   const { data: sellers = [] } = useQuery<Seller[]>({
     queryKey: ['sellers'],
-    queryFn: () => [],
+    queryFn: () => readCachedCollection<Seller>('sellers'),
     enabled: false
   });
 
@@ -159,9 +188,16 @@ export default function DailyRegister() {
     enabled: false
   });
 
-  // Real-time Sync Effects entry point
+  // Real-time Sync with Metadata Tracking (hasPendingWrites + offline fallback)
   useEffect(() => {
     if (!profile || !startDate || !endDate) return;
+
+    const cacheKey = `daily_register_${startDate}_${endDate}`;
+    const cachedEntries = readCachedCollection<Entry>(cacheKey);
+    if (cachedEntries.length > 0 && !queryClient.getQueryData(queryKey)) {
+      queryClient.setQueryData(queryKey, cachedEntries);
+      setIsInitialLoading(false);
+    }
 
     let q = query(
       collection(db, 'daily_register'),
@@ -170,15 +206,17 @@ export default function DailyRegister() {
     );
 
     if (!isGlobalViewer && profile.mccIds?.length > 0) {
-      // Note: mapping MCC IDs to names is done in useMemo filters for the UI, 
-      // but for the query we prefer strict IDs if possible.
-      // However, historically some records might have names as MCC IDs.
       q = query(q, where('mccId', 'in', profile.mccIds.slice(0, 10)));
     }
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const allFetched = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Entry));
+    const unsubscribe = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+      const allFetched = snapshot.docs.map(d => ({
+        id: d.id,
+        ...d.data(),
+        _pendingSync: d.metadata.hasPendingWrites,
+      } as unknown as Entry));
       queryClient.setQueryData(queryKey, allFetched);
+      cacheLocalCollection(cacheKey, allFetched);
       setIsInitialLoading(false);
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, 'daily_register');
@@ -203,6 +241,16 @@ export default function DailyRegister() {
     remarks: ''
   });
 
+  // Default MCC selection for faster offline/mobile intake
+  useEffect(() => {
+    if (!formData.mccId && mccs.length > 0) {
+      const preferredMcc = profile?.mccIds?.[0]
+        ? mccs.find(m => m.id === profile.mccIds[0])?.id || mccs[0].id
+        : mccs[0].id;
+      setFormData(prev => ({ ...prev, mccId: preferredMcc }));
+    }
+  }, [mccs, profile?.mccIds, formData.mccId]);
+
   // Update form price when global price changes
   useEffect(() => {
     if (!editingId && !isAdding) {
@@ -210,7 +258,7 @@ export default function DailyRegister() {
     }
   }, [globalPrice, editingId, isAdding]);
 
-  // Mutations
+  // Offline-Resilient Mutations (Pre-assigned IDs + Persistent Local Cache Queue)
   const saveMutation = useMutation({
     mutationFn: async (data: any) => {
       let finalSellerId = data.sellerId;
@@ -218,15 +266,19 @@ export default function DailyRegister() {
       const trimmedPhone = (data.manualSellerPhone || '').trim();
 
       if (data.isManualSeller && data.manualSellerName) {
-        const sellerRef = await addDoc(collection(db, 'sellers'), {
-          name: data.manualSellerName.trim(),
-          phone: trimmedPhone,
-          mccIds: [data.mccId],
-          active: true,
-          category: 'Individual',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        });
+        const sellerRef = doc(collection(db, 'sellers'));
+        await offlineSafeWrite(
+          setDoc(sellerRef, {
+            name: data.manualSellerName.trim(),
+            phone: trimmedPhone,
+            mccIds: [data.mccId],
+            active: true,
+            category: 'Individual',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }),
+          'seller'
+        );
         finalSellerId = sellerRef.id;
         finalManualSellerName = '';
       }
@@ -235,8 +287,9 @@ export default function DailyRegister() {
       const resolvedSellerName = data.manualSellerName || seller?.name || '';
 
       const amount = Number(data.quantity) * Number(data.pricePerUnit);
+      const { isManualSeller: _unusedManualFlag, ...restData } = data;
       const entryData = {
-        ...data,
+        ...restData,
         sellerId: finalSellerId,
         manualSellerName: finalManualSellerName,
         manualSellerPhone: trimmedPhone,
@@ -244,57 +297,86 @@ export default function DailyRegister() {
         quantity: Number(data.quantity),
         pricePerUnit: Number(data.pricePerUnit),
         amount,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       };
 
-      if (editingId) {
-        await updateDoc(doc(db, 'daily_register', editingId), entryData);
+      const targetId = editingIdRef.current;
+      if (targetId) {
+        const res = await offlineSafeWrite(
+          updateDoc(doc(db, 'daily_register', targetId), entryData),
+          'daily_register_update'
+        );
+        return { id: targetId, isEdit: true, queuedOffline: res.queuedOffline };
       } else {
-        await addDoc(collection(db, 'daily_register'), {
-          ...entryData,
-          createdAt: new Date().toISOString()
-        });
+        const entryRef = doc(collection(db, 'daily_register'));
+        const res = await offlineSafeWrite(
+          setDoc(entryRef, {
+            ...entryData,
+            createdAt: new Date().toISOString(),
+            recordedBy: profile?.fullName || profile?.email || 'Operator',
+          }),
+          'daily_register_create'
+        );
+        return { id: entryRef.id, isEdit: false, queuedOffline: res.queuedOffline };
       }
     },
     onMutate: async (newData) => {
-      // Cancel any outgoing refetches
       await queryClient.cancelQueries({ queryKey });
-
-      // Snapshot the previous value
       const previousEntries = queryClient.getQueryData(queryKey);
 
-      // Optimistically update to the new value
-      if (editingId) {
-        queryClient.setQueryData(queryKey, (old: any) => 
-          old?.map((e: any) => e.id === editingId ? { ...e, ...newData } : e)
+      const amount = Number(newData.quantity) * Number(newData.pricePerUnit);
+      if (editingIdRef.current) {
+        queryClient.setQueryData(queryKey, (old: any) =>
+          (old || []).map((e: any) =>
+            e.id === editingIdRef.current
+              ? { ...e, ...newData, amount, _pendingSync: !navigator.onLine }
+              : e
+          )
         );
       } else {
         queryClient.setQueryData(queryKey, (old: any) => [
-          ...old,
-          { id: 'temp-id-' + Date.now(), ...newData, createdAt: new Date().toISOString() }
+          ...(old || []),
+          {
+            id: 'temp-id-' + Date.now(),
+            ...newData,
+            amount,
+            createdAt: new Date().toISOString(),
+            _pendingSync: !navigator.onLine,
+          },
         ]);
       }
 
       return { previousEntries };
     },
-    onSuccess: () => {
-      syncPublicStatsToFirestore({ force: true });
-      setSuccess(editingId ? "Record updated successfully!" : "Record saved successfully!");
+    onSuccess: (res) => {
+      if (navigator.onLine) {
+        syncPublicStatsToFirestore({ force: true }).catch(() => {});
+      }
+      if (res?.isEdit && res.id) {
+        setLastUpdatedId(res.id);
+        window.setTimeout(() => setLastUpdatedId(prev => (prev === res.id ? null : prev)), 1800);
+      }
+      setSuccess(
+        res?.queuedOffline
+          ? res.isEdit
+            ? 'Updated offline — queued for automatic sync when reconnected.'
+            : 'Recorded offline — queued for automatic sync when reconnected.'
+          : res?.isEdit
+            ? 'Record updated successfully!'
+            : 'Record saved successfully!'
+      );
       setIsAdding(false);
       setEditingId(null);
       setSellerSearch('');
       setFormData(prev => ({ ...prev, quantity: '', remarks: '', manualSellerName: '', manualSellerPhone: '', isManualSeller: false }));
-      setTimeout(() => setSuccess(null), 3000);
+      window.setTimeout(() => setSuccess(null), 3500);
     },
     onError: (err: any, _newEntry, context) => {
       if (context?.previousEntries) {
         queryClient.setQueryData(queryKey, context.previousEntries);
       }
-      setError("Failed to save record: " + err.message);
+      raiseError('Failed to save record: ' + err.message);
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey });
-    }
   });
 
   const bulkMutation = useMutation({
@@ -305,64 +387,101 @@ export default function DailyRegister() {
         if (action === 'DELETE') batch.delete(ref);
         else batch.update(ref, { status: 'PAID', updatedAt: new Date().toISOString() });
       });
-      await batch.commit();
+      return offlineSafeWrite(batch.commit(), 'daily_register_bulk');
     },
     onMutate: async ({ ids, action }) => {
       await queryClient.cancelQueries({ queryKey });
       const previousEntries = queryClient.getQueryData(queryKey);
 
       if (action === 'DELETE') {
-        queryClient.setQueryData(queryKey, (old: any) => old?.filter((e: any) => !ids.includes(e.id)));
+        queryClient.setQueryData(queryKey, (old: any) => (old || []).filter((e: any) => !ids.includes(e.id)));
       } else {
-        queryClient.setQueryData(queryKey, (old: any) => 
-          old?.map((e: any) => ids.includes(e.id) ? { ...e, status: 'PAID' } : e)
+        queryClient.setQueryData(queryKey, (old: any) =>
+          (old || []).map((e: any) => (ids.includes(e.id) ? { ...e, status: 'PAID', _pendingSync: !navigator.onLine } : e))
         );
       }
 
       return { previousEntries };
     },
-    onSuccess: (_, variables) => {
-      syncPublicStatsToFirestore({ force: true });
-      setSuccess(`${variables.ids.length} records processed successfully!`);
+    onSuccess: (res, variables) => {
+      if (navigator.onLine) {
+        syncPublicStatsToFirestore({ force: true }).catch(() => {});
+      }
+      setSuccess(
+        res?.queuedOffline
+          ? `${variables.ids.length} records queued offline — will sync when online.`
+          : `${variables.ids.length} records processed successfully!`
+      );
       setSelectedIds([]);
-      setTimeout(() => setSuccess(null), 3000);
+      window.setTimeout(() => setSuccess(null), 3500);
     },
     onError: (err: any, _, context) => {
       if (context?.previousEntries) {
         queryClient.setQueryData(queryKey, context.previousEntries);
       }
-      setError("Bulk action failed: " + err.message);
+      raiseError('Bulk action failed: ' + err.message);
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey });
-    }
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await deleteDoc(doc(db, 'daily_register', id));
+    mutationFn: async (entry: Entry) => {
+      const res = await offlineSafeWrite(deleteDoc(doc(db, 'daily_register', entry.id)), 'daily_register_delete');
+      return { entry, queuedOffline: res.queuedOffline };
     },
-    onMutate: async (id) => {
+    onMutate: async (entry) => {
       await queryClient.cancelQueries({ queryKey });
       const previousEntries = queryClient.getQueryData(queryKey);
-      queryClient.setQueryData(queryKey, (old: any) => old?.filter((e: any) => e.id !== id));
+      queryClient.setQueryData(queryKey, (old: any) => (old || []).filter((e: any) => e.id !== entry.id));
       return { previousEntries };
     },
-    onSuccess: () => {
-      syncPublicStatsToFirestore({ force: true });
-      setSuccess("Record deleted successfully!");
-      setTimeout(() => setSuccess(null), 3000);
+    onSuccess: ({ entry, queuedOffline }) => {
+      if (navigator.onLine) {
+        syncPublicStatsToFirestore({ force: true }).catch(() => {});
+      }
+      const { id, _pendingSync, resolvedSellerName, sellerDetails, ...cleanPayload } = entry;
+      setUndoDeleted({
+        id,
+        payload: cleanPayload,
+        label: `Deleted ${resolvedSellerName || 'record'} (${formatNumber(entry.quantity, 2, false, true)} ${entry.unit})`,
+      });
+      setSuccess(
+        queuedOffline
+          ? 'Deleted offline — queued to sync.'
+          : 'Record deleted.'
+      );
+      window.setTimeout(() => setSuccess(null), 3000);
     },
     onError: (err: any, _, context) => {
       if (context?.previousEntries) {
         queryClient.setQueryData(queryKey, context.previousEntries);
       }
-      setError("Delete failed: " + err.message);
+      raiseError('Delete failed: ' + err.message);
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey });
-    }
   });
+
+  useEffect(() => {
+    if (!undoDeleted) return;
+    const t = window.setTimeout(() => setUndoDeleted(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [undoDeleted]);
+
+  const handleUndoDelete = async () => {
+    if (!undoDeleted) return;
+    const snapshot = undoDeleted;
+    setUndoDeleted(null);
+    try {
+      await offlineSafeWrite(
+        setDoc(doc(db, 'daily_register', snapshot.id), snapshot.payload),
+        'daily_register_restore'
+      );
+      setLastUpdatedId(snapshot.id);
+      window.setTimeout(() => setLastUpdatedId(prev => (prev === snapshot.id ? null : prev)), 1800);
+      setSuccess('Deleted record restored!');
+      window.setTimeout(() => setSuccess(null), 3000);
+    } catch (err: any) {
+      raiseError('Could not restore record: ' + (err?.message || 'Unknown error'));
+    }
+  };
 
   // Separate effect for handling price updates when entering/leaving edit mode
   useEffect(() => {
@@ -480,22 +599,22 @@ export default function DailyRegister() {
     const todayStr = getTanzaniaTodayStr();
 
     if ((!formData.sellerId && !formData.manualSellerName) || !formData.mccId || !formData.quantity || !formData.pricePerUnit) {
-      setError("Please fill in all required fields.");
+      raiseError("Please fill in all required fields.");
       return;
     }
 
     if (qty <= 0) {
-      setError("Quantity must be a positive number.");
+      raiseError("Quantity must be a positive number.");
       return;
     }
 
     if (price <= 0) {
-      setError("Price per unit must be a positive number.");
+      raiseError("Price per unit must be a positive number.");
       return;
     }
 
     if (formData.date > todayStr) {
-      setError("Date cannot be in the future.");
+      raiseError("Date cannot be in the future.");
       return;
     }
 
@@ -631,9 +750,10 @@ export default function DailyRegister() {
         recordedBy: profile?.fullName || profile?.email || 'System'
       });
     }
-    await batch.commit();
-    syncPublicStatsToFirestore({ force: true });
-    queryClient.invalidateQueries({ queryKey });
+    await offlineSafeWrite(batch.commit(), 'daily_register_import');
+    if (navigator.onLine) {
+      syncPublicStatsToFirestore({ force: true }).catch(() => {});
+    }
   };
 
   const exportData = (exportFormat: 'csv' | 'excel' | 'pdf') => {
@@ -698,13 +818,12 @@ export default function DailyRegister() {
             <div className="p-4 sm:p-6 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar">
               {loadingHistory ? (
                 <div className="flex flex-col items-center justify-center py-10 gap-3">
-                  <Loader2 className="animate-spin text-primary" size={32} />
-                  <p className="text-sm text-on-surface-variant">Fetching history...</p>
+                  <LiquidPillLoader size="md" label="Fetching history..." />
                 </div>
               ) : priceHistory.length > 0 ? (
                 <div className="space-y-3 sm:space-y-4">
                   {priceHistory.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between gap-2 p-3.5 sm:p-4 bg-surface-container-low rounded-xl border border-neutral-200">
+                    <div key={idx} className="flex items-center justify-between gap-2 p-3.5 sm:p-4 bg-white rounded-xl border border-primary/15">
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-on-surface-variant">Effective Date</p>
                         <p className="font-bold tabular-nums">{safeFormat(item.effectiveDate, 'dd/MM/yyyy')}</p>
@@ -723,7 +842,7 @@ export default function DailyRegister() {
                 </div>
               )}
             </div>
-            <div className="p-4 sm:px-6 sm:py-4 bg-surface-container-low border-t border-neutral-200 shrink-0">
+            <div className="p-4 sm:px-6 sm:py-4 bg-white border-t border-primary/15 shrink-0">
               <button 
                 onClick={() => setSelectedSellerForHistory(null)}
                 className="w-full py-2.5 bg-primary text-white rounded-xl font-bold text-xs shadow-sm transition-all"
@@ -763,7 +882,7 @@ export default function DailyRegister() {
                   saveMutation.mutate(formData);
                   setSellerExistConfirm(null);
                 }}
-                className="w-full py-2.5 bg-surface-container-high text-on-surface rounded-lg font-bold hover:bg-surface-container-highest transition-all"
+                className="w-full py-2.5 bg-primary/[0.06] text-on-surface rounded-lg font-bold hover:bg-primary/15 transition-all"
               >
                 Continue Manual Entry
               </button>
@@ -780,48 +899,46 @@ export default function DailyRegister() {
 
       {/* Single Record Delete Confirmation Modal */}
       {entryToDelete && (
-        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-2 sm:p-4 z-[80]">
-          <div className="bg-white rounded-2xl w-full max-w-sm max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4 z-[80]">
+          <div className="glass-surface border border-primary/20 rounded-2xl w-full max-w-sm max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-4 text-error">
               <AlertCircle size={24} className="shrink-0" />
               <h2 className="text-lg font-bold">Delete Record</h2>
             </div>
             <p className="text-sm text-on-surface-variant mb-6">
-              Are you sure you want to permanently delete the intake record for{' '}
+              Are you sure you want to delete the intake record for{' '}
               <span className="font-bold text-on-surface">{entryToDelete.resolvedSellerName || 'this farmer'}</span>{' '}
               ({formatNumber(entryToDelete.quantity, 2, false, true)} {entryToDelete.unit} on {safeFormat(entryToDelete.date, 'dd/MM/yyyy')})?
-              This action cannot be undone.
             </p>
             <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setEntryToDelete(null)}
                 disabled={deleteMutation.isPending}
-                className="flex-1 px-4 py-2.5 font-bold text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors"
+                className="flex-1 px-4 py-2.5 font-bold text-on-surface-variant hover:bg-primary/5 rounded-lg transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  const id = entryToDelete.id;
-                  deleteMutation.mutate(id, {
+                  const target = entryToDelete;
+                  deleteMutation.mutate(target, {
                     onSuccess: () => {
                       setEntryToDelete(null);
-                      if (editingId === id) {
+                      if (editingId === target.id) {
                         setIsAdding(false);
                         setEditingId(null);
                         setSellerSearch('');
                       }
-                      setSelectedIds(prev => prev.filter(selectedId => selectedId !== id));
+                      setSelectedIds(prev => prev.filter(selectedId => selectedId !== target.id));
                     }
                   });
                 }}
                 disabled={deleteMutation.isPending}
                 className="flex-1 px-4 py-2.5 rounded-lg font-bold text-white bg-error hover:bg-red-700 shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                {deleteMutation.isPending && <Loader2 className="animate-spin" size={14} />}
-                Delete
+                {deleteMutation.isPending ? <LiquidPillLoader inline tone="white" size="xs" label="Deleting..." /> : 'Delete'}
               </button>
             </div>
           </div>
@@ -843,7 +960,7 @@ export default function DailyRegister() {
             <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
               <button 
                 onClick={() => setShowBulkConfirm(null)}
-                className="flex-1 px-4 py-2.5 font-bold text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors"
+                className="flex-1 px-4 py-2.5 font-bold text-on-surface-variant hover:bg-primary/[0.04] rounded-lg transition-colors"
               >
                 Cancel
               </button>
@@ -866,11 +983,21 @@ export default function DailyRegister() {
           <h1 className="text-2xl md:text-3xl font-black tracking-tight text-on-surface">Daily Register</h1>
           <p className="text-on-surface-variant font-medium text-xs">Daftari la Kila Siku - Milk intake records</p>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {pageAccess.isReadOnly && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg glass-card border border-amber-300 text-amber-800 text-xs font-bold">
+              <Eye size={13} /> Read Only
+            </span>
+          )}
+          {pageAccess.isWriteOnly && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg glass-card border border-primary/25 text-primary text-xs font-bold">
+              <PenTool size={13} /> Write Only
+            </span>
+          )}
           {canWrite && (
             <button 
               onClick={() => setShowImportModal(true)}
-              className="bg-surface-container-high text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 hover:bg-surface-container-highest transition-all text-xs"
+              className="glass-card border border-primary/15 text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 hover:border-primary/35 transition-all text-xs"
             >
               <Upload size={16} />
               Import
@@ -888,25 +1015,49 @@ export default function DailyRegister() {
               disabled={saveMutation.isPending}
               className="bg-primary text-white px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-xs"
             >
-              {saveMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : (isAdding ? <X size={16} /> : <Plus size={16} />)}
+              {saveMutation.isPending ? <LiquidPillLoader inline tone="white" size="xs" /> : (isAdding ? <X size={16} /> : <Plus size={16} />)}
               {isAdding ? 'Cancel' : 'Add Entry'}
             </button>
           )}
         </div>
       </div>
 
+      {/* Offline / Pending Sync Banner */}
+      {(!offlineSync.isOnline || offlineSync.hasPendingWrites || entries.some(e => e._pendingSync)) && (
+        <div className={cn(
+          'px-4 py-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs font-bold glass-surface',
+          !offlineSync.isOnline
+            ? 'border-amber-300 text-amber-900 bg-amber-50/90'
+            : 'border-primary/25 text-primary bg-red-50/85'
+        )}>
+          <div className="flex items-center gap-2">
+            {!offlineSync.isOnline ? <WifiOff size={15} /> : <CloudUpload size={15} />}
+            <span>
+              {!offlineSync.isOnline
+                ? 'Offline Mode Active — New milk intake entries are saved locally and will sync automatically when internet returns.'
+                : 'Syncing locally queued milk intake records to cloud server...'}
+            </span>
+          </div>
+          {(offlineSync.pendingCount > 0 || entries.filter(e => e._pendingSync).length > 0) && (
+            <span className="px-2 py-0.5 rounded-md bg-white border border-primary/20 tabular-nums">
+              {Math.max(offlineSync.pendingCount, entries.filter(e => e._pendingSync).length)} queued
+            </span>
+          )}
+        </div>
+      )}
+
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center gap-2">
-          <AlertCircle size={18} />
-          <span className="text-sm font-medium">{error}</span>
+        <div key={errorTick} className="animate-error-shake bg-red-50 border border-primary/30 text-primary px-4 py-3 rounded-lg flex items-center gap-2">
+          <AlertCircle size={18} className="shrink-0" />
+          <span className="text-sm font-semibold">{error}</span>
           <button onClick={() => setError(null)} className="ml-auto"><X size={16} /></button>
         </div>
       )}
 
       {success && (
-        <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg flex items-center gap-2">
-          <Check size={18} />
-          <span className="text-sm font-medium">{success}</span>
+        <div className="animate-micro-pop bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg flex items-center gap-2">
+          <Check size={18} className="animate-check-draw shrink-0" />
+          <span className="text-sm font-semibold">{success}</span>
           <button onClick={() => setSuccess(null)} className="ml-auto"><X size={16} /></button>
         </div>
       )}
@@ -930,7 +1081,7 @@ export default function DailyRegister() {
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})}
-                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold transition-all"
+                className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold transition-all"
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -960,7 +1111,7 @@ export default function DailyRegister() {
                     placeholder="Enter Seller Name"
                     value={formData.manualSellerName}
                     onChange={e => setFormData({...formData, manualSellerName: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold"
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold"
                     required
                   />
                   <input 
@@ -968,7 +1119,7 @@ export default function DailyRegister() {
                     placeholder="Phone Number (e.g. 07...)"
                     value={formData.manualSellerPhone}
                     onChange={e => setFormData({...formData, manualSellerPhone: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums"
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums"
                   />
                 </div>
               ) : (
@@ -1004,7 +1155,7 @@ export default function DailyRegister() {
                     step="0.01"
                     value={formData.quantity} 
                     onChange={e => setFormData({...formData, quantity: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold pr-11 sm:pr-12 tabular-nums"
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold pr-11 sm:pr-12 tabular-nums"
                     placeholder="0.00"
                     required
                   />
@@ -1013,7 +1164,7 @@ export default function DailyRegister() {
                 <select 
                   value={formData.unit} 
                   onChange={e => setFormData({...formData, unit: e.target.value})}
-                  className="w-20 sm:w-24 shrink-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-2.5 sm:px-4 font-semibold"
+                  className="w-20 sm:w-24 shrink-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-2.5 sm:px-4 font-semibold"
                 >
                   <option value="Litres">L</option>
                   <option value="KG">KG</option>
@@ -1028,7 +1179,7 @@ export default function DailyRegister() {
                   value={formData.pricePerUnit} 
                   onChange={e => setFormData({...formData, pricePerUnit: e.target.value})}
                   className={cn(
-                    "w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 pr-12 font-bold tabular-nums",
+                    "w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 pr-12 font-bold tabular-nums",
                     (profile?.role !== 'Super User' && profile?.role !== 'Admin') && "opacity-50 cursor-not-allowed"
                   )}
                   disabled={profile?.role !== 'Super User' && profile?.role !== 'Admin'}
@@ -1043,7 +1194,7 @@ export default function DailyRegister() {
                 value={formData.status} 
                 onChange={e => setFormData({...formData, status: e.target.value})}
                 className={cn(
-                  "w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold transition-colors",
+                  "w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold transition-colors",
                   formData.status === 'PAID' ? "text-green-700" : "text-amber-700"
                 )}
               >
@@ -1058,12 +1209,12 @@ export default function DailyRegister() {
             <textarea 
               value={formData.remarks} 
               onChange={e => setFormData({...formData, remarks: e.target.value})}
-              className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium"
+              className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium"
               placeholder="Add any additional notes here..."
             />
           </div>
 
-          <div className="bg-surface-container-low p-3.5 sm:p-4 rounded-xl border border-neutral-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+          <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-primary/15 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-on-surface-variant mb-0.5">Total Payout Amount</p>
               <p className="text-lg sm:text-2xl font-black text-primary break-words tabular-nums">
@@ -1091,45 +1242,50 @@ export default function DailyRegister() {
                   setEditingId(null);
                   setSellerSearch('');
                 }}
-                className="w-full sm:w-auto px-5 py-2.5 font-bold text-xs text-on-surface-variant hover:bg-neutral-200/70 rounded-xl transition-all text-center"
+                className="w-full sm:w-auto px-5 py-2.5 font-bold text-xs text-on-surface-variant hover:bg-primary/10 rounded-xl transition-all text-center"
               >
                 Cancel
               </button>
               <button 
                 type="submit" 
                 disabled={saveMutation.isPending}
-                className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all disabled:opacity-50 flex items-center gap-2"
+                className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all disabled:opacity-60 flex items-center gap-2"
               >
-                {saveMutation.isPending && <Loader2 className="animate-spin" size={16} />}
-                {editingId ? 'Update Record' : 'Save Record'}
+                {saveMutation.isPending ? (
+                  <LiquidPillLoader inline tone="white" size="xs" label={editingId ? 'Updating...' : 'Saving...'} />
+                ) : (
+                  editingId ? 'Update Record' : 'Save Record'
+                )}
               </button>
             </div>
           </div>
         </form>
       </Modal>
 
-      {/* Totals Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-          <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Total Liters</p>
-          <p className="text-2xl font-black text-primary tracking-tight tabular-nums">{formatNumber(totals.liters, 2, false, true)} L</p>
+      {/* Totals Summary (hidden for pure Write Only access) */}
+      {canRead && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="glass-surface p-4 rounded-xl border border-primary/15 shadow-sm">
+            <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Total Liters</p>
+            <p className="text-2xl font-black text-primary tracking-tight tabular-nums">{formatNumber(totals.liters, 2, false, true)} L</p>
+          </div>
+          <div className="glass-surface p-4 rounded-xl border border-primary/15 shadow-sm">
+            <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Amount Paid</p>
+            <p className="text-2xl font-black text-green-700 tracking-tight tabular-nums">TSh {formatNumber(totals.paidAmount, 2, true, true)}</p>
+          </div>
+          <div className="glass-surface p-4 rounded-xl border border-primary/15 shadow-sm">
+            <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Amount Unpaid</p>
+            <p className="text-2xl font-black text-amber-700 tracking-tight tabular-nums">TSh {formatNumber(totals.unpaidAmount, 2, true, true)}</p>
+          </div>
+          <div className="glass-surface p-4 rounded-xl border border-primary/15 shadow-sm">
+            <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Total Amount</p>
+            <p className="text-2xl font-black text-on-surface tracking-tight tabular-nums">TSh {formatNumber(totals.totalAmount, 2, true, true)}</p>
+          </div>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-          <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Amount Paid</p>
-          <p className="text-2xl font-black text-green-700 tracking-tight tabular-nums">TSh {formatNumber(totals.paidAmount, 2, true, true)}</p>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-          <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Amount Unpaid</p>
-          <p className="text-2xl font-black text-amber-700 tracking-tight tabular-nums">TSh {formatNumber(totals.unpaidAmount, 2, true, true)}</p>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-          <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Total Amount</p>
-          <p className="text-2xl font-black text-on-surface tracking-tight tabular-nums">TSh {formatNumber(totals.totalAmount, 2, true, true)}</p>
-        </div>
-      </div>
+      )}
 
       {/* Filters & Actions */}
-      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm space-y-4">
+      <div className="bg-white p-4 rounded-xl border border-primary/15 shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-col md:flex-row md:items-center gap-3 flex-1">
             <div className="relative w-full md:max-w-xs">
@@ -1138,7 +1294,7 @@ export default function DailyRegister() {
                 placeholder="Search..." 
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="w-full pl-9 bg-surface-container-low border border-neutral-200 rounded-lg text-xs h-9"
+                className="w-full pl-9 bg-white border border-primary/15 rounded-lg text-xs h-9"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1146,7 +1302,7 @@ export default function DailyRegister() {
                 <select 
                   value={selectedMccId} 
                   onChange={e => setSelectedMccId(e.target.value)}
-                  className="bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
+                  className="bg-white border border-primary/15 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
                 >
                   <option value="all">All MCCs</option>
                   {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -1155,13 +1311,13 @@ export default function DailyRegister() {
               <select 
                 value={selectedStatus} 
                 onChange={e => setSelectedStatus(e.target.value)}
-                className="bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
+                className="bg-white border border-primary/15 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
               >
                 <option value="all">All Status</option>
                 <option value="PAID">PAID</option>
                 <option value="UNPAID">UNPAID</option>
               </select>
-              <div className="flex flex-wrap bg-surface-container-low rounded-lg p-0.5 border border-neutral-200 items-center min-h-9">
+              <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-primary/15 items-center min-h-9">
                 {[
                   { id: 'day', label: 'Day' },
                   { id: 'week', label: 'Week' },
@@ -1175,7 +1331,7 @@ export default function DailyRegister() {
                       "px-2.5 py-1 rounded-md text-xs font-semibold transition-all",
                       period === p.id 
                         ? "bg-primary text-white shadow-sm" 
-                        : "text-on-surface-variant hover:bg-neutral-200/70"
+                        : "text-on-surface-variant hover:bg-primary/10"
                     )}
                   >
                     {p.label}
@@ -1183,7 +1339,7 @@ export default function DailyRegister() {
                 ))}
               </div>
               <div className={cn(
-                "flex flex-wrap sm:flex-nowrap items-center gap-2 bg-surface-container-low rounded-lg p-1.5 sm:p-1 border border-neutral-200 transition-all w-full sm:w-auto",
+                "flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white rounded-lg p-1.5 sm:p-1 border border-primary/15 transition-all w-full sm:w-auto",
                 period !== 'custom' && "opacity-50 pointer-events-none"
               )}>
                 <DateInput 
@@ -1192,7 +1348,7 @@ export default function DailyRegister() {
                   label="From"
                   className="flex-1 min-w-[125px]"
                 />
-                <div className="hidden sm:block w-px h-6 bg-neutral-200 self-end mb-1.5"></div>
+                <div className="hidden sm:block w-px h-6 bg-primary/15 self-end mb-1.5"></div>
                 <DateInput 
                   value={endDate} 
                   onChange={setEndDate}
@@ -1202,23 +1358,37 @@ export default function DailyRegister() {
               </div>
             </div>
             </div>
-            <div className="flex flex-wrap gap-1.5 justify-end">
-            <button onClick={() => exportData('csv')} className="p-2 hover:bg-surface-container-low rounded-lg text-on-surface-variant flex items-center gap-1 text-xs font-bold" title="Export CSV">
-              <FileDown size={18} /> CSV
-            </button>
-            <button onClick={() => exportData('excel')} className="p-2 hover:bg-surface-container-low rounded-lg text-on-surface-variant flex items-center gap-1 text-xs font-bold" title="Export Excel">
-              <TableIcon size={18} /> Excel
-            </button>
-            <button onClick={() => exportData('pdf')} className="p-2 hover:bg-surface-container-low rounded-lg text-on-surface-variant flex items-center gap-1 text-xs font-bold" title="Export PDF">
-              <FileText size={18} /> PDF
-            </button>
-          </div>
+            {canRead && (
+              <div className="flex flex-wrap gap-1.5 justify-end">
+                <DownloadProgressButton
+                  onDownload={() => exportData('csv')}
+                  icon={<FileDown size={16} />}
+                  label="CSV"
+                  title="Export CSV"
+                  className="px-2.5 py-1.5 glass-card border border-primary/15 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                />
+                <DownloadProgressButton
+                  onDownload={() => exportData('excel')}
+                  icon={<TableIcon size={16} />}
+                  label="Excel"
+                  title="Export Excel"
+                  className="px-2.5 py-1.5 glass-card border border-primary/15 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                />
+                <DownloadProgressButton
+                  onDownload={() => exportData('pdf')}
+                  icon={<FileText size={16} />}
+                  label="PDF"
+                  title="Export PDF"
+                  className="px-2.5 py-1.5 glass-card border border-primary/15 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                />
+              </div>
+            )}
         </div>
 
         {selectedIds.length > 0 && canWrite && (
-          <div className="flex flex-wrap items-center gap-4 p-2.5 bg-surface-container-low rounded-lg border border-neutral-200">
+          <div className="flex flex-wrap items-center gap-4 p-2.5 glass-card rounded-lg border border-primary/15">
             <span className="text-xs font-bold text-primary tabular-nums">{selectedIds.length} {selectedIds.length === 1 ? 'record' : 'records'} selected</span>
-            <div className="h-4 w-px bg-neutral-300"></div>
+            <div className="h-4 w-px bg-primary/20"></div>
             {selectedIds.length === 1 && (
               <button
                 type="button"
@@ -1237,7 +1407,7 @@ export default function DailyRegister() {
               disabled={bulkMutation.isPending}
               className="text-xs font-bold text-green-700 hover:underline flex items-center gap-1 disabled:opacity-50"
             >
-              {bulkMutation.isPending ? <Loader2 className="animate-spin" size={14} /> : <Check size={14} />}
+              {bulkMutation.isPending ? <LiquidPillLoader inline size="xs" /> : <Check size={14} />}
               Mark as Paid
             </button>
             {canDelete && (
@@ -1246,7 +1416,7 @@ export default function DailyRegister() {
                 disabled={bulkMutation.isPending}
                 className="text-xs font-bold text-error hover:underline flex items-center gap-1 disabled:opacity-50"
               >
-                {bulkMutation.isPending ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />}
+                {bulkMutation.isPending ? <LiquidPillLoader inline size="xs" /> : <Trash2 size={14} />}
                 Delete Selected
               </button>
             )}
@@ -1257,13 +1427,13 @@ export default function DailyRegister() {
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-primary/15 shadow-sm overflow-hidden">
         {/* Desktop Table View */}
         <div className="hidden md:block overflow-x-auto custom-scrollbar-light">
           <table className="w-full text-left">
             <thead className="bg-primary/[0.06] border-b border-primary/20 font-bold uppercase text-[11px] tracking-wider text-[#98000b]">
               <tr>
-                <th className="px-2 py-3 border-b border-outline-variant/10">
+                <th className="px-2 py-3 border-b border-primary/15">
                   {canWrite && (
                     <input 
                       type="checkbox" 
@@ -1276,38 +1446,38 @@ export default function DailyRegister() {
                     />
                   )}
                 </th>
-                <th className="px-2 py-3 border-b border-outline-variant/10">#</th>
-                <th className="px-2 py-3 border-b border-outline-variant/10 cursor-pointer hover:bg-surface-container focus:outline-none transition-colors" onClick={() => handleSort('date')}>
+                <th className="px-2 py-3 border-b border-primary/15">#</th>
+                <th className="px-2 py-3 border-b border-primary/15 cursor-pointer hover:bg-primary/[0.04] focus:outline-none transition-colors" onClick={() => handleSort('date')}>
                   <div className="flex items-center gap-1">
                     Date <SortIcon column="date" />
                   </div>
                 </th>
-                <th className="px-2 py-3 border-b border-outline-variant/10">MCC</th>
-                <th className="px-2 py-3 border-b border-outline-variant/10 cursor-pointer hover:bg-surface-container focus:outline-none transition-colors" onClick={() => handleSort('seller')}>
+                <th className="px-2 py-3 border-b border-primary/15">MCC</th>
+                <th className="px-2 py-3 border-b border-primary/15 cursor-pointer hover:bg-primary/[0.04] focus:outline-none transition-colors" onClick={() => handleSort('seller')}>
                   <div className="flex items-center gap-1">
                     Seller <SortIcon column="seller" />
                   </div>
                 </th>
-                <th className="px-2 py-3 border-b border-outline-variant/10 cursor-pointer hover:bg-surface-container focus:outline-none transition-colors" onClick={() => handleSort('quantity')}>
+                <th className="px-2 py-3 border-b border-primary/15 cursor-pointer hover:bg-primary/[0.04] focus:outline-none transition-colors" onClick={() => handleSort('quantity')}>
                   <div className="flex items-center gap-1">
                     Qty <SortIcon column="quantity" />
                   </div>
                 </th>
-                <th className="px-2 py-3 border-b border-outline-variant/10">Price</th>
-                <th className="px-2 py-3 border-b border-outline-variant/10 cursor-pointer hover:bg-surface-container focus:outline-none transition-colors" onClick={() => handleSort('amount')}>
+                <th className="px-2 py-3 border-b border-primary/15">Price</th>
+                <th className="px-2 py-3 border-b border-primary/15 cursor-pointer hover:bg-primary/[0.04] focus:outline-none transition-colors" onClick={() => handleSort('amount')}>
                   <div className="flex items-center gap-1">
                     Total <SortIcon column="amount" />
                   </div>
                 </th>
-                <th className="px-2 py-3 border-b border-outline-variant/10 cursor-pointer hover:bg-surface-container focus:outline-none transition-colors" onClick={() => handleSort('status')}>
+                <th className="px-2 py-3 border-b border-primary/15 cursor-pointer hover:bg-primary/[0.04] focus:outline-none transition-colors" onClick={() => handleSort('status')}>
                   <div className="flex items-center gap-1">
                     Stat <SortIcon column="status" />
                   </div>
                 </th>
-                <th className="px-2 py-3 border-b border-outline-variant/10 text-right">Act</th>
+                <th className="px-2 py-3 border-b border-primary/15 text-right">Act</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/5">
+            <tbody className="divide-y divide-primary/10">
               {filteredEntries.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((entry, index) => (
                 <tr
                   key={entry.id}
@@ -1318,7 +1488,8 @@ export default function DailyRegister() {
                   className={cn(
                     "hover:bg-primary/5 transition-colors group whitespace-nowrap",
                     canWrite && "cursor-pointer",
-                    selectedIds.includes(entry.id) && "bg-primary/5"
+                    selectedIds.includes(entry.id) && "bg-primary/5",
+                    lastUpdatedId === entry.id && "animate-row-updated"
                   )}
                 >
                   <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
@@ -1340,7 +1511,7 @@ export default function DailyRegister() {
                   <td className="px-2 py-2.5 text-xs">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1 group/seller relative">
-                        <span className="font-bold text-on-surface group-hover:text-primary transition-colors cursor-help border-b border-dotted border-neutral-300 truncate max-w-[130px]">
+                        <span className="font-bold text-on-surface group-hover:text-primary transition-colors cursor-help border-b border-dotted border-primary/25 truncate max-w-[130px]">
                           {entry.resolvedSellerName}
                         </span>
                         
@@ -1386,13 +1557,24 @@ export default function DailyRegister() {
                   <td className="px-2 py-2.5 text-xs text-on-surface-variant tabular-nums">@{formatNumber(entry.pricePerUnit, 2, true, true)}</td>
                   <td className="px-2 py-2.5 text-xs font-bold text-primary tabular-nums">{formatNumber(entry.amount || (entry.quantity * entry.pricePerUnit), 2, true, true)}</td>
                   <td className="px-2 py-2.5 text-center">
-                    <span className={cn(
-                      "px-2 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center gap-1",
-                      entry.status === 'PAID' ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
-                    )}>
-                      {entry.status === 'PAID' && <Check size={10} />}
-                      {entry.status}
-                    </span>
+                    <div className="inline-flex items-center gap-1">
+                      <span className={cn(
+                        "px-2 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center gap-1",
+                        entry.status === 'PAID' ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
+                      )}>
+                        {entry.status === 'PAID' && <Check size={10} />}
+                        {entry.status}
+                      </span>
+                      {entry._pendingSync && (
+                        <span
+                          title="Saved locally — waiting for internet connection"
+                          className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-red-50 border border-primary/25 text-primary inline-flex items-center gap-0.5"
+                        >
+                          <CloudUpload size={10} />
+                          Queued
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-2 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
                     {canWrite && (
@@ -1401,7 +1583,7 @@ export default function DailyRegister() {
                           type="button"
                           onClick={() => openEditModal(entry)}
                           title="Edit record"
-                          className="p-1.5 bg-surface-container-low hover:bg-primary/20 hover:text-primary rounded-lg transition-all"
+                          className="p-1.5 bg-white border border-primary/15 hover:bg-primary/15 hover:text-primary rounded-lg transition-all"
                         >
                           <Edit2 size={12} />
                         </button>
@@ -1411,9 +1593,9 @@ export default function DailyRegister() {
                             onClick={() => setEntryToDelete(entry)}
                             disabled={deleteMutation.isPending}
                             title="Delete record"
-                            className="p-1.5 bg-surface-container-low hover:bg-error/20 hover:text-error rounded-lg transition-all disabled:opacity-50"
+                            className="p-1.5 bg-white border border-primary/15 hover:bg-error/15 hover:text-error rounded-lg transition-all disabled:opacity-50"
                           >
-                            {deleteMutation.isPending && deleteMutation.variables === entry.id ? <Loader2 className="animate-spin" size={12} /> : <Trash2 size={12} />}
+                            {deleteMutation.isPending && deleteMutation.variables?.id === entry.id ? <LiquidPillLoader inline size="xs" /> : <Trash2 size={12} />}
                           </button>
                         )}
                       </div>
@@ -1431,7 +1613,7 @@ export default function DailyRegister() {
         </div>
 
         {/* Mobile Card View */}
-        <div className="md:hidden divide-y divide-neutral-200/70">
+        <div className="md:hidden divide-y divide-primary/10">
           {filteredEntries.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((entry, index) => (
             <div
               key={entry.id}
@@ -1441,7 +1623,8 @@ export default function DailyRegister() {
               className={cn(
                 "p-4 space-y-3 transition-colors",
                 canWrite && "cursor-pointer hover:bg-primary/5",
-                selectedIds.includes(entry.id) && "bg-primary/5"
+                selectedIds.includes(entry.id) && "bg-primary/5",
+                lastUpdatedId === entry.id && "animate-row-updated"
               )}
             >
               <div className="flex justify-between items-start">
@@ -1502,7 +1685,7 @@ export default function DailyRegister() {
                     <button
                       type="button"
                       onClick={() => openEditModal(entry)}
-                      className="p-2 bg-surface-container-low border border-neutral-200 text-primary rounded-lg"
+                      className="p-2 bg-white border border-primary/20 text-primary rounded-lg"
                     >
                       <Edit2 size={16} />
                     </button>
@@ -1511,9 +1694,9 @@ export default function DailyRegister() {
                         type="button"
                         onClick={() => setEntryToDelete(entry)}
                         disabled={deleteMutation.isPending}
-                        className="p-2 bg-surface-container-low border border-neutral-200 text-error rounded-lg disabled:opacity-50"
+                        className="p-2 bg-white border border-primary/20 text-error rounded-lg disabled:opacity-50"
                       >
-                        {deleteMutation.isPending && deleteMutation.variables === entry.id ? <Loader2 className="animate-spin" size={16} /> : <Trash2 size={16} />}
+                        {deleteMutation.isPending && deleteMutation.variables?.id === entry.id ? <LiquidPillLoader inline size="xs" /> : <Trash2 size={16} />}
                       </button>
                     )}
                   </div>
@@ -1526,15 +1709,14 @@ export default function DailyRegister() {
           )}
           {entriesLoading && filteredEntries.length === 0 && (
             <div className="p-10 text-center flex flex-col items-center gap-2">
-              <Loader2 className="animate-spin text-primary" size={32} />
-              <p className="text-sm text-on-surface-variant">Loading registry data...</p>
+              <LiquidPillLoader size="md" label="Loading registry data..." />
             </div>
           )}
         </div>
 
         {/* Pagination Controls */}
         {filteredEntries.length > pageSize && (
-          <div className="bg-surface-container-low/30 px-4 sm:px-6 py-4 border-t border-outline-variant/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-primary/[0.03] px-4 sm:px-6 py-4 border-t border-primary/15 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
               Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, filteredEntries.length)}</span> of <span className="font-bold text-on-surface">{filteredEntries.length}</span> records
             </div>
@@ -1542,7 +1724,7 @@ export default function DailyRegister() {
               <button 
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="px-3 sm:px-4 py-2 bg-white border border-primary/20 rounded-lg text-xs font-bold hover:bg-primary/5 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 Previous
               </button>
@@ -1561,7 +1743,7 @@ export default function DailyRegister() {
                       onClick={() => setCurrentPage(pageNum)}
                       className={cn(
                         "w-8 h-8 sm:w-10 sm:h-10 rounded-lg text-xs font-bold transition-all",
-                        currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-outline-variant/30 hover:bg-surface-dim"
+                        currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-primary/20 hover:bg-primary/5"
                       )}
                     >
                       {pageNum}
@@ -1572,7 +1754,7 @@ export default function DailyRegister() {
               <button 
                 onClick={() => setCurrentPage(prev => Math.min(Math.ceil(filteredEntries.length / pageSize), prev + 1))}
                 disabled={currentPage === Math.ceil(filteredEntries.length / pageSize)}
-                className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="px-3 sm:px-4 py-2 bg-white border border-primary/20 rounded-lg text-xs font-bold hover:bg-primary/5 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 Next
               </button>
@@ -1591,6 +1773,13 @@ export default function DailyRegister() {
           { Date: getSystemStartDate(), MCC: 'MCC Name or ID', Seller: 'Seller Name or ID', Quantity: 10.5, Unit: 'Litres', Price: 1200, Status: 'PAID', Remarks: '' }
         ]}
         expectedColumns={['Date', 'MCC', 'Seller', 'Quantity']}
+      />
+
+      <UndoToastBanner
+        visible={Boolean(undoDeleted)}
+        label={undoDeleted?.label || 'Record deleted'}
+        onUndo={handleUndoDelete}
+        onDismiss={() => setUndoDeleted(null)}
       />
     </div>
   );

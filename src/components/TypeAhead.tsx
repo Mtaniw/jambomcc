@@ -88,7 +88,7 @@ export function TypeAhead<T>({
           disabled={disabled}
           required={required}
           className={cn(
-            "w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-9 pr-9 py-2 focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-colors",
+            "w-full min-w-0 bg-white border border-primary/20 rounded-xl text-sm h-11 pl-9 pr-9 py-2 focus:ring-2 focus:ring-primary/20 focus:border-primary/45 transition-colors",
             disabled && "opacity-50 cursor-not-allowed"
           )}
         />
@@ -105,13 +105,13 @@ export function TypeAhead<T>({
       </div>
 
       {isOpen && filteredItems.length > 0 && (
-        <div className="absolute z-[100] w-full max-w-full mt-1 bg-white border border-neutral-200 rounded-xl shadow-xl max-h-48 sm:max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute z-[100] w-full max-w-full mt-1 bg-white border border-primary/20 rounded-xl shadow-xl max-h-48 sm:max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
           {filteredItems.map((item, index) => (
             <button
               key={index}
               type="button"
               onClick={() => handleSelect(item)}
-              className="w-full text-left px-4 py-2.5 hover:bg-neutral-50 transition-colors border-b border-neutral-100 last:border-none"
+              className="w-full text-left px-4 py-2.5 hover:bg-primary/[0.04] transition-colors border-b border-primary/10 last:border-none"
             >
               <p className="font-semibold text-sm text-on-surface">{labelExtractor(item)}</p>
               {subLabelExtractor && (
@@ -125,7 +125,7 @@ export function TypeAhead<T>({
       )}
 
       {isOpen && searchTerm && filteredItems.length === 0 && (
-        <div className="absolute z-[100] w-full mt-1 bg-white border border-neutral-200 rounded-lg shadow-xl p-4 text-center animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute z-[100] w-full mt-1 bg-white border border-primary/20 rounded-lg shadow-xl p-4 text-center animate-in fade-in zoom-in-95 duration-100">
           <p className="text-xs text-on-surface-variant">No matches found</p>
         </div>
       )}
