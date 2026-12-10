@@ -16,6 +16,15 @@ async function startServer() {
   // Health check for infrastructure
   app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 
+  // Serve fallback favicon so /favicon.ico never 404s
+  app.get("/favicon.ico", (_req, res) => {
+    res.setHeader("Content-Type", "image/svg+xml");
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    res.send(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#C0171A"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="34" fill="#FFFFFF">J</text></svg>`
+    );
+  });
+
   // API Routes
   app.post("/api/notify-status-change", async (req, res) => {
     const { email, userName, oldStatus, newStatus } = req.body;

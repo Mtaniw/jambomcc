@@ -413,48 +413,48 @@ export default function MilkCans() {
         icon={<Package size={20} />}
         maxWidth="max-w-2xl"
       >
-        <form onSubmit={handleInventorySubmit} className="space-y-4 sm:space-y-6 min-w-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+        <form onSubmit={handleInventorySubmit} className="space-y-4 sm:space-y-5 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">MCC Station</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">MCC Station</label>
               <select 
                 value={inventoryForm.mccId} 
                 onChange={e => setInventoryForm({...inventoryForm, mccId: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
               </select>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Can Capacity</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Can Capacity</label>
               <select 
                 value={inventoryForm.capacity} 
                 onChange={e => setInventoryForm({...inventoryForm, capacity: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all"
               >
                 <option value="30L">30L</option>
                 <option value="50L">50L</option>
               </select>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Total Owned Stock Qty</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Total Owned Stock Qty</label>
               <div className="relative">
                 <input 
                   type="number" 
                   value={inventoryForm.totalQuantity} 
                   onChange={e => setInventoryForm({...inventoryForm, totalQuantity: e.target.value})} 
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-4 pr-14 font-black" 
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-4 pr-14 font-bold tabular-nums" 
                   placeholder="Total cans in system"
                   required 
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">CANS</div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-on-surface-variant pointer-events-none">Cans</div>
               </div>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Calculated Availability</label>
-              <div className="h-11 flex items-center px-4 bg-primary/5 rounded-xl border border-primary/10 min-w-0">
-                <span className="text-sm font-black text-primary truncate">
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Calculated Availability</label>
+              <div className="h-11 flex items-center px-4 bg-surface-container-low rounded-xl border border-neutral-200 min-w-0">
+                <span className="text-sm font-bold text-primary truncate tabular-nums">
                   {inventory.find(i => i.mccId === inventoryForm.mccId && i.capacity === inventoryForm.capacity)?.availableQuantity || 0} Cans Available
                 </span>
               </div>
@@ -463,60 +463,66 @@ export default function MilkCans() {
 
           {inventoryMessage && (
             <div className={cn(
-              "p-4 rounded-xl text-xs font-black text-center uppercase tracking-widest",
-              inventoryMessage.type === 'success' ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700 font-bold normal-case tracking-normal"
+              "p-3.5 rounded-xl text-xs font-semibold text-center border",
+              inventoryMessage.type === 'success' ? "bg-green-50 border-green-200 text-green-700" : "bg-red-50 border-red-200 text-red-700"
             )}>
               {inventoryMessage.text}
             </div>
           )}
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
             <button 
               type="button" 
               onClick={() => setIsManagingInventory(false)}
-              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-all text-center"
             >
               Close
             </button>
             <button 
               type="submit" 
               disabled={isSubmitting}
-              className="w-full sm:w-auto bg-primary text-white px-8 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center justify-center gap-2"
+              className="w-full sm:w-auto bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              <Check size={18} />
+              <Check size={16} />
               {isSubmitting ? 'Updating...' : 'Update Stock'}
             </button>
           </div>
         </form>
       </Modal>
 
-      {/* Prominent Summary Banners */}
+      {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-amber-600 text-white p-6 rounded-2xl shadow-xl flex items-center justify-between overflow-hidden relative">
-          <div className="relative z-10">
-            <h2 className="text-xs font-bold opacity-80 uppercase tracking-widest mb-1">Total Cans Taken</h2>
-            <p className="text-4xl font-black">{summary.totalIssued}</p>
-            <p className="text-[10px] mt-2 opacity-60">Gross quantity issued to sellers</p>
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-on-surface-variant mb-1">Total Cans Taken</p>
+            <p className="text-3xl font-black text-amber-700 tabular-nums">{summary.totalIssued}</p>
+            <p className="text-[11px] text-on-surface-variant mt-1">Gross quantity issued to sellers</p>
           </div>
-          <Milk className="absolute -right-4 -bottom-4 w-24 h-24 opacity-10 rotate-12" />
+          <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 shrink-0">
+            <Milk size={20} />
+          </div>
         </div>
 
-        <div className="bg-green-600 text-white p-6 rounded-2xl shadow-xl flex items-center justify-between overflow-hidden relative">
-          <div className="relative z-10">
-            <h2 className="text-xs font-bold opacity-80 uppercase tracking-widest mb-1">Total Cans Returned</h2>
-            <p className="text-4xl font-black">{summary.totalReturned}</p>
-            <p className="text-[10px] mt-2 opacity-60">Gross quantity returned to MCCs</p>
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-on-surface-variant mb-1">Total Cans Returned</p>
+            <p className="text-3xl font-black text-green-700 tabular-nums">{summary.totalReturned}</p>
+            <p className="text-[11px] text-on-surface-variant mt-1">Gross quantity returned to MCCs</p>
           </div>
-          <History className="absolute -right-4 -bottom-4 w-24 h-24 opacity-10 rotate-12" />
+          <div className="p-2.5 rounded-lg bg-green-50 border border-green-200 text-green-700 shrink-0">
+            <History size={20} />
+          </div>
         </div>
 
-        <div className="bg-primary text-white p-6 rounded-2xl shadow-xl flex items-center justify-between overflow-hidden relative">
-          <div className="relative z-10">
-            <h2 className="text-xs font-bold opacity-80 uppercase tracking-widest mb-1">Net Cans with Sellers</h2>
-            <p className="text-4xl font-black">{summary.totalIssued - summary.totalReturned}</p>
-            <p className="text-[10px] mt-2 opacity-60">Currently outstanding in the field</p>
+        <div className="bg-white p-5 rounded-xl border border-primary/20 border-t-4 border-t-primary shadow-sm flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-on-surface-variant mb-1">Net Cans with Sellers</p>
+            <p className="text-3xl font-black text-primary tabular-nums">{summary.totalIssued - summary.totalReturned}</p>
+            <p className="text-[11px] text-on-surface-variant mt-1">Currently outstanding in the field</p>
           </div>
-          <Package className="absolute -right-4 -bottom-4 w-24 h-24 opacity-10 rotate-12" />
+          <div className="p-2.5 rounded-lg bg-primary/10 border border-primary/20 text-primary shrink-0">
+            <Package size={20} />
+          </div>
         </div>
       </div>
 
@@ -524,40 +530,39 @@ export default function MilkCans() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {['30L', '50L'].map(cap => {
           const data = summary[cap] || { taken: 0, returned: 0, total: 0 };
-          const inv = inventory.find(i => i.capacity === cap && (mccFilter === 'all' ? true : i.mccId === mccFilter));
           const totalStock = inventory.filter(i => i.capacity === cap && (mccFilter === 'all' ? true : i.mccId === mccFilter)).reduce((sum, i) => sum + Number(i.totalQuantity), 0);
           const availableStock = inventory.filter(i => i.capacity === cap && (mccFilter === 'all' ? true : i.mccId === mccFilter)).reduce((sum, i) => sum + Number(i.availableQuantity), 0);
 
           return (
-            <div key={cap} className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm">
+            <div key={cap} className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
               <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
-                <h3 className="text-sm font-bold text-primary flex items-center gap-2">
-                  <Milk size={16} /> {cap} Capacity {mccFilter !== 'all' ? `(${mccs.find(m => m.id === mccFilter)?.name})` : 'Global'}
+                <h3 className="text-sm font-bold text-on-surface flex items-center gap-2">
+                  <Milk size={16} className="text-primary" /> {cap} Capacity {mccFilter !== 'all' ? `(${mccs.find(m => m.id === mccFilter)?.name})` : 'Global'}
                 </h3>
-                <div className="flex gap-2">
-                  <span className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-1 rounded-full uppercase">
+                <div className="flex gap-2 tabular-nums">
+                  <span className="bg-surface-container-low border border-neutral-200 text-on-surface text-xs font-semibold px-2.5 py-1 rounded-md">
                     Stock: {totalStock}
                   </span>
                   <span className={cn(
-                    "text-[10px] font-bold px-2 py-1 rounded-full uppercase",
+                    "text-xs font-semibold px-2.5 py-1 rounded-md",
                     availableStock > 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
                   )}>
                     Available: {availableStock}
                   </span>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                <div className="bg-amber-50 p-2 rounded-lg border border-amber-100">
-                  <p className="text-[10px] uppercase font-bold text-amber-700 opacity-70">Taken</p>
-                  <p className="text-lg font-bold text-amber-700">{data.taken}</p>
+              <div className="grid grid-cols-3 gap-2.5 tabular-nums">
+                <div className="bg-surface-container-low p-3 rounded-lg border border-neutral-200">
+                  <p className="text-xs font-semibold text-on-surface-variant">Taken</p>
+                  <p className="text-lg font-bold text-amber-700 mt-0.5">{data.taken}</p>
                 </div>
-                <div className="bg-green-50 p-2 rounded-lg border border-green-100">
-                  <p className="text-[10px] uppercase font-bold text-green-700 opacity-70">Returned</p>
-                  <p className="text-lg font-bold text-green-700">{data.returned}</p>
+                <div className="bg-surface-container-low p-3 rounded-lg border border-neutral-200">
+                  <p className="text-xs font-semibold text-on-surface-variant">Returned</p>
+                  <p className="text-lg font-bold text-green-700 mt-0.5">{data.returned}</p>
                 </div>
-                <div className="bg-blue-50 p-2 rounded-lg border border-blue-100">
-                  <p className="text-[10px] uppercase font-bold text-blue-700 opacity-70">Net Issued</p>
-                  <p className="text-lg font-bold text-blue-700">{data.taken - data.returned}</p>
+                <div className="bg-surface-container-low p-3 rounded-lg border border-neutral-200">
+                  <p className="text-xs font-semibold text-on-surface-variant">Net Issued</p>
+                  <p className="text-lg font-bold text-on-surface mt-0.5">{data.taken - data.returned}</p>
                 </div>
               </div>
             </div>
@@ -565,14 +570,14 @@ export default function MilkCans() {
         })}
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
+      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
         <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
           <input 
             placeholder="Search seller..." 
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-10 h-10 bg-surface-container-low border-none rounded-lg text-sm"
+            className="w-full pl-10 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm"
           />
         </div>
         {isGlobalViewer && (
@@ -581,7 +586,7 @@ export default function MilkCans() {
             <select 
               value={mccFilter} 
               onChange={e => setMccFilter(e.target.value)}
-              className="flex-1 sm:flex-none bg-surface-container-low border-none rounded-lg text-sm h-10 px-3"
+              className="flex-1 sm:flex-none bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10 px-3"
             >
               <option value="all">All MCCs</option>
               {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -593,7 +598,7 @@ export default function MilkCans() {
           <select 
             value={statusFilter} 
             onChange={e => setStatusFilter(e.target.value)}
-            className="flex-1 sm:flex-none bg-surface-container-low border-none rounded-lg text-sm h-10 px-3"
+            className="flex-1 sm:flex-none bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10 px-3"
           >
             <option value="all">All Status</option>
             <option value="Taken">Taken</option>
@@ -614,14 +619,14 @@ export default function MilkCans() {
         icon={<Milk size={20} />}
         maxWidth="max-w-4xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3.5 sm:gap-6">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3.5 sm:gap-5">
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">MCC Station</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">MCC Station</label>
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -635,7 +640,7 @@ export default function MilkCans() {
               />
             </div>
             <div className="space-y-1 text-xs min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Seller / Supplier</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Seller / Supplier</label>
               <TypeAhead
                 items={sellers.filter(s => (s.mccIds && s.mccIds.includes(formData.mccId)) || !formData.mccId)}
                 onSelect={(seller) => {
@@ -665,69 +670,69 @@ export default function MilkCans() {
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Supplier Phone</label>
-              <input placeholder="---" value={formData.phone} readOnly className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black opacity-40 cursor-not-allowed" />
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Supplier Phone</label>
+              <input placeholder="---" value={formData.phone} readOnly className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold text-on-surface-variant cursor-not-allowed tabular-nums" />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Can Capacity</label>
-              <select value={formData.capacity} onChange={e => setFormData({...formData, capacity: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black">
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Can Capacity</label>
+              <select value={formData.capacity} onChange={e => setFormData({...formData, capacity: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold">
                 <option value="30L">30L</option>
                 <option value="50L">50L</option>
               </select>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Quantity Issued</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Quantity Issued</label>
               <div className="relative">
                 <input 
                   type="number" 
                   value={formData.quantity} 
                   onChange={e => setFormData({...formData, quantity: e.target.value})} 
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-4 pr-14 font-black" 
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-4 pr-14 font-bold tabular-nums" 
                   required 
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">CANS</div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-on-surface-variant pointer-events-none">Cans</div>
               </div>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Movement Status</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Movement Status</label>
               <select value={formData.status} onChange={e => setFormData({...formData, status: e.target.value})} className={cn(
-                "w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-colors",
-                formData.status === 'Taken' ? "text-amber-600 bg-amber-50" : "text-green-600 bg-green-50"
+                "w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold transition-colors",
+                formData.status === 'Taken' ? "text-amber-700" : "text-green-700"
               )}>
-                <option value="Taken">🟠 TAKEN</option>
-                <option value="Returned">🟢 RETURNED</option>
+                <option value="Taken">Taken</option>
+                <option value="Returned">Returned</option>
               </select>
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Additional Remarks</label>
-            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" placeholder="Condition of can upon issue/return..." />
+            <label className="text-xs font-semibold text-on-surface-variant block mb-1">Additional Remarks</label>
+            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" placeholder="Condition of can upon issue/return..." />
           </div>
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
             <button 
               type="button" 
               onClick={() => {
                 setIsAdding(false);
                 setEditingId(null);
               }}
-              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-all text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
-              className="w-full sm:w-auto bg-primary text-white px-8 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center justify-center gap-2"
+              className="w-full sm:w-auto bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2"
             >
-              <Check size={18} /> {editingId ? 'Update Record' : 'Save Record'}
+              <Check size={16} /> {editingId ? 'Update Record' : 'Save Record'}
             </button>
           </div>
         </form>
       </Modal>
 
-      <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left min-w-[680px]">
-          <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
+          <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
             <tr>
               <th className="px-6 py-3">#</th>
               <th className="px-6 py-3">Date</th>
@@ -739,27 +744,27 @@ export default function MilkCans() {
               <th className="px-6 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-outline-variant/10">
+          <tbody className="divide-y divide-neutral-200/70">
             {filteredRecords.sort((a, b) => new Date(b.dateIssued).getTime() - new Date(a.dateIssued).getTime()).map((rec, index) => (
-              <tr key={rec.id} className="hover:bg-surface-container-lowest transition-colors">
-                <td className="px-6 py-4 text-xs font-bold opacity-40">{index + 1}</td>
-                <td className="px-6 py-4 text-sm">{safeFormat(rec.dateIssued, 'dd/MM/yyyy')}</td>
-                <td className="px-6 py-4 text-sm">{mccs.find(m => m.id === rec.mccId)?.name || 'Unknown'}</td>
-                <td className="px-6 py-4 text-sm">
-                  <div className="font-bold">{rec.sellerName}</div>
-                  <div className="text-xs opacity-60">{rec.phone}</div>
+              <tr key={rec.id} className="hover:bg-surface-container-low/50 transition-colors">
+                <td className="px-6 py-3.5 text-xs font-semibold text-on-surface-variant tabular-nums">{index + 1}</td>
+                <td className="px-6 py-3.5 text-sm tabular-nums">{safeFormat(rec.dateIssued, 'dd/MM/yyyy')}</td>
+                <td className="px-6 py-3.5 text-sm">{mccs.find(m => m.id === rec.mccId)?.name || 'Unknown'}</td>
+                <td className="px-6 py-3.5 text-sm">
+                  <div className="font-bold text-on-surface">{rec.sellerName}</div>
+                  <div className="text-xs text-on-surface-variant tabular-nums">{rec.phone}</div>
                 </td>
-                <td className="px-6 py-4 text-sm">{rec.capacity}</td>
-                <td className="px-6 py-4 text-sm font-bold">{rec.quantity}</td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-3.5 text-sm tabular-nums">{rec.capacity}</td>
+                <td className="px-6 py-3.5 text-sm font-bold tabular-nums">{rec.quantity}</td>
+                <td className="px-6 py-3.5">
                   <span className={cn(
-                    "px-2 py-1 rounded-full text-[10px] font-bold uppercase",
+                    "px-2 py-0.5 rounded-md text-[11px] font-bold uppercase",
                     rec.status === 'Taken' ? "bg-amber-100 text-amber-700" : "bg-green-100 text-green-700"
                   )}>
                     {rec.status}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-6 py-3.5 text-right">
                   <div className="flex justify-end gap-2">
                     {canWrite && (
                       <>

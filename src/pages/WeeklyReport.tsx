@@ -282,7 +282,7 @@ export default function WeeklyReport() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-outline-variant/20 flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
+      <div className="bg-white p-4 rounded-xl shadow-sm border border-neutral-200 flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <DateInput 
           value={startDate} 
           onChange={setStartDate} 
@@ -296,11 +296,11 @@ export default function WeeklyReport() {
           className="w-[calc(50%-0.375rem)] sm:flex-1 sm:min-w-[150px]"
         />
         <div className="w-full sm:flex-1 sm:min-w-[200px]">
-          <label className="block text-xs font-bold text-on-surface-variant uppercase mb-1">Filter by MCC</label>
+          <label className="block text-xs font-semibold text-on-surface-variant mb-1">Filter by MCC</label>
           <select
             value={selectedMccId}
             onChange={(e) => setSelectedMccId(e.target.value)}
-            className="w-full px-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 outline-none h-10"
+            className="w-full px-4 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none h-10"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => (
@@ -311,16 +311,16 @@ export default function WeeklyReport() {
       </div>
 
       {/* Report Table */}
-      <div className="bg-white rounded-xl shadow-lg border border-outline-variant/20 overflow-hidden">
-        <div className="p-4 sm:p-6 border-b border-outline-variant/20 bg-surface-dim/30">
+      <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
+        <div className="p-4 sm:p-6 border-b border-primary/15 bg-primary/[0.04]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold text-primary">Weekly Collection Summary</h2>
-              <p className="text-sm text-on-surface-variant">{reportData.weekRange}</p>
+              <p className="text-sm text-on-surface-variant tabular-nums">{reportData.weekRange}</p>
             </div>
             <div className="sm:text-right">
-              <p className="text-xs font-bold text-on-surface-variant uppercase">MCC</p>
-              <p className="font-bold">{selectedMccId === 'all' ? 'All Centers' : mccs.find(m => m.id === selectedMccId)?.name}</p>
+              <p className="text-xs font-semibold text-on-surface-variant">MCC</p>
+              <p className="font-bold text-on-surface">{selectedMccId === 'all' ? 'All Centers' : mccs.find(m => m.id === selectedMccId)?.name}</p>
             </div>
           </div>
         </div>
@@ -328,61 +328,61 @@ export default function WeeklyReport() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-surface text-on-surface-variant uppercase text-[10px] tracking-widest font-bold">
-                <th className="px-6 py-4 border-b border-outline-variant/20">#</th>
-                <th className="px-6 py-4 border-b border-outline-variant/20">Date</th>
-                <th className="px-6 py-4 border-b border-outline-variant/20 text-center">Sellers</th>
-                <th className="px-6 py-4 border-b border-outline-variant/20 text-right">Total Liters</th>
-                <th className="px-6 py-4 border-b border-outline-variant/20 text-right">Rejected (L)</th>
-                <th className="px-6 py-4 border-b border-outline-variant/20 text-right">Paid Liters</th>
-                <th className="px-6 py-4 border-b border-outline-variant/20 text-right">Paid (TSh)</th>
-                <th className="px-6 py-4 border-b border-outline-variant/20 text-right">Unpaid (TSh)</th>
-                <th className="px-6 py-4 border-b border-outline-variant/20 text-right">Total (TSh)</th>
+              <tr className="bg-primary/[0.06] text-[#98000b] uppercase text-[11px] tracking-wider font-bold border-b border-primary/20">
+                <th className="px-6 py-3.5">#</th>
+                <th className="px-6 py-3.5">Date</th>
+                <th className="px-6 py-3.5 text-center">Sellers</th>
+                <th className="px-6 py-3.5 text-right">Total Liters</th>
+                <th className="px-6 py-3.5 text-right">Rejected (L)</th>
+                <th className="px-6 py-3.5 text-right">Paid Liters</th>
+                <th className="px-6 py-3.5 text-right">Paid (TSh)</th>
+                <th className="px-6 py-3.5 text-right">Unpaid (TSh)</th>
+                <th className="px-6 py-3.5 text-right">Total (TSh)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10">
+            <tbody className="divide-y divide-neutral-200">
               {reportData.rows.map((row) => (
                 <tr 
                   key={row.date} 
                   onClick={() => navigate(`/daily-register?date=${row.date}&mccId=${selectedMccId}`)}
-                  className="hover:bg-primary/5 transition-colors cursor-pointer group"
+                  className="hover:bg-neutral-50 transition-colors cursor-pointer group"
                 >
-                  <td className="px-6 py-4 text-sm font-medium text-on-surface-variant">{row.no}</td>
-                  <td className="px-6 py-4 text-sm font-bold text-on-surface group-hover:text-primary transition-colors">{row.displayDate}</td>
-                  <td className="px-6 py-4 text-sm text-center">{row.sellers}</td>
-                  <td className="px-6 py-4 text-sm text-right font-medium">{formatNumber(row.totalLiters, 2, false, true)}</td>
-                  <td className="px-6 py-4 text-sm text-right text-error font-medium">{formatNumber(row.rejectedLiters, 2, false, true)}</td>
-                  <td className="px-6 py-4 text-sm text-right text-green-600">{formatNumber(row.paidLiters, 2, false, true)}</td>
-                  <td className="px-6 py-4 text-sm text-right font-bold">{formatNumber(row.paidAmount, 2, true, true)}</td>
-                  <td className="px-6 py-4 text-sm text-right text-red-600">{formatNumber(row.unpaidAmount, 2, true, true)}</td>
-                  <td className="px-6 py-4 text-sm text-right font-black text-primary">{formatNumber(row.totalAmount, 2, true, true)}</td>
+                  <td className="px-6 py-4 text-sm font-medium text-on-surface-variant tabular-nums">{row.no}</td>
+                  <td className="px-6 py-4 text-sm font-bold text-on-surface group-hover:text-primary transition-colors tabular-nums">{row.displayDate}</td>
+                  <td className="px-6 py-4 text-sm text-center tabular-nums">{row.sellers}</td>
+                  <td className="px-6 py-4 text-sm text-right font-medium tabular-nums">{formatNumber(row.totalLiters, 2, false, true)}</td>
+                  <td className="px-6 py-4 text-sm text-right text-error font-medium tabular-nums">{formatNumber(row.rejectedLiters, 2, false, true)}</td>
+                  <td className="px-6 py-4 text-sm text-right text-green-700 tabular-nums">{formatNumber(row.paidLiters, 2, false, true)}</td>
+                  <td className="px-6 py-4 text-sm text-right font-bold tabular-nums">{formatNumber(row.paidAmount, 2, true, true)}</td>
+                  <td className="px-6 py-4 text-sm text-right text-red-700 tabular-nums">{formatNumber(row.unpaidAmount, 2, true, true)}</td>
+                  <td className="px-6 py-4 text-sm text-right font-bold text-primary tabular-nums">{formatNumber(row.totalAmount, 2, true, true)}</td>
                 </tr>
               ))}
               {reportData.rows.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-6 py-10 text-center text-on-surface-variant italic">
+                  <td colSpan={9} className="px-6 py-10 text-center text-sm text-on-surface-variant">
                     No collection data found for this week.
                   </td>
                 </tr>
               )}
             </tbody>
-            <tfoot className="bg-primary/5">
-              <tr className="font-black text-on-surface">
+            <tfoot className="bg-surface-container-low border-t border-neutral-200">
+              <tr className="font-bold text-on-surface tabular-nums">
                 <td colSpan={2} className="px-6 py-4 text-right uppercase tracking-wider text-xs">Grand Totals</td>
                 <td className="px-6 py-4 text-center">{reportData.totals.sellers}</td>
                 <td className="px-6 py-4 text-right">{formatNumber(reportData.totals.totalLiters, 2, false, true)}</td>
                 <td className="px-6 py-4 text-right text-error">{formatNumber(reportData.totals.rejectedLiters, 2, false, true)}</td>
-                <td className="px-6 py-4 text-right text-green-600">{formatNumber(reportData.totals.paidLiters, 2, false, true)}</td>
+                <td className="px-6 py-4 text-right text-green-700">{formatNumber(reportData.totals.paidLiters, 2, false, true)}</td>
                 <td className="px-6 py-4 text-right">{formatNumber(reportData.totals.paidAmount, 2, true, true)}</td>
-                <td className="px-6 py-4 text-right text-red-600">{formatNumber(reportData.totals.unpaidAmount, 2, true, true)}</td>
-                <td className="px-6 py-4 text-right text-primary text-lg">{formatNumber(reportData.totals.totalAmount, 2, true, true)}</td>
+                <td className="px-6 py-4 text-right text-red-700">{formatNumber(reportData.totals.unpaidAmount, 2, true, true)}</td>
+                <td className="px-6 py-4 text-right text-primary text-base font-extrabold">{formatNumber(reportData.totals.totalAmount, 2, true, true)}</td>
               </tr>
             </tfoot>
           </table>
         </div>
       </div>
 
-      <div className="hidden print:block mt-10 text-center text-[10px] text-on-surface-variant">
+      <div className="hidden print:block mt-10 text-center text-xs text-on-surface-variant tabular-nums">
         Report generated on {format(getTanzaniaDate(), 'dd/MM/yyyy HH:mm')} | Jambo MCC Management System
       </div>
     </div>

@@ -12,23 +12,23 @@ interface ResazurinBadgeProps {
 
 export function ResazurinBadge({ value, showDetails = true, size = 'md', className }: ResazurinBadgeProps) {
   const grade = getResazurinGrade(value);
-  if (!value) return <span className="text-on-surface-variant/30 italic text-xs">Pending</span>;
+  if (!value) return <span className="text-on-surface-variant text-xs">Pending</span>;
 
   const sizeClasses = {
-    sm: "px-1.5 py-0.5 text-[8px] gap-1",
-    md: "px-2.5 py-1 text-[10px] gap-1.5",
-    lg: "px-4 py-2 text-xs gap-2"
+    sm: "px-2 py-0.5 text-[10px] gap-1.5",
+    md: "px-2.5 py-1 text-[11px] gap-1.5",
+    lg: "px-3.5 py-1.5 text-xs gap-2"
   };
 
   const dotSizes = {
     sm: "h-1.5 w-1.5",
-    md: "h-2.5 w-2.5",
-    lg: "h-4 w-4"
+    md: "h-2 w-2",
+    lg: "h-3 w-3"
   };
 
   return (
     <div className={cn(
-      "inline-flex items-center rounded-full font-black uppercase tracking-wider border shadow-sm transition-all",
+      "inline-flex items-center rounded-md font-bold border transition-colors tabular-nums",
       "bg-white", // Solid white background for contrast
       grade.color, // text color
       grade.color.replace('text-', 'border-').split('-')[0] + '-' + grade.color.replace('text-', 'border-').split('-')[1] + '/30', // border color with opacity
@@ -36,7 +36,7 @@ export function ResazurinBadge({ value, showDetails = true, size = 'md', classNa
       className
     )}>
       <div 
-        className={cn("rounded-full shadow-inner", dotSizes[size])}
+        className={cn("rounded-full", dotSizes[size])}
         style={{ backgroundColor: grade.dotColor }}
       />
       <span>Grade {grade.value}</span>

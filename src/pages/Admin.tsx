@@ -32,7 +32,7 @@ import {
   Plus, Trash2, Check, X, Shield, MapPin, Users, Edit2, Phone, Tag, ToggleLeft, ToggleRight,
   UserCog, Settings, Search, Truck, ChevronLeft, ChevronRight, FileText, BarChart3, ShieldCheck,
   Milk, AlertTriangle, Calendar, RefreshCw, PackageCheck, Globe, ArrowUp, ArrowDown, Eye, EyeOff,
-  Upload, ExternalLink, Save, Sparkles, GripVertical
+  Upload, ExternalLink, Save, Palette, GripVertical
 } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
 import { extractColorsFromImage } from '../lib/colorExtractor';
@@ -1184,8 +1184,8 @@ export default function Admin() {
         {/* Logo removed as requested */}
       </div>
 
-      {/* Tabs - More premium look */}
-      <div className="flex gap-2 p-1.5 bg-surface-container-low rounded-2xl overflow-x-auto no-scrollbar border border-outline-variant/10">
+      {/* Tabs */}
+      <div className="flex gap-1.5 p-1.5 bg-white rounded-xl overflow-x-auto no-scrollbar border border-primary/20 shadow-sm">
         {[
           { id: 'users', name: 'Users', icon: Shield },
           { id: 'mccs', name: 'MCCs', icon: MapPin },
@@ -1199,13 +1199,13 @@ export default function Admin() {
             key={tab.id}
             onClick={() => handleTabChange(tab.id)}
             className={cn(
-              "flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 font-black text-xs uppercase tracking-widest transition-all rounded-xl whitespace-nowrap shrink-0",
+              "flex items-center gap-2 px-4 sm:px-5 py-2.5 font-bold text-xs transition-all rounded-lg whitespace-nowrap shrink-0",
               activeTab === tab.id 
-                ? "bg-white text-primary shadow-sm" 
-                : "text-on-surface-variant hover:bg-white/50 hover:text-on-surface"
+                ? "bg-primary text-white shadow-sm" 
+                : "text-on-surface-variant hover:bg-primary/5 hover:text-primary"
             )}
           >
-            <tab.icon size={16} />
+            <tab.icon size={15} />
             {tab.name}
           </button>
         ))}
@@ -1214,7 +1214,7 @@ export default function Admin() {
       {/* User Management */}
       {activeTab === 'users' && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
+          <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
             <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
               <input 
@@ -1224,32 +1224,32 @@ export default function Admin() {
                   setUserSearchTerm(e.target.value);
                   setUserPage(1);
                 }}
-                className="w-full pl-10 h-10 bg-surface-container-low border-none rounded-lg text-sm"
+                className="w-full pl-10 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm"
               />
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-xs font-bold uppercase text-on-surface-variant">Role:</label>
+              <label className="text-xs font-semibold text-on-surface-variant">Role:</label>
               <select 
                 value={userRoleFilter} 
                 onChange={e => {
                   setUserRoleFilter(e.target.value);
                   setUserPage(1);
                 }}
-                className="bg-surface-container-low border-none rounded-lg text-xs font-bold"
+                className="bg-surface-container-low border border-neutral-200 rounded-lg px-3 py-2 text-xs font-semibold"
               >
                 <option value="all">All Roles</option>
                 {roles.map(r => <option key={r} value={r}>{r}</option>)}
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-xs font-bold uppercase text-on-surface-variant">Status:</label>
+              <label className="text-xs font-semibold text-on-surface-variant">Status:</label>
               <select 
                 value={userStatusFilter} 
                 onChange={e => {
                   setUserStatusFilter(e.target.value);
                   setUserPage(1);
                 }}
-                className="bg-surface-container-low border-none rounded-lg text-xs font-bold"
+                className="bg-surface-container-low border border-neutral-200 rounded-lg px-3 py-2 text-xs font-semibold"
               >
                 <option value="all">All Status</option>
                 <option value="active">Active</option>
@@ -1265,16 +1265,16 @@ export default function Admin() {
                     handleMergeUsers(norahs[0].id, norahs[1].id);
                   }
                 }}
-                className="bg-primary/10 text-primary px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
+                className="bg-white border border-neutral-200 hover:border-primary/40 text-primary px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
               >
                 <Users size={14} /> Merge Norah Alfred
               </button>
             )}
           </div>
-          <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar-light">
             <table className="w-full text-left min-w-[640px]">
-              <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
+              <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
                 <tr>
                   <th className="px-6 py-3">User</th>
                   <th className="px-6 py-3">Role</th>
@@ -1283,9 +1283,9 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/10">
+              <tbody className="divide-y divide-neutral-100">
                 {paginatedUsers.map(user => (
-                  <tr key={user.id} className="hover:bg-surface-container-lowest transition-colors">
+                  <tr key={user.id} className="hover:bg-neutral-50/70 transition-colors">
                     <td className="px-6 py-4">
                       <p className="text-sm font-bold">{user.fullName}</p>
                       <p className="text-xs text-on-surface-variant">{user.email}</p>
@@ -1296,16 +1296,16 @@ export default function Admin() {
                     <td className="px-6 py-4">
                       <div className="flex flex-wrap gap-1">
                         {user.mccIds?.map((id: string) => (
-                          <span key={id} className="text-[9px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">
+                          <span key={id} className="text-[11px] bg-neutral-100 border border-neutral-200 text-on-surface px-2 py-0.5 rounded-md font-semibold">
                             {mccs.find(m => m.id === id)?.name || id || 'Unknown'}
                           </span>
                         ))}
-                        {(!user.mccIds || user.mccIds.length === 0) && <span className="text-[9px] opacity-40 italic font-medium text-on-surface-variant">Unassigned</span>}
+                        {(!user.mccIds || user.mccIds.length === 0) && <span className="text-xs text-on-surface-variant">Unassigned</span>}
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <span className={cn(
-                        "px-2 py-1 rounded-full text-[10px] font-bold uppercase",
+                        "px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase",
                         user.status === 'active' ? "bg-green-100 text-green-700" : user.status === 'pending' ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"
                       )}>
                         {user.status}
@@ -1313,7 +1313,7 @@ export default function Admin() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => setSelectedUser({ ...user, role: normalizeRoleName(user.role) || user.role })} className="p-1 text-primary hover:bg-primary/5 rounded" title="Edit User"><Edit2 size={16} /></button>
+                        <button onClick={() => setSelectedUser({ ...user, role: normalizeRoleName(user.role) || user.role })} className="p-1 text-primary hover:bg-neutral-100 rounded" title="Edit User"><Edit2 size={16} /></button>
                         {user.status === 'pending' && (
                           <button onClick={() => handleUserStatus(user.id, 'active')} className="p-1 text-green-600 hover:bg-green-50 rounded" title="Activate"><Check size={16} /></button>
                         )}
@@ -1329,10 +1329,10 @@ export default function Admin() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-surface-container-low/50 font-bold border-t border-outline-variant/20">
+              <tfoot className="bg-neutral-50 font-bold border-t border-neutral-200">
                 <tr>
                   <td colSpan={2} className="px-6 py-4 text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
-                  <td colSpan={3} className="px-6 py-4 text-right text-sm text-primary">
+                  <td colSpan={3} className="px-6 py-4 text-right text-sm text-primary tabular-nums">
                     {filteredUsers.length} Users Total ({filteredUsers.filter(u => u.status === 'active').length} Active)
                   </td>
                 </tr>
@@ -1343,15 +1343,15 @@ export default function Admin() {
           
           {/* User Pagination */}
           {filteredUsers.length > pageSize && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-outline-variant/20 rounded-xl shadow-sm">
-              <p className="text-xs text-on-surface-variant text-center sm:text-left">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-neutral-200 rounded-xl shadow-sm">
+              <p className="text-xs text-on-surface-variant text-center sm:text-left tabular-nums">
                 Showing <span className="font-bold text-on-surface">{(userPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(userPage * pageSize, filteredUsers.length)}</span> of <span className="font-bold text-on-surface">{filteredUsers.length}</span> users
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <button 
                   disabled={userPage === 1}
                   onClick={() => setUserPage(p => p - 1)}
-                  className="p-2 rounded-lg border border-outline-variant/30 disabled:opacity-30 hover:bg-surface-container-low transition-colors"
+                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -1361,8 +1361,8 @@ export default function Admin() {
                       key={i}
                       onClick={() => setUserPage(i + 1)}
                       className={cn(
-                        "w-8 h-8 rounded-lg text-xs font-bold transition-all",
-                        userPage === i + 1 ? "bg-primary text-white shadow-md" : "hover:bg-surface-container-low text-on-surface-variant"
+                        "w-8 h-8 rounded-lg text-xs font-bold tabular-nums transition-all",
+                        userPage === i + 1 ? "bg-primary text-white shadow-sm" : "hover:bg-neutral-100 text-on-surface-variant"
                       )}
                     >
                       {i + 1}
@@ -1372,7 +1372,7 @@ export default function Admin() {
                 <button 
                   disabled={userPage * pageSize >= filteredUsers.length}
                   onClick={() => setUserPage(p => p + 1)}
-                  className="p-2 rounded-lg border border-outline-variant/30 disabled:opacity-30 hover:bg-surface-container-low transition-colors"
+                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -1385,14 +1385,14 @@ export default function Admin() {
       {/* MCC Management */}
       {activeTab === 'mccs' && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
+          <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center">
             <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
               <input 
                 placeholder="Search MCCs by name or location..." 
                 value={mccSearchTerm}
                 onChange={e => setMccSearchTerm(e.target.value)}
-                className="w-full pl-10 h-10 bg-surface-container-low border-none rounded-lg text-sm"
+                className="w-full pl-10 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm"
               />
             </div>
             <button onClick={() => setIsAddingMcc(true)} className="w-full sm:w-auto bg-primary text-white px-4 py-2.5 rounded-lg font-bold flex items-center justify-center gap-2 text-sm">
@@ -1402,46 +1402,46 @@ export default function Admin() {
 
       {/* MCC Modal */}
       {(isAddingMcc || selectedMcc) && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-3.5 py-3 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain animate-in fade-in duration-200">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-primary/20 w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-primary-container flex justify-between items-center gap-2 bg-gradient-to-r from-[#C0171A] to-[#98000b] text-white shrink-0">
               <div className="min-w-0">
-                <h2 className="text-base sm:text-2xl font-black tracking-tight break-words">{selectedMcc ? 'Edit MCC' : 'Add New MCC'}</h2>
-                <p className="text-[11px] sm:text-xs text-on-surface-variant font-bold uppercase tracking-widest truncate">{selectedMcc ? 'Update existing collection center & public listing' : 'Register a new collection center & publish to locator'}</p>
+                <h2 className="text-base sm:text-xl font-black tracking-tight text-white break-words">{selectedMcc ? 'Edit MCC' : 'Add New MCC'}</h2>
+                <p className="text-xs text-white/85 font-medium truncate">{selectedMcc ? 'Update existing collection center & public listing' : 'Register a new collection center & publish to locator'}</p>
               </div>
-              <button onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
-                <X size={22} />
+              <button onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="p-2 text-white/85 hover:text-white hover:bg-white/15 rounded-lg transition-colors shrink-0">
+                <X size={20} />
               </button>
             </div>
             
-            <form onSubmit={selectedMcc ? handleUpdateMcc : handleAddMcc} className="p-3.5 sm:p-8 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
+            <form onSubmit={selectedMcc ? handleUpdateMcc : handleAddMcc} className="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">MCC Name</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">MCC Name</label>
                   <input 
                     placeholder="e.g. Kahama Main" 
                     value={selectedMcc ? (selectedMcc.name || '') : mccForm.name} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, name: e.target.value}) : setMccForm({...mccForm, name: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-3.5 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                     required 
                   />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Location / Town</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Location / Town</label>
                   <input 
                     placeholder="e.g. Kahama, Shinyanga" 
                     value={selectedMcc ? (selectedMcc.location || '') : mccForm.location} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, location: e.target.value}) : setMccForm({...mccForm, location: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-3.5 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                     required 
                   />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Status</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Status</label>
                   <select
                     value={selectedMcc ? (selectedMcc.status || 'Active') : mccForm.status}
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, status: e.target.value}) : setMccForm({...mccForm, status: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-3.5 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all"
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all"
                   >
                     <option value="Active">Active</option>
                     <option value="Coming Soon">Coming Soon</option>
@@ -1453,45 +1453,45 @@ export default function Admin() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Region (Homepage Filter)</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Region (Homepage Filter)</label>
                   <input 
                     placeholder="e.g. Mwanza" 
                     value={selectedMcc ? (selectedMcc.region || '') : mccForm.region} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, region: e.target.value}) : setMccForm({...mccForm, region: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">District</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">District</label>
                   <input 
                     placeholder="e.g. Nyamagana" 
                     value={selectedMcc ? (selectedMcc.district || '') : mccForm.district} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, district: e.target.value}) : setMccForm({...mccForm, district: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Intake Hours</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Intake Hours</label>
                   <input 
                     placeholder="06:00 – 10:30" 
                     value={selectedMcc ? (selectedMcc.hours || '') : mccForm.hours} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, hours: e.target.value}) : setMccForm({...mccForm, hours: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Gate Phone</label>
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Gate Phone</label>
                   <input 
                     placeholder="+255 7XX..." 
                     value={selectedMcc ? (selectedMcc.phone || '') : mccForm.phone} 
                     onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, phone: e.target.value}) : setMccForm({...mccForm, phone: e.target.value})} 
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 text-sm font-bold focus:ring-2 focus:ring-primary/20 transition-all" 
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20 transition-all" 
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3 sm:p-4 bg-surface-container-low rounded-2xl sm:rounded-3xl">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3.5 sm:p-4 bg-neutral-50 border border-neutral-200 rounded-xl">
                 {[
                   { label: 'Manager', field: 'manager' },
                   { label: 'Cashier', field: 'cashier' },
@@ -1502,30 +1502,30 @@ export default function Admin() {
                   { label: 'Director', field: 'director' }
                 ].map(role => (
                   <div key={role.field} className="space-y-1 min-w-0">
-                    <label className="text-[9px] font-black uppercase text-on-surface-variant tracking-tighter ml-1">{role.label}</label>
+                    <label className="text-xs font-semibold text-on-surface-variant">{role.label}</label>
                     <input 
                       value={selectedMcc ? (selectedMcc as any)[role.field] || '' : (mccForm as any)[role.field] || ''} 
                       onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, [role.field]: e.target.value}) : setMccForm({...mccForm, [role.field]: e.target.value})}
-                      className="w-full min-w-0 bg-white/50 border-none rounded-xl p-2.5 text-xs font-bold focus:ring-2 focus:ring-primary/10 transition-all"
+                      className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg p-2.5 text-xs font-semibold focus:ring-2 focus:ring-primary/10 transition-all"
                       placeholder={`Assign name...`}
                     />
                   </div>
                 ))}
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-3 sm:pt-4">
+              <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
                 {selectedMcc && (
                   <button
                     type="button"
                     onClick={() => setMccToDelete(selectedMcc)}
-                    className="w-full sm:w-auto justify-center px-5 py-3.5 sm:py-4 font-black uppercase text-[10px] tracking-widest text-error bg-error/10 hover:bg-error/20 rounded-xl sm:rounded-2xl transition-all flex items-center gap-2"
+                    className="w-full sm:w-auto justify-center px-4 py-3 font-bold text-xs text-error bg-error/10 hover:bg-error/20 rounded-lg transition-all flex items-center gap-2"
                   >
                     <Trash2 size={16} /> Delete
                   </button>
                 )}
-                <button type="button" onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="w-full sm:flex-1 py-3.5 sm:py-4 font-black uppercase text-[10px] tracking-widest text-on-surface-variant hover:bg-surface-container-low rounded-xl sm:rounded-2xl transition-all">Cancel</button>
-                <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all flex items-center justify-center gap-2">
-                  <Check size={18} /> {selectedMcc ? 'Update MCC' : 'Save MCC Center'}
+                <button type="button" onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-all">Cancel</button>
+                <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3 rounded-lg font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
+                  <Check size={16} /> {selectedMcc ? 'Update MCC' : 'Save MCC Center'}
                 </button>
               </div>
             </form>
@@ -1535,21 +1535,21 @@ export default function Admin() {
 
       {/* MCC Delete Confirmation Modal */}
       {mccToDelete && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[120] overscroll-contain animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl w-full max-w-sm min-w-0 max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-2 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[120] overscroll-contain animate-in fade-in duration-200">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-sm min-w-0 max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-3 text-error">
-              <AlertTriangle size={24} className="shrink-0" />
+              <AlertTriangle size={22} className="shrink-0" />
               <h3 className="text-lg font-black">Delete MCC Center</h3>
             </div>
-            <p className="text-sm text-on-surface-variant mb-6">
+            <p className="text-sm text-on-surface-variant mb-5">
               Are you sure you want to permanently delete <span className="font-bold text-on-surface">{mccToDelete.name}</span>? This action cannot be undone.
             </p>
-            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-3 border-t border-neutral-200">
               <button
                 type="button"
                 onClick={() => setMccToDelete(null)}
                 disabled={isDeletingMcc}
-                className="w-full sm:flex-1 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-on-surface-variant hover:bg-surface-container-low transition-colors"
+                className="w-full sm:flex-1 py-2.5 rounded-lg border border-neutral-200 font-bold text-xs text-on-surface-variant hover:bg-neutral-50 transition-colors"
               >
                 Cancel
               </button>
@@ -1557,7 +1557,7 @@ export default function Admin() {
                 type="button"
                 onClick={handleDeleteMcc}
                 disabled={isDeletingMcc}
-                className="w-full sm:flex-1 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-error text-white hover:bg-red-700 transition-colors disabled:opacity-50"
+                className="w-full sm:flex-1 py-2.5 rounded-lg font-bold text-xs bg-error text-white hover:bg-red-700 transition-colors disabled:opacity-50"
               >
                 {isDeletingMcc ? 'Deleting...' : 'Delete MCC'}
               </button>
@@ -1568,38 +1568,38 @@ export default function Admin() {
 
       {/* Driver Modal */}
       {(isAddingDriver || selectedDriver) && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-lg min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-3.5 py-3 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain animate-in fade-in duration-200">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-primary/20 w-full max-w-lg min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-primary-container flex justify-between items-center gap-2 bg-gradient-to-r from-[#C0171A] to-[#98000b] text-white shrink-0">
               <div className="min-w-0">
-                <h2 className="text-base sm:text-2xl font-black tracking-tight break-words">{selectedDriver ? 'Edit Driver' : 'Add New Driver'}</h2>
-                <p className="text-[11px] sm:text-xs text-on-surface-variant font-bold uppercase tracking-widest truncate">{selectedDriver ? 'Update tanker personnel' : 'Register a new tanker driver'}</p>
+                <h2 className="text-base sm:text-xl font-black tracking-tight text-white break-words">{selectedDriver ? 'Edit Driver' : 'Add New Driver'}</h2>
+                <p className="text-xs text-white/85 font-medium truncate">{selectedDriver ? 'Update tanker personnel' : 'Register a new tanker driver'}</p>
               </div>
-              <button onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
-                <X size={22} />
+              <button onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="p-2 text-white/85 hover:text-white hover:bg-white/15 rounded-lg transition-colors shrink-0">
+                <X size={20} />
               </button>
             </div>
             
-            <form onSubmit={selectedDriver ? handleUpdateDriver : handleAddDriver} className="p-3.5 sm:p-8 space-y-4 sm:space-y-5 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
+            <form onSubmit={selectedDriver ? handleUpdateDriver : handleAddDriver} className="p-4 sm:p-6 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
               <div className="space-y-3.5 sm:space-y-4">
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Driver Name</label>
-                  <input placeholder="Full Name" value={selectedDriver ? selectedDriver.name : driverForm.name} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, name: e.target.value}) : setDriverForm({...driverForm, name: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" required />
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Driver Name</label>
+                  <input placeholder="Full Name" value={selectedDriver ? selectedDriver.name : driverForm.name} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, name: e.target.value}) : setDriverForm({...driverForm, name: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" required />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Phone Number</label>
-                  <input placeholder="e.g. 0712..." value={selectedDriver ? selectedDriver.phone : driverForm.phone} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, phone: e.target.value}) : setDriverForm({...driverForm, phone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" required />
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Phone Number</label>
+                  <input placeholder="e.g. 0712..." value={selectedDriver ? selectedDriver.phone : driverForm.phone} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, phone: e.target.value}) : setDriverForm({...driverForm, phone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" required />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Tanker Reg No</label>
-                  <input placeholder="e.g. T 123 ABC" value={selectedDriver ? selectedDriver.tankerReg : driverForm.tankerReg} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, tankerReg: e.target.value}) : setDriverForm({...driverForm, tankerReg: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" required />
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Tanker Reg No</label>
+                  <input placeholder="e.g. T 123 ABC" value={selectedDriver ? selectedDriver.tankerReg : driverForm.tankerReg} onChange={e => selectedDriver ? setSelectedDriver({...selectedDriver, tankerReg: e.target.value}) : setDriverForm({...driverForm, tankerReg: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" required />
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-4 pt-3 sm:pt-4">
-                <button type="button" onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="w-full sm:flex-1 py-3.5 sm:py-4 font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-surface-container-low">Cancel</button>
-                <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2">
-                  <Check size={18} /> {selectedDriver ? 'Update Driver' : 'Save Driver'}
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
+                <button type="button" onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
+                <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3 rounded-lg font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
+                  <Check size={16} /> {selectedDriver ? 'Update Driver' : 'Save Driver'}
                 </button>
               </div>
             </form>
@@ -1612,7 +1612,7 @@ export default function Admin() {
               <div
                 key={mcc.id}
                 onClick={() => setSelectedMcc(mcc)}
-                className="bg-white p-6 rounded-xl border border-outline-variant/20 shadow-sm space-y-4 group relative cursor-pointer hover:border-primary/40 hover:shadow-md transition-all"
+                className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm space-y-4 group relative cursor-pointer hover:border-primary/40 hover:shadow-md transition-all"
               >
                 <div className="flex justify-between items-start gap-2">
                   <div className="min-w-0">
@@ -1621,7 +1621,7 @@ export default function Admin() {
                   </div>
                   <div className="flex flex-col items-end gap-2 shrink-0">
                     <span className={cn(
-                      "text-[10px] font-black uppercase px-2 py-1 rounded",
+                      "text-[11px] font-bold uppercase px-2 py-0.5 rounded-md",
                       mcc.status === 'Active' ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                     )}>
                       {mcc.status}
@@ -1634,7 +1634,7 @@ export default function Admin() {
                           setSelectedMcc(mcc);
                         }}
                         title="Edit MCC"
-                        className="p-1.5 bg-surface-container-low text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                        className="p-1.5 bg-neutral-100 text-primary hover:bg-neutral-200/70 rounded-lg transition-colors"
                       >
                         <Edit2 size={14} />
                       </button>
@@ -1645,7 +1645,7 @@ export default function Admin() {
                           setMccToDelete(mcc);
                         }}
                         title="Delete MCC"
-                        className="p-1.5 bg-surface-container-low text-error hover:bg-red-50 rounded-lg transition-colors"
+                        className="p-1.5 bg-neutral-100 text-error hover:bg-red-50 rounded-lg transition-colors"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1653,29 +1653,29 @@ export default function Admin() {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-outline-variant/10 text-[11px]">
+                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-neutral-200 text-xs">
                   <div className="space-y-0.5">
-                    <p className="opacity-60 font-bold uppercase text-[9px]">Manager</p>
+                    <p className="text-on-surface-variant font-semibold text-[11px]">Manager</p>
                     <p className="font-medium truncate">{mcc.manager || '---'}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <p className="opacity-60 font-bold uppercase text-[9px]">Cashier</p>
+                    <p className="text-on-surface-variant font-semibold text-[11px]">Cashier</p>
                     <p className="font-medium truncate">{mcc.cashier || '---'}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <p className="opacity-60 font-bold uppercase text-[9px]">Quality QC</p>
+                    <p className="text-on-surface-variant font-semibold text-[11px]">Quality QC</p>
                     <p className="font-medium truncate">{mcc.qualityController || '---'}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <p className="opacity-60 font-bold uppercase text-[9px]">Supervisor</p>
+                    <p className="text-on-surface-variant font-semibold text-[11px]">Supervisor</p>
                     <p className="font-medium truncate">{mcc.supervisor || '---'}</p>
                   </div>
                 </div>
               </div>
             ))}
             {filteredMccs.length === 0 && (
-              <div className="lg:col-span-3 py-20 text-center bg-surface-container-low rounded-2xl border border-dashed border-outline-variant/30">
-                <Search size={40} className="mx-auto mb-4 opacity-20" />
+              <div className="lg:col-span-3 py-20 text-center bg-neutral-50 rounded-xl border border-neutral-200">
+                <Search size={40} className="mx-auto mb-4 text-on-surface-variant opacity-30" />
                 <p className="text-on-surface-variant font-medium">No MCCs found matching your search.</p>
               </div>
             )}
@@ -1692,20 +1692,20 @@ export default function Admin() {
             </button>
           </div>
           {isAddingDriver && (
-            <form onSubmit={handleAddDriver} className="bg-white p-6 rounded-xl border border-outline-variant/20 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4">
-              <input placeholder="Driver Name" value={driverForm.name} onChange={e => setDriverForm({...driverForm, name: e.target.value})} className="bg-surface-container-low border-none rounded-lg p-2" required />
-              <input placeholder="Phone" value={driverForm.phone} onChange={e => setDriverForm({...driverForm, phone: e.target.value})} className="bg-surface-container-low border-none rounded-lg p-2" required />
-              <input placeholder="Tanker Reg No" value={driverForm.tankerReg} onChange={e => setDriverForm({...driverForm, tankerReg: e.target.value})} className="bg-surface-container-low border-none rounded-lg p-2" required />
+            <form onSubmit={handleAddDriver} className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4">
+              <input placeholder="Driver Name" value={driverForm.name} onChange={e => setDriverForm({...driverForm, name: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Phone" value={driverForm.phone} onChange={e => setDriverForm({...driverForm, phone: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Tanker Reg No" value={driverForm.tankerReg} onChange={e => setDriverForm({...driverForm, tankerReg: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
               <div className="flex gap-2 md:col-span-3 justify-end">
-                <button type="button" onClick={() => setIsAddingDriver(false)} className="px-4 py-2">Cancel</button>
-                <button type="submit" className="bg-primary text-white px-6 py-2 rounded-lg font-bold">Save Driver</button>
+                <button type="button" onClick={() => setIsAddingDriver(false)} className="px-4 py-2 rounded-lg border border-neutral-200 text-xs font-bold">Cancel</button>
+                <button type="submit" className="bg-primary text-white px-6 py-2 rounded-lg font-bold text-xs">Save Driver</button>
               </div>
             </form>
           )}
-          <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar-light">
             <table className="w-full text-left min-w-[540px]">
-              <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
+              <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
                 <tr>
                   <th className="px-6 py-3">Driver Name</th>
                   <th className="px-6 py-3">Phone</th>
@@ -1713,15 +1713,15 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/10">
+              <tbody className="divide-y divide-neutral-100">
                 {drivers.map(driver => (
-                  <tr key={driver.id} className="hover:bg-surface-container-lowest transition-colors">
+                  <tr key={driver.id} className="hover:bg-neutral-50/70 transition-colors">
                     <td className="px-6 py-4 text-sm font-bold">{driver.name}</td>
-                    <td className="px-6 py-4 text-sm">{driver.phone}</td>
+                    <td className="px-6 py-4 text-sm tabular-nums">{driver.phone}</td>
                     <td className="px-6 py-4 text-sm font-medium text-primary">{driver.tankerReg}</td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => setSelectedDriver(driver)} className="p-1 text-primary hover:bg-primary/5 rounded"><Edit2 size={16} /></button>
+                        <button onClick={() => setSelectedDriver(driver)} className="p-1 text-primary hover:bg-neutral-100 rounded"><Edit2 size={16} /></button>
                         <button onClick={() => handleDeleteDriver(driver.id)} className="p-1 text-error hover:bg-red-50 rounded"><Trash2 size={16} /></button>
                       </div>
                     </td>
@@ -1738,7 +1738,7 @@ export default function Admin() {
       {activeTab === 'sellers' && (
         <div className="space-y-4">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="bg-white p-2 rounded-xl border border-outline-variant/20 shadow-sm flex flex-col md:flex-row gap-4 flex-1 w-full">
+            <div className="bg-white p-2 rounded-xl border border-neutral-200 shadow-sm flex flex-col md:flex-row gap-4 flex-1 w-full">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
                 <input 
@@ -1748,18 +1748,18 @@ export default function Admin() {
                     setSellerSearchTerm(e.target.value);
                     setSellerPage(1);
                   }}
-                  className="w-full pl-10 bg-surface-container-low border-none rounded-lg text-sm"
+                  className="w-full pl-10 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm"
                 />
               </div>
               <div className="flex items-center gap-2">
-                <label className="text-xs font-bold uppercase text-on-surface-variant whitespace-nowrap">Status:</label>
+                <label className="text-xs font-semibold text-on-surface-variant whitespace-nowrap">Status:</label>
                 <select 
                   value={sellerStatusFilter} 
                   onChange={e => {
                     setSellerStatusFilter(e.target.value as any);
                     setSellerPage(1);
                   }}
-                  className="bg-surface-container-low border-none rounded-lg px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-primary/20"
+                  className="bg-surface-container-low border border-neutral-200 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="all">All Sellers</option>
                   <option value="active">Active Only</option>
@@ -1769,35 +1769,35 @@ export default function Admin() {
             </div>
       {/* Seller Modal */}
       {(isAddingSeller || selectedSeller) && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-3.5 py-3 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[100] overscroll-contain animate-in fade-in duration-200">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-primary/20 w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-primary-container flex justify-between items-center gap-2 bg-gradient-to-r from-[#C0171A] to-[#98000b] text-white shrink-0">
               <div className="min-w-0">
-                <h2 className="text-base sm:text-2xl font-black tracking-tight break-words">{selectedSeller ? 'Edit Supplier' : 'Add New Supplier'}</h2>
-                <p className="text-[11px] sm:text-xs text-on-surface-variant font-bold uppercase tracking-widest truncate">{selectedSeller ? 'Update supplier information' : 'Register a new milk supplier'}</p>
+                <h2 className="text-base sm:text-xl font-black tracking-tight text-white break-words">{selectedSeller ? 'Edit Supplier' : 'Add New Supplier'}</h2>
+                <p className="text-xs text-white/85 font-medium truncate">{selectedSeller ? 'Update supplier information' : 'Register a new milk supplier'}</p>
               </div>
-              <button onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
-                <X size={22} />
+              <button onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="p-2 text-white/85 hover:text-white hover:bg-white/15 rounded-lg transition-colors shrink-0">
+                <X size={20} />
               </button>
             </div>
             
-            <form onSubmit={selectedSeller ? handleUpdateSeller : handleAddSeller} className="p-3.5 sm:p-8 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Supplier Name</label>
-                  <input placeholder="Name" value={selectedSeller ? selectedSeller.name : sellerForm.name} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, name: e.target.value}) : setSellerForm({...sellerForm, name: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" required />
+            <form onSubmit={selectedSeller ? handleUpdateSeller : handleAddSeller} className="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Supplier Name</label>
+                  <input placeholder="Name" value={selectedSeller ? selectedSeller.name : sellerForm.name} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, name: e.target.value}) : setSellerForm({...sellerForm, name: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" required />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Phone Number</label>
-                  <input placeholder="Phone" value={selectedSeller ? selectedSeller.phone : sellerForm.phone} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, phone: e.target.value}) : setSellerForm({...sellerForm, phone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" />
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Phone Number</label>
+                  <input placeholder="Phone" value={selectedSeller ? selectedSeller.phone : sellerForm.phone} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, phone: e.target.value}) : setSellerForm({...sellerForm, phone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Location / Village</label>
-                  <input placeholder="Location" value={selectedSeller ? selectedSeller.location : sellerForm.location} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, location: e.target.value}) : setSellerForm({...sellerForm, location: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold" />
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Location / Village</label>
+                  <input placeholder="Location" value={selectedSeller ? selectedSeller.location : sellerForm.location} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, location: e.target.value}) : setSellerForm({...sellerForm, location: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold" />
                 </div>
-                <div className="space-y-1.5 sm:space-y-2 min-w-0">
-                  <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">Category</label>
-                  <select value={selectedSeller ? selectedSeller.category : sellerForm.category} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, category: e.target.value}) : setSellerForm({...sellerForm, category: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl sm:rounded-2xl p-3 sm:p-4 text-sm font-bold">
+                <div className="space-y-1.5 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant">Category</label>
+                  <select value={selectedSeller ? selectedSeller.category : sellerForm.category} onChange={e => selectedSeller ? setSelectedSeller({...selectedSeller, category: e.target.value}) : setSellerForm({...sellerForm, category: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-semibold">
                     <option value="Farmer">Farmer</option>
                     <option value="Middleman">Middleman</option>
                     <option value="Business">Business</option>
@@ -1807,10 +1807,10 @@ export default function Admin() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest ml-1">MCC Assignments</label>
+                <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                   {mccs.map(mcc => (
-                    <label key={mcc.id} className="flex items-center gap-2 p-2.5 sm:p-3 bg-surface-container-low rounded-xl cursor-pointer hover:bg-primary/5 transition-all border border-transparent hover:border-primary/20 min-w-0">
+                    <label key={mcc.id} className="flex items-center gap-2 p-2.5 bg-neutral-50 rounded-lg cursor-pointer hover:bg-neutral-100 transition-all border border-neutral-200 min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedSeller ? (selectedSeller.mccIds || []).includes(mcc.id) : (sellerForm.mccIds || []).includes(mcc.id)}
@@ -1828,7 +1828,7 @@ export default function Admin() {
                             setSellerForm({...sellerForm, mccIds: ids});
                           }
                         }}
-                        className="rounded border-outline-variant text-primary shrink-0"
+                        className="rounded border-neutral-300 text-primary shrink-0"
                       />
                       <span className="text-xs font-bold truncate">{mcc.name}</span>
                     </label>
@@ -1836,10 +1836,10 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-4 pt-3 sm:pt-4">
-                <button type="button" onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="w-full sm:flex-1 py-3.5 sm:py-4 font-black uppercase text-[10px] tracking-widest text-on-surface-variant hover:bg-surface-container-low rounded-xl sm:rounded-2xl transition-all">Cancel</button>
-                <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all flex items-center justify-center gap-2">
-                  <Check size={18} /> {selectedSeller ? 'Update Supplier' : 'Save Supplier'}
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
+                <button type="button" onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-all">Cancel</button>
+                <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3 rounded-lg font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
+                  <Check size={16} /> {selectedSeller ? 'Update Supplier' : 'Save Supplier'}
                 </button>
               </div>
             </form>
@@ -1854,27 +1854,27 @@ export default function Admin() {
                     handleMergeSellers(norahs[0].id, norahs[1].id);
                   }
                 }}
-                className="bg-primary/10 text-primary px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
+                className="bg-white border border-neutral-200 hover:border-primary/40 text-primary px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
               >
                 <Users size={14} /> Merge Norah Alfred (Sellers)
               </button>
             )}
           </div>
           {isAddingSeller && (
-            <form onSubmit={handleAddSeller} className="bg-white p-6 rounded-xl border border-outline-variant/20 shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <input placeholder="Seller Name" value={sellerForm.name} onChange={e => setSellerForm({...sellerForm, name: e.target.value})} className="bg-surface-container-low border-none rounded-lg p-2" required />
-              <input placeholder="Phone" value={sellerForm.phone} onChange={e => setSellerForm({...sellerForm, phone: e.target.value})} className="bg-surface-container-low border-none rounded-lg p-2" required />
-              <input placeholder="Location" value={sellerForm.location} onChange={e => setSellerForm({...sellerForm, location: e.target.value})} className="bg-surface-container-low border-none rounded-lg p-2" required />
-              <select value={sellerForm.category} onChange={e => setSellerForm({...sellerForm, category: e.target.value})} className="bg-surface-container-low border-none rounded-lg p-2">
+            <form onSubmit={handleAddSeller} className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <input placeholder="Seller Name" value={sellerForm.name} onChange={e => setSellerForm({...sellerForm, name: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Phone" value={sellerForm.phone} onChange={e => setSellerForm({...sellerForm, phone: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Location" value={sellerForm.location} onChange={e => setSellerForm({...sellerForm, location: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+              <select value={sellerForm.category} onChange={e => setSellerForm({...sellerForm, category: e.target.value})} className="bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm">
                 <option value="Farmer">Farmer</option>
                 <option value="Group">Group</option>
                 <option value="Agent">Agent</option>
               </select>
               <div className="space-y-1 lg:col-span-3">
-                <label className="text-xs font-bold uppercase opacity-60">MCC Assignments</label>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 p-3 bg-surface-container-low rounded-lg border border-outline-variant/10">
+                <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 p-3 bg-neutral-50 rounded-lg border border-neutral-200">
                   {mccs.map(mcc => (
-                    <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1 rounded">
+                    <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1 rounded">
                       <input 
                         type="checkbox" 
                         checked={sellerForm.mccIds.includes(mcc.id)} 
@@ -1892,15 +1892,15 @@ export default function Admin() {
                 </div>
               </div>
               <div className="flex gap-2 lg:col-span-3 justify-end">
-                <button type="button" onClick={() => setIsAddingSeller(false)} className="px-4 py-2">Cancel</button>
-                <button type="submit" className="bg-primary text-white px-6 py-2 rounded-lg font-bold">Save Seller</button>
+                <button type="button" onClick={() => setIsAddingSeller(false)} className="px-4 py-2 rounded-lg border border-neutral-200 text-xs font-bold">Cancel</button>
+                <button type="submit" className="bg-primary text-white px-6 py-2 rounded-lg font-bold text-xs">Save Seller</button>
               </div>
             </form>
           )}
-          <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar-light">
             <table className="w-full text-left min-w-[640px]">
-              <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
+              <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
                 <tr>
                   <th className="px-6 py-3 w-16">S/N</th>
                   <th className="px-6 py-3">Seller Name</th>
@@ -1910,31 +1910,31 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/10">
+              <tbody className="divide-y divide-neutral-100">
                 {paginatedSellers.map((seller, index) => (
                   <tr 
                     key={seller.id} 
                     onClick={() => setSelectedSeller(seller)}
-                    className="hover:bg-surface-container-lowest transition-colors cursor-pointer group"
+                    className="hover:bg-neutral-50/70 transition-colors cursor-pointer group"
                   >
-                    <td className="px-6 py-4 text-xs font-medium text-on-surface-variant">
+                    <td className="px-6 py-4 text-xs font-medium text-on-surface-variant tabular-nums">
                       {(sellerPage - 1) * pageSize + index + 1}
                     </td>
                     <td className="px-6 py-4 text-sm font-bold group-hover:text-primary transition-colors">{seller.name}</td>
-                    <td className="px-6 py-4 text-sm">{seller.phone}</td>
+                    <td className="px-6 py-4 text-sm tabular-nums">{seller.phone}</td>
                     <td className="px-6 py-4 text-sm">
                       <div className="flex flex-wrap gap-1">
                         {seller.mccIds?.map((id: string) => (
-                          <span key={id} className="text-[9px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">
+                          <span key={id} className="text-[11px] bg-neutral-100 border border-neutral-200 text-on-surface px-2 py-0.5 rounded-md font-semibold">
                             {mccs.find(m => m.id === id)?.name || id}
                           </span>
                         ))}
-                        {(!seller.mccIds || seller.mccIds.length === 0) && <span className="text-[9px] opacity-40 italic">None</span>}
+                        {(!seller.mccIds || seller.mccIds.length === 0) && <span className="text-xs text-on-surface-variant">None</span>}
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <span className={cn(
-                        "px-2 py-1 rounded-full text-[10px] font-bold uppercase",
+                        "px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase",
                         seller.active ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                       )}>
                         {seller.active ? 'Active' : 'Inactive'}
@@ -1947,7 +1947,7 @@ export default function Admin() {
                             e.stopPropagation();
                             setSelectedSeller(seller);
                           }} 
-                          className="p-1 text-primary hover:bg-primary/5 rounded"
+                          className="p-1 text-primary hover:bg-neutral-100 rounded"
                         >
                           <Edit2 size={16} />
                         </button>
@@ -1965,10 +1965,10 @@ export default function Admin() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-surface-container-low/50 font-bold border-t border-outline-variant/20">
+              <tfoot className="bg-neutral-50 font-bold border-t border-neutral-200">
                 <tr>
                   <td colSpan={3} className="px-6 py-4 text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
-                  <td colSpan={3} className="px-6 py-4 text-right text-sm text-primary">
+                  <td colSpan={3} className="px-6 py-4 text-right text-sm text-primary tabular-nums">
                     {filteredSellers.length} Sellers Total
                   </td>
                 </tr>
@@ -1979,15 +1979,15 @@ export default function Admin() {
 
           {/* Seller Pagination */}
           {filteredSellers.length > pageSize && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-outline-variant/20 rounded-xl shadow-sm">
-              <p className="text-xs text-on-surface-variant text-center sm:text-left">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-neutral-200 rounded-xl shadow-sm">
+              <p className="text-xs text-on-surface-variant text-center sm:text-left tabular-nums">
                 Showing <span className="font-bold text-on-surface">{(sellerPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(sellerPage * pageSize, filteredSellers.length)}</span> of <span className="font-bold text-on-surface">{filteredSellers.length}</span> sellers
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <button 
                   disabled={sellerPage === 1}
                   onClick={() => setSellerPage(p => p - 1)}
-                  className="p-2 rounded-lg border border-outline-variant/30 disabled:opacity-30 hover:bg-surface-container-low transition-colors"
+                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -1997,8 +1997,8 @@ export default function Admin() {
                       key={i}
                       onClick={() => setSellerPage(i + 1)}
                       className={cn(
-                        "w-8 h-8 rounded-lg text-xs font-bold transition-all",
-                        sellerPage === i + 1 ? "bg-primary text-white shadow-md" : "hover:bg-surface-container-low text-on-surface-variant"
+                        "w-8 h-8 rounded-lg text-xs font-bold tabular-nums transition-all",
+                        sellerPage === i + 1 ? "bg-primary text-white shadow-sm" : "hover:bg-neutral-100 text-on-surface-variant"
                       )}
                     >
                       {i + 1}
@@ -2008,7 +2008,7 @@ export default function Admin() {
                 <button 
                   disabled={sellerPage * pageSize >= filteredSellers.length}
                   onClick={() => setSellerPage(p => p + 1)}
-                  className="p-2 rounded-lg border border-outline-variant/30 disabled:opacity-30 hover:bg-surface-container-low transition-colors"
+                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -2021,49 +2021,49 @@ export default function Admin() {
       {/* User Edit Modal */}
       {selectedUser && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="bg-white rounded-2xl w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-3.5 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 shrink-0">
-              <h2 className="text-base sm:text-xl font-bold break-words">Edit User Details</h2>
-              <button onClick={() => setSelectedUser(null)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
+              <h2 className="text-base sm:text-lg font-bold break-words">Edit User Details</h2>
+              <button onClick={() => setSelectedUser(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdateUser} className="space-y-3.5 sm:space-y-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:pr-2 custom-scrollbar">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">Full Name</label>
+                  <label className="text-xs font-semibold text-on-surface-variant">Full Name</label>
                   <input 
                     value={selectedUser.fullName} 
                     onChange={e => setSelectedUser({...selectedUser, fullName: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
                     required
                   />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">Email</label>
+                  <label className="text-xs font-semibold text-on-surface-variant">Email</label>
                   <input 
                     value={selectedUser.email || ''} 
                     onChange={e => setSelectedUser({...selectedUser, email: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
                     type="email"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">Role</label>
+                  <label className="text-xs font-semibold text-on-surface-variant">Role</label>
                   <select 
                     value={selectedUser.role} 
                     onChange={e => setSelectedUser({...selectedUser, role: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
                   >
                     {roles.map(r => <option key={r} value={r}>{r}</option>)}
                   </select>
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">Status</label>
+                  <label className="text-xs font-semibold text-on-surface-variant">Status</label>
                   <select 
                     value={selectedUser.status} 
                     onChange={e => setSelectedUser({...selectedUser, status: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
                   >
                     <option value="pending">Pending</option>
                     <option value="active">Active</option>
@@ -2073,10 +2073,10 @@ export default function Admin() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60">MCC Assignments</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-surface-container-low rounded-lg">
+                <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
                   {mccs.map(mcc => (
-                    <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1.5 rounded min-w-0">
+                    <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedUser.mccIds?.includes(mcc.id)} 
@@ -2097,13 +2097,13 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="space-y-2.5 sm:space-y-3 border-t border-outline-variant/10 pt-3.5 sm:pt-4">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60 flex items-center gap-2">
+              <div className="space-y-2.5 sm:space-y-3 border-t border-neutral-200 pt-3.5 sm:pt-4">
+                <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-2">
                   <ShieldCheck size={14} /> Custom Page Access
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-surface-container-low rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
                   {pages.map(page => (
-                    <label key={page} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1.5 rounded min-w-0">
+                    <label key={page} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedUser.customPermissions?.pages?.[page] ?? (rolePermissions[selectedUser.role]?.pages?.[page] || false)} 
@@ -2128,13 +2128,13 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="space-y-2.5 sm:space-y-3 border-t border-outline-variant/10 pt-3.5 sm:pt-4">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60 flex items-center gap-2">
+              <div className="space-y-2.5 sm:space-y-3 border-t border-neutral-200 pt-3.5 sm:pt-4">
+                <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-2">
                   <BarChart3 size={14} /> Custom Dashboard Widgets
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-surface-container-low rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
                   {widgets.map(widget => (
-                    <label key={widget} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1.5 rounded min-w-0">
+                    <label key={widget} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedUser.customPermissions?.dashboard?.[widget] ?? (rolePermissions[selectedUser.role]?.dashboard?.[widget] || false)} 
@@ -2159,9 +2159,9 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="pt-3 sm:pt-4 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 sticky bottom-0 bg-white pb-2">
-                <button type="button" onClick={() => setSelectedUser(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-on-surface-variant rounded-lg hover:bg-surface-container-low">Cancel</button>
-                <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold shadow-lg">Save Changes</button>
+              <div className="pt-3 sm:pt-4 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 sticky bottom-0 bg-white pb-2">
+                <button type="button" onClick={() => setSelectedUser(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
+                <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">Save Changes</button>
               </div>
             </form>
           </div>
@@ -2173,42 +2173,42 @@ export default function Admin() {
       {/* Driver Edit Modal */}
       {selectedDriver && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="bg-white rounded-2xl w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-3.5 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 shrink-0">
-              <h2 className="text-base sm:text-xl font-bold break-words">Edit Driver Details</h2>
-              <button onClick={() => setSelectedDriver(null)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
+              <h2 className="text-base sm:text-lg font-bold break-words">Edit Driver Details</h2>
+              <button onClick={() => setSelectedDriver(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdateDriver} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5">
               <div className="space-y-1 min-w-0">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60">Full Name</label>
+                <label className="text-xs font-semibold text-on-surface-variant">Full Name</label>
                 <input 
                   value={selectedDriver.name} 
                   onChange={e => setSelectedDriver({...selectedDriver, name: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60">Phone Number</label>
+                <label className="text-xs font-semibold text-on-surface-variant">Phone Number</label>
                 <input 
                   value={selectedDriver.phone} 
                   onChange={e => setSelectedDriver({...selectedDriver, phone: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60">Tanker Reg No</label>
+                <label className="text-xs font-semibold text-on-surface-variant">Tanker Reg No</label>
                 <input 
                   value={selectedDriver.tankerReg} 
                   onChange={e => setSelectedDriver({...selectedDriver, tankerReg: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
-              <div className="pt-3 sm:pt-4 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
-                <button type="button" onClick={() => setSelectedDriver(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-on-surface-variant rounded-lg hover:bg-surface-container-low">Cancel</button>
-                <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold shadow-lg">Save Changes</button>
+              <div className="pt-3 sm:pt-4 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setSelectedDriver(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
+                <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">Save Changes</button>
               </div>
             </form>
           </div>
@@ -2218,44 +2218,44 @@ export default function Admin() {
       {/* Seller Edit Modal */}
       {selectedSeller && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="bg-white rounded-2xl w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-3.5 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 shrink-0">
-              <h2 className="text-base sm:text-xl font-bold break-words">Edit Seller Details</h2>
-              <button onClick={() => setSelectedSeller(null)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
+              <h2 className="text-base sm:text-lg font-bold break-words">Edit Seller Details</h2>
+              <button onClick={() => setSelectedSeller(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdateSeller} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5">
               <div className="space-y-1 min-w-0">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60">Full Name</label>
+                <label className="text-xs font-semibold text-on-surface-variant">Full Name</label>
                 <input 
                   value={selectedSeller.name} 
                   onChange={e => setSelectedSeller({...selectedSeller, name: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60">Phone Number</label>
+                <label className="text-xs font-semibold text-on-surface-variant">Phone Number</label>
                 <input 
                   value={selectedSeller.phone} 
                   onChange={e => setSelectedSeller({...selectedSeller, phone: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60">Location</label>
+                <label className="text-xs font-semibold text-on-surface-variant">Location</label>
                 <input 
                   value={selectedSeller.location} 
                   onChange={e => setSelectedSeller({...selectedSeller, location: e.target.value})}
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm"
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60">MCC Assignments</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-surface-container-low rounded-lg">
+                <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
                   {mccs.map(mcc => (
-                    <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white/50 p-1.5 rounded min-w-0">
+                    <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedSeller.mccIds?.includes(mcc.id)} 
@@ -2284,9 +2284,9 @@ export default function Admin() {
                 />
                 <label className="text-sm font-bold">Active Status</label>
               </div>
-              <div className="pt-3 sm:pt-4 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
-                <button type="button" onClick={() => setSelectedSeller(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-on-surface-variant rounded-lg hover:bg-surface-container-low">Cancel</button>
-                <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold shadow-lg">Save Changes</button>
+              <div className="pt-3 sm:pt-4 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setSelectedSeller(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
+                <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">Save Changes</button>
               </div>
             </form>
           </div>
@@ -2296,24 +2296,24 @@ export default function Admin() {
       {/* Wholesale Inquiries Management */}
       {activeTab === 'inquiries' && (
         <div className="space-y-4">
-          <div className="bg-white p-6 rounded-2xl border border-outline-variant/20 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white p-6 rounded-xl border border-primary/20 border-t-4 border-t-primary shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-primary/10 rounded-xl text-primary">
-                <PackageCheck size={24} />
+              <div className="p-3 bg-primary/10 border border-primary/20 rounded-lg text-primary">
+                <PackageCheck size={22} />
               </div>
               <div>
                 <h2 className="text-xl font-bold">Wholesale &amp; Distributor Inquiries</h2>
                 <p className="text-sm text-on-surface-variant">Trade leads submitted directly from the public homepage</p>
               </div>
             </div>
-            <span className="text-xs font-bold text-on-surface-variant">
+            <span className="text-xs font-bold text-primary tabular-nums">
               {inquiries.length} Total Inquiries ({inquiries.filter(i => i.status === 'New').length} New)
             </span>
           </div>
 
-          <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-x-auto">
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
+              <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
                 <tr>
                   <th className="px-6 py-3">Business &amp; Contact</th>
                   <th className="px-6 py-3">Phone / Email</th>
@@ -2323,9 +2323,9 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/10">
+              <tbody className="divide-y divide-neutral-100">
                 {inquiries.map(inq => (
-                  <tr key={inq.id} className="hover:bg-surface-container-lowest transition-colors">
+                  <tr key={inq.id} className="hover:bg-neutral-50/70 transition-colors">
                     <td className="px-6 py-4">
                       <p className="text-sm font-bold">{inq.businessName}</p>
                       <p className="text-xs text-on-surface-variant">{inq.contactName}</p>
@@ -2338,7 +2338,7 @@ export default function Admin() {
                         value={inq.status || 'New'}
                         onChange={e => handleInquiryStatus(inq.id, e.target.value as any)}
                         className={cn(
-                          'px-2.5 py-1 rounded-lg text-xs font-bold border-none',
+                          'px-2.5 py-1 rounded-md text-xs font-bold border border-neutral-200',
                           inq.status === 'Resolved'
                             ? 'bg-green-100 text-green-700'
                             : inq.status === 'Contacted'
@@ -2379,17 +2379,17 @@ export default function Admin() {
       {/* Dedicated Homepage Manager Function */}
       {activeTab === 'homepage' && (
         <form onSubmit={handleSaveHomepage} className="space-y-6">
-          <div className="bg-white p-6 rounded-2xl border border-outline-variant/20 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-primary/10 rounded-xl text-primary">
-                <Globe size={28} />
+              <div className="p-3 bg-neutral-100 border border-neutral-200 rounded-lg text-primary">
+                <Globe size={24} />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xl font-bold">Homepage Manager</h2>
                   <span
                     className={cn(
-                      'text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full',
+                      'text-[11px] font-bold px-2.5 py-0.5 rounded-md',
                       hasUnsavedConfig
                         ? 'bg-amber-100 text-amber-800'
                         : 'bg-green-100 text-green-700'
@@ -2407,7 +2407,7 @@ export default function Admin() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 to="/"
-                className="px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-on-surface font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors"
+                className="px-4 py-2.5 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-on-surface font-bold text-xs flex items-center gap-2 transition-colors"
               >
                 <ExternalLink size={14} />
                 Preview Homepage
@@ -2416,7 +2416,7 @@ export default function Admin() {
                 type="button"
                 onClick={handleSyncMetricsFromDb}
                 disabled={isSyncingStats}
-                className="px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors disabled:opacity-50"
+                className="px-4 py-2.5 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary font-bold text-xs flex items-center gap-2 transition-colors disabled:opacity-50"
               >
                 <RefreshCw size={15} className={isSyncingStats ? 'animate-spin' : ''} />
                 {isSyncingStats ? 'Syncing DB...' : 'Sync Metrics & MCCs from DB'}
@@ -2424,7 +2424,7 @@ export default function Admin() {
               <button
                 type="submit"
                 disabled={isSavingHomepage}
-                className="px-5 py-2.5 rounded-xl bg-primary text-white font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-md hover:shadow-primary/25 transition-all disabled:opacity-50"
+                className="px-5 py-2.5 rounded-lg bg-primary text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all disabled:opacity-50"
               >
                 <Save size={15} />
                 {isSavingHomepage ? 'Publishing...' : 'Save & Publish Homepage'}
@@ -2449,10 +2449,10 @@ export default function Admin() {
           )}
 
           {/* 1. Drag-and-Drop Homepage Sections Layout & Click-to-Popup Controller */}
-          <div className="bg-white rounded-2xl border border-outline-variant/20 shadow-sm p-6 sm:p-8 space-y-5">
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6 sm:p-8 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                   Homepage Sections Layout &amp; Visibility
                 </h3>
                 <p className="text-xs text-on-surface-variant mt-0.5">
@@ -2514,13 +2514,13 @@ export default function Admin() {
                       }
                     }}
                     className={cn(
-                      'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border cursor-pointer select-none transition-all',
+                      'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border cursor-pointer select-none transition-all',
                       isDragging
-                        ? 'opacity-45 scale-[0.99] border-primary/50 bg-primary/[0.04]'
+                        ? 'opacity-45 scale-[0.99] border-primary/50 bg-neutral-50'
                         : isDragOver
-                        ? 'border-primary ring-2 ring-primary/30 bg-primary/[0.05] shadow-sm'
+                        ? 'border-primary ring-2 ring-primary/30 bg-neutral-50 shadow-sm'
                         : sec.enabled
-                        ? 'bg-surface-container-low border-outline-variant/15 hover:border-primary/40 hover:bg-primary/[0.02]'
+                        ? 'bg-neutral-50 border-neutral-200 hover:border-primary/40 hover:bg-white'
                         : 'bg-neutral-50 border-neutral-200 opacity-75 hover:border-primary/30'
                     )}
                   >
@@ -2531,22 +2531,22 @@ export default function Admin() {
                       >
                         <GripVertical size={18} />
                       </span>
-                      <span className="w-7 h-7 rounded-lg bg-white border border-outline-variant/20 text-xs font-black text-primary flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-white border border-neutral-200 text-xs font-black text-primary flex items-center justify-center shrink-0 tabular-nums">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-black text-on-surface">{sec.label}</span>
-                          <span className="text-[10px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-outline-variant/15">
+                          <span className="text-[11px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-neutral-200">
                             #{sec.id}
                           </span>
                           {sec.id === 'products' && (
-                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-neutral-200 text-primary tabular-nums">
                               {(settings.products || []).filter(p => p.active !== false).length} Active / {(settings.products || []).length} Products
                             </span>
                           )}
                           {sec.id === 'farmers' && (
-                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-neutral-200 text-primary tabular-nums">
                               {mccs.filter(m => m.status === 'Active').length} Active MCCs
                             </span>
                           )}
@@ -2562,7 +2562,7 @@ export default function Admin() {
                       <button
                         type="button"
                         onClick={() => setActiveSectionModalId(sec.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-outline-variant/20 text-xs font-bold text-on-surface hover:text-primary hover:border-primary/40 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-neutral-200 text-xs font-bold text-on-surface hover:text-primary hover:border-primary/40 transition-colors"
                       >
                         <Edit2 size={13} />
                         Edit Section
@@ -2572,7 +2572,7 @@ export default function Admin() {
                         disabled={isSavingHomepage}
                         onClick={() => handleToggleHomepageSection(sec.id)}
                         className={cn(
-                          'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-colors min-w-[84px] justify-center disabled:opacity-60',
+                          'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-colors min-w-[84px] justify-center disabled:opacity-60',
                           sec.enabled
                             ? 'bg-green-100 text-green-800 hover:bg-green-200'
                             : 'bg-neutral-200 text-neutral-700 hover:bg-neutral-300'
@@ -2587,11 +2587,11 @@ export default function Admin() {
               })}
             </div>
 
-            <div className="pt-4 border-t border-outline-variant/10">
+            <div className="pt-4 border-t border-neutral-200">
               <button
                 type="submit"
                 disabled={isSavingHomepage}
-                className="w-full bg-primary text-white font-black py-4 rounded-2xl shadow-xl hover:shadow-primary/30 transition-all disabled:opacity-50"
+                className="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-sm transition-all disabled:opacity-50"
               >
                 {isSavingHomepage ? 'Saving & Publishing Homepage...' : 'Save & Publish Homepage Configuration'}
               </button>
@@ -2607,17 +2607,17 @@ export default function Admin() {
 
             return (
               <div
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-1.5 sm:p-6 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-6 z-50 overscroll-contain animate-in fade-in duration-200"
+                className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-6 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-6 z-50 overscroll-contain animate-in fade-in duration-200"
                 onClick={() => setActiveSectionModalId(null)}
               >
                 <div
-                  className="bg-white rounded-2xl sm:rounded-[2rem] w-full max-w-5xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+                  className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-5xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
                   onClick={e => e.stopPropagation()}
                 >
                   {/* Modal Header */}
-                  <div className="px-3.5 py-3 sm:p-7 border-b border-outline-variant/15 flex items-center justify-between gap-2 sm:gap-4 bg-surface-container-low shrink-0">
+                  <div className="px-4 py-3.5 sm:px-6 sm:py-5 border-b border-neutral-200 flex items-center justify-between gap-2 sm:gap-4 bg-neutral-50 shrink-0">
                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                      <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-primary text-white text-xs sm:text-sm font-black flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-primary text-white text-xs sm:text-sm font-black flex items-center justify-center shrink-0 tabular-nums">
                         {modalIdx + 1}
                       </span>
                       <div className="min-w-0">
@@ -2625,12 +2625,12 @@ export default function Admin() {
                           <h2 className="text-sm sm:text-xl font-black tracking-tight text-on-surface break-words">
                             {activeSec.label}
                           </h2>
-                          <span className="text-[11px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-outline-variant/15">
+                          <span className="text-[11px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-neutral-200">
                             #{activeSec.id}
                           </span>
                           <span
                             className={cn(
-                              'text-[10px] font-black uppercase px-2 py-0.5 rounded-full',
+                              'text-[11px] font-bold px-2 py-0.5 rounded-md',
                               activeSec.enabled ? 'bg-green-100 text-green-800' : 'bg-neutral-200 text-neutral-700'
                             )}
                           >
@@ -2644,7 +2644,7 @@ export default function Admin() {
                     <button
                       type="button"
                       onClick={() => setActiveSectionModalId(null)}
-                      className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0"
+                      className="p-2 text-on-surface-variant hover:text-on-surface hover:bg-neutral-200/70 rounded-lg transition-colors shrink-0"
                       aria-label="Close section editor"
                     >
                       <X size={20} />
@@ -2652,7 +2652,7 @@ export default function Admin() {
                   </div>
 
                   {/* Modal Scrollable Body */}
-                  <div className="p-3.5 sm:p-7 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 custom-scrollbar">
+                  <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 custom-scrollbar">
                     {homepageNotice && homepageNotice.type === 'error' && (
                       <div className="p-3.5 rounded-xl border bg-red-50 border-red-200 text-red-800 text-xs font-bold flex items-center justify-between gap-2">
                         <span>{homepageNotice.text}</span>
@@ -2663,23 +2663,23 @@ export default function Admin() {
                     )}
 
                     {/* Section Metadata */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-5 border-b border-outline-variant/15">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-5 border-b border-neutral-200">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-on-surface-variant">Section Title (Admin Layout)</label>
+                        <label className="text-xs font-semibold text-on-surface-variant">Section Title (Admin Layout)</label>
                         <input
                           type="text"
                           value={activeSec.label}
                           onChange={e => handleHomepageSectionMetaChange(activeSec.id, 'label', e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                          className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-on-surface-variant">Section Summary</label>
+                        <label className="text-xs font-semibold text-on-surface-variant">Section Summary</label>
                         <input
                           type="text"
                           value={activeSec.description}
                           onChange={e => handleHomepageSectionMetaChange(activeSec.id, 'description', e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-medium"
+                          className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium"
                         />
                       </div>
                     </div>
@@ -2693,64 +2693,64 @@ export default function Admin() {
                         <div className="space-y-6">
                           {/* Headline & Drop-Off Strip */}
                           <div className="space-y-4">
-                            <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                               Hero Banner, Brand &amp; Drop-Off Rate Strip
                             </h4>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-on-surface-variant">Hero Headline</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Hero Headline</label>
                                 <input
                                   type="text"
                                   value={settings.heroHeadline || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, heroHeadline: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-sm font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-on-surface-variant">Top Trust Badge</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Top Trust Badge</label>
                                 <input
                                   type="text"
                                   value={heroCopy.badgeText || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, badgeText: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-sm font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-on-surface-variant">Company Display Name</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Company Display Name</label>
                                 <input
                                   type="text"
                                   value={settings.companyName || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, companyName: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-sm font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
                                 />
                               </div>
                             </div>
                             <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-on-surface-variant">Hero Subheadline</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Hero Subheadline</label>
                               <textarea
                                 rows={2}
                                 value={settings.heroSubheadline || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, heroSubheadline: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-sm font-bold resize-none"
+                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold resize-none"
                               />
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                               <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-on-surface-variant">Primary Button Label (Red)</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Primary Button Label (Red)</label>
                                 <input
                                   type="text"
                                   value={heroCopy.primaryCtaLabel || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, primaryCtaLabel: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-on-surface-variant">Secondary Button Label (Outlined)</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Secondary Button Label (Outlined)</label>
                                 <input
                                   type="text"
                                   value={heroCopy.secondaryCtaLabel || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, secondaryCtaLabel: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                             </div>
@@ -2758,7 +2758,7 @@ export default function Admin() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                               <div className="space-y-1.5">
                                 <div className="flex items-center justify-between gap-2">
-                                  <label className="text-xs font-bold text-on-surface-variant">
+                                  <label className="text-xs font-semibold text-on-surface-variant">
                                     Drop-Off Price (System Settings)
                                   </label>
                                   <button
@@ -2772,66 +2772,66 @@ export default function Admin() {
                                     Edit Rate
                                   </button>
                                 </div>
-                                <div className="w-full px-3.5 py-2.5 bg-primary/[0.06] border border-primary/20 rounded-xl text-sm font-black text-primary flex items-center justify-between tabular-nums">
+                                <div className="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-sm font-black text-primary flex items-center justify-between tabular-nums">
                                   <span>TSh {formatNumber(settings.milkPrice, 0)} / Litre</span>
-                                  <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                                  <span className="text-[11px] font-bold text-on-surface-variant">
                                     Auto-Synced
                                   </span>
                                 </div>
                               </div>
                               <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-on-surface-variant">Rate Strip Heading</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Rate Strip Heading</label>
                                 <input
                                   type="text"
                                   value={heroCopy.rateLabel || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, rateLabel: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-on-surface-variant">Farmer Payout Schedule</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Farmer Payout Schedule</label>
                                 <input
                                   type="text"
                                   value={settings.payoutSchedule || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, payoutSchedule: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-on-surface-variant">Quality Verification Label</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Quality Verification Label</label>
                                 <input
                                   type="text"
                                   value={heroCopy.qualityLabel || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, qualityLabel: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-on-surface-variant">Quality Highlight Value</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Quality Highlight Value</label>
                                 <input
                                   type="text"
                                   value={heroCopy.qualityValue || ''}
                                   onChange={e => updateHomepageContent('hero', prev => ({ ...prev, qualityValue: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-on-surface-variant">MCC Intake / Cut-Off Hours</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">MCC Intake / Cut-Off Hours</label>
                                 <input
                                   type="text"
                                   value={settings.dropOffCutoffHours || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, dropOffCutoffHours: e.target.value }))}
                                   placeholder="06:00 – 10:30 EAT · 16:00 – 18:00 EAT"
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                             </div>
                           </div>
 
                           {/* Hero Image & Overlay Caption */}
-                          <div className="pt-4 border-t border-outline-variant/15 space-y-4">
+                          <div className="pt-4 border-t border-neutral-200 space-y-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                 Hero Gate Reception Photo &amp; Caption
                               </h4>
                               {heroCopy.imageUrl && (
@@ -2849,7 +2849,7 @@ export default function Admin() {
                                 <img
                                   src={heroCopy.imageUrl || heroDropoffImg}
                                   alt="Hero reception preview"
-                                  className="w-full h-28 object-cover rounded-xl border border-outline-variant/20 bg-surface-container-low"
+                                  className="w-full h-28 object-cover rounded-lg border border-neutral-200 bg-surface-container-low"
                                   referrerPolicy="no-referrer"
                                 />
                               </div>
@@ -2860,9 +2860,9 @@ export default function Admin() {
                                     value={heroCopy.imageUrl || ''}
                                     onChange={e => updateHomepageContent('hero', prev => ({ ...prev, imageUrl: e.target.value }))}
                                     placeholder="Leave blank for default gate photo or paste https:// URL"
-                                    className="w-full px-3.5 py-2 bg-surface-container-low border-none rounded-xl text-xs font-medium"
+                                    className="w-full px-3.5 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium"
                                   />
-                                  <label className="px-3 py-2 rounded-xl bg-surface-container-low hover:bg-primary/10 text-primary text-xs font-bold cursor-pointer shrink-0 inline-flex items-center gap-1.5">
+                                  <label className="px-3 py-2 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary text-xs font-bold cursor-pointer shrink-0 inline-flex items-center gap-1.5">
                                     <Upload size={13} /> Upload
                                     <input
                                       type="file"
@@ -2878,14 +2878,14 @@ export default function Admin() {
                                     value={heroCopy.imageCaptionEyebrow || ''}
                                     onChange={e => updateHomepageContent('hero', prev => ({ ...prev, imageCaptionEyebrow: e.target.value }))}
                                     placeholder="Morning Milk Reception · {{dropOffHours}}"
-                                    className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                    className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                   />
                                   <input
                                     type="text"
                                     value={heroCopy.imageCaptionText || ''}
                                     onChange={e => updateHomepageContent('hero', prev => ({ ...prev, imageCaptionText: e.target.value }))}
                                     placeholder="Photo overlay description"
-                                    className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-medium"
+                                    className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium"
                                   />
                                 </div>
                               </div>
@@ -2893,63 +2893,63 @@ export default function Admin() {
                           </div>
 
                           {/* Top Navigation Labels */}
-                          <div className="pt-4 border-t border-outline-variant/15 space-y-3">
-                            <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                          <div className="pt-4 border-t border-neutral-200 space-y-3">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                               Top Navigation Bar Labels &amp; Logo
                             </h4>
                             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Nav Link 1</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Nav Link 1</label>
                                 <input
                                   type="text"
                                   value={navCopy.farmersLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, farmersLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Nav Link 2</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Nav Link 2</label>
                                 <input
                                   type="text"
                                   value={navCopy.staffLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, staffLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Nav Link 3</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Nav Link 3</label>
                                 <input
                                   type="text"
                                   value={navCopy.productsLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, productsLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Nav Link 4</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Nav Link 4</label>
                                 <input
                                   type="text"
                                   value={navCopy.locationsLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, locationsLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Staff Login Btn</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Staff Login Btn</label>
                                 <input
                                   type="text"
                                   value={navCopy.staffLoginLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, staffLoginLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Red Action Btn</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Red Action Btn</label>
                                 <input
                                   type="text"
                                   value={navCopy.ratesButtonLabel || ''}
                                   onChange={e => updateHomepageContent('nav', prev => ({ ...prev, ratesButtonLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-lg text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                             </div>
@@ -2965,72 +2965,72 @@ export default function Admin() {
                         <div className="space-y-6">
                           {/* Farmers Header & Locator Copy */}
                           <div className="space-y-4">
-                            <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                               For Dairy Farmers Heading &amp; Locator Copy
                             </h4>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Eyebrow</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Eyebrow</label>
                                 <input
                                   type="text"
                                   value={farmersCopy.eyebrow || ''}
                                   onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, eyebrow: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1 md:col-span-2">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Section Headline</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Section Headline</label>
                                 <input
                                   type="text"
                                   value={farmersCopy.headline || ''}
                                   onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, headline: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Trust Badge</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Trust Badge</label>
                                 <input
                                   type="text"
                                   value={farmersCopy.trustBadge || ''}
                                   onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, trustBadge: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Locator Eyebrow</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Locator Eyebrow</label>
                                 <input
                                   type="text"
                                   value={farmersCopy.locatorEyebrow || ''}
                                   onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, locatorEyebrow: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Locator Title</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Locator Title</label>
                                 <input
                                   type="text"
                                   value={farmersCopy.locatorHeadline || ''}
                                   onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, locatorHeadline: e.target.value }))}
-                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                             </div>
                             <div className="space-y-1">
-                              <label className="text-[10px] font-bold uppercase text-on-surface-variant">Locator Subheadline</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Locator Subheadline</label>
                               <input
                                 type="text"
                                 value={farmersCopy.locatorSubheadline || ''}
                                 onChange={e => updateHomepageContent('farmers', prev => ({ ...prev, locatorSubheadline: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-medium"
+                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium"
                               />
                             </div>
                           </div>
 
                           {/* Farmer Process Steps CRUD */}
-                          <div className="pt-4 border-t border-outline-variant/15 space-y-3">
+                          <div className="pt-4 border-t border-neutral-200 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
-                                <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                                <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                   Drop-Off Guide Cards ({(farmersCopy.steps || []).length})
                                 </h4>
                                 <p className="text-[11px] text-on-surface-variant">
@@ -3040,26 +3040,26 @@ export default function Admin() {
                               <button
                                 type="button"
                                 onClick={handleAddFarmerStep}
-                                className="px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider inline-flex items-center gap-1.5"
+                                className="px-3.5 py-1.5 rounded-lg bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5"
                               >
                                 <Plus size={14} /> Add Card
                               </button>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                               {(farmersCopy.steps || []).map((step, sIdx) => (
-                                <div key={step.id || sIdx} className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/15 space-y-2.5">
+                                <div key={step.id || sIdx} className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
                                       <input
                                         type="text"
                                         value={step.stepNumber}
                                         onChange={e => handleUpdateFarmerStep(sIdx, 'stepNumber', e.target.value)}
-                                        className="w-12 px-2 py-1 bg-white rounded-lg text-xs font-black border-none"
+                                        className="w-12 px-2 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                       />
                                       <select
                                         value={step.accentTone}
                                         onChange={e => handleUpdateFarmerStep(sIdx, 'accentTone', e.target.value)}
-                                        className="px-2 py-1 bg-white rounded-lg text-[11px] font-bold border-none"
+                                        className="px-2 py-1 bg-white rounded-lg text-[11px] font-bold border border-neutral-200"
                                       >
                                         <option value="red">Red</option>
                                         <option value="green">Green</option>
@@ -3069,7 +3069,7 @@ export default function Admin() {
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteFarmerStep(sIdx)}
-                                      className="p-1.5 rounded-lg bg-white text-error hover:bg-red-50"
+                                      className="p-1.5 rounded-lg bg-white border border-neutral-200 text-error hover:bg-red-50"
                                       title="Delete card"
                                     >
                                       <Trash2 size={13} />
@@ -3080,20 +3080,20 @@ export default function Admin() {
                                     value={step.metaText}
                                     onChange={e => handleUpdateFarmerStep(sIdx, 'metaText', e.target.value)}
                                     placeholder="Right badge text"
-                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-[11px] font-semibold border-none"
+                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-[11px] font-semibold border border-neutral-200"
                                   />
                                   <input
                                     type="text"
                                     value={step.title}
                                     onChange={e => handleUpdateFarmerStep(sIdx, 'title', e.target.value)}
                                     placeholder="Step title"
-                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-black border-none"
+                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                   />
                                   <textarea
                                     rows={3}
                                     value={step.description}
                                     onChange={e => handleUpdateFarmerStep(sIdx, 'description', e.target.value)}
-                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-medium border-none resize-none"
+                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-medium border border-neutral-200 resize-none"
                                   />
                                 </div>
                               ))}
@@ -3101,10 +3101,10 @@ export default function Admin() {
                           </div>
 
                           {/* MCC Directory CRUD */}
-                          <div className="pt-4 border-t border-outline-variant/15 space-y-3">
+                          <div className="pt-4 border-t border-neutral-200 space-y-3">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                               <div>
-                                <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                                <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                   Collection Centers Directory on Homepage ({mccs.length} Total)
                                 </h4>
                                 <p className="text-xs text-on-surface-variant mt-0.5">
@@ -3115,14 +3115,14 @@ export default function Admin() {
                                 <button
                                   type="button"
                                   onClick={() => syncPublicDirectory()}
-                                  className="px-3 py-2 rounded-xl bg-surface-container-low hover:bg-primary/10 text-primary text-xs font-bold inline-flex items-center gap-1.5"
+                                  className="px-3 py-2 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5"
                                 >
                                   <RefreshCw size={13} /> Sync Directory
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setIsAddingMcc(true)}
-                                  className="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider inline-flex items-center gap-1.5 shadow-sm"
+                                  className="px-3.5 py-2 rounded-lg bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
                                 >
                                   <Plus size={14} /> Add MCC
                                 </button>
@@ -3133,7 +3133,7 @@ export default function Admin() {
                               {mccs.map(mcc => (
                                 <div
                                   key={mcc.id}
-                                  className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/15 flex items-center justify-between gap-3"
+                                  className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 flex items-center justify-between gap-3"
                                 >
                                   <div className="min-w-0">
                                     <p className="text-xs font-black text-on-surface truncate">{mcc.name}</p>
@@ -3145,7 +3145,7 @@ export default function Admin() {
                                     <select
                                       value={mcc.status || 'Active'}
                                       onChange={e => handleUpdateMccField(mcc.id, 'status', e.target.value)}
-                                      className="px-2 py-1 rounded-lg bg-white text-[11px] font-bold border-none"
+                                      className="px-2 py-1 rounded-lg bg-white text-[11px] font-bold border border-neutral-200"
                                     >
                                       <option value="Active">Active</option>
                                       <option value="Coming Soon">Coming Soon</option>
@@ -3155,7 +3155,7 @@ export default function Admin() {
                                       type="button"
                                       onClick={() => setSelectedMcc(mcc)}
                                       title="Edit MCC"
-                                      className="p-1.5 rounded-lg bg-white text-primary hover:bg-primary/5"
+                                      className="p-1.5 rounded-lg bg-white border border-neutral-200 text-primary hover:bg-neutral-50"
                                     >
                                       <Edit2 size={13} />
                                     </button>
@@ -3163,7 +3163,7 @@ export default function Admin() {
                                       type="button"
                                       onClick={() => setMccToDelete(mcc)}
                                       title="Delete MCC"
-                                      className="p-1.5 rounded-lg bg-white text-error hover:bg-red-50"
+                                      className="p-1.5 rounded-lg bg-white border border-neutral-200 text-error hover:bg-red-50"
                                     >
                                       <Trash2 size={13} />
                                     </button>
@@ -3189,7 +3189,7 @@ export default function Admin() {
                         <div className="space-y-6">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                              <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                 MCC Staff Auto-Slider ({staffSlides.length} Slides) &amp; Portal Links
                               </h4>
                               <p className="text-xs text-on-surface-variant mt-0.5">
@@ -3202,24 +3202,24 @@ export default function Admin() {
                                 setActiveSectionModalId(null);
                                 handleTabChange('users');
                               }}
-                              className="px-3.5 py-2 rounded-xl bg-surface-container-low hover:bg-primary/10 text-primary text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto"
+                              className="px-3.5 py-2 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto"
                             >
                               <Users size={14} /> Manage Staff Accounts ({users.length})
                             </button>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/15">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-neutral-50 border border-neutral-200">
                             <div className="space-y-1 md:col-span-2">
-                              <label className="text-[10px] font-bold uppercase text-on-surface-variant">Section Eyebrow</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Section Eyebrow</label>
                               <input
                                 type="text"
                                 value={staffCopy.eyebrow || ''}
                                 onChange={e => updateHomepageContent('staff', prev => ({ ...prev, eyebrow: e.target.value }))}
-                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                               />
                             </div>
                             <div className="space-y-1">
-                              <label className="text-[10px] font-bold uppercase text-on-surface-variant">Slide Interval (Seconds)</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Slide Interval (Seconds)</label>
                               <input
                                 type="number"
                                 min={1.5}
@@ -3230,7 +3230,7 @@ export default function Admin() {
                                   const secs = Math.max(1.5, Math.min(15, Number(e.target.value) || 3.8));
                                   updateHomepageContent('staff', prev => ({ ...prev, slideIntervalMs: Math.round(secs * 1000) }));
                                 }}
-                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border-none"
+                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-neutral-200 tabular-nums"
                               />
                             </div>
                           </div>
@@ -3238,7 +3238,7 @@ export default function Admin() {
                           {/* Staff Slides CRUD */}
                           <div className="pt-2 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                 Operations &amp; Standards Slides ({staffSlides.length})
                               </h4>
                               <div className="flex items-center gap-3">
@@ -3252,7 +3252,7 @@ export default function Admin() {
                                 <button
                                   type="button"
                                   onClick={handleAddStaffSlide}
-                                  className="px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider inline-flex items-center gap-1.5"
+                                  className="px-3.5 py-1.5 rounded-lg bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5"
                                 >
                                   <Plus size={14} /> Add Slide
                                 </button>
@@ -3261,13 +3261,13 @@ export default function Admin() {
 
                             <div className="space-y-4">
                               {staffSlides.map((slide, sIdx, sArr) => (
-                                <div key={slide.id || sIdx} className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/15 space-y-3">
+                                <div key={slide.id || sIdx} className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div className="flex items-center gap-3 min-w-0">
                                       <img
                                         src={resolveStaffSlidePreview(slide.imageUrl)}
                                         alt={slide.header}
-                                        className="w-20 h-14 rounded-xl object-cover bg-white border border-outline-variant/20 shrink-0"
+                                        className="w-20 h-14 rounded-lg object-cover bg-white border border-neutral-200 shrink-0"
                                         referrerPolicy="no-referrer"
                                       />
                                       <div className="min-w-0">
@@ -3286,7 +3286,7 @@ export default function Admin() {
                                         disabled={sIdx === 0}
                                         onClick={() => handleMoveStaffSlide(sIdx, 'up')}
                                         title="Move slide earlier"
-                                        className="p-1.5 rounded-lg bg-white border border-outline-variant/20 hover:text-primary disabled:opacity-30"
+                                        className="p-1.5 rounded-lg bg-white border border-neutral-200 hover:text-primary disabled:opacity-30"
                                       >
                                         <ArrowUp size={13} />
                                       </button>
@@ -3295,7 +3295,7 @@ export default function Admin() {
                                         disabled={sIdx === sArr.length - 1}
                                         onClick={() => handleMoveStaffSlide(sIdx, 'down')}
                                         title="Move slide later"
-                                        className="p-1.5 rounded-lg bg-white border border-outline-variant/20 hover:text-primary disabled:opacity-30"
+                                        className="p-1.5 rounded-lg bg-white border border-neutral-200 hover:text-primary disabled:opacity-30"
                                       >
                                         <ArrowDown size={13} />
                                       </button>
@@ -3304,7 +3304,7 @@ export default function Admin() {
                                         disabled={sArr.length <= 1}
                                         onClick={() => handleDeleteStaffSlide(sIdx)}
                                         title="Delete slide"
-                                        className="p-1.5 rounded-lg bg-white border border-outline-variant/20 text-error hover:bg-red-50 disabled:opacity-30"
+                                        className="p-1.5 rounded-lg bg-white border border-neutral-200 text-error hover:bg-red-50 disabled:opacity-30"
                                       >
                                         <Trash2 size={13} />
                                       </button>
@@ -3313,30 +3313,30 @@ export default function Admin() {
 
                                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
                                     <div className="md:col-span-5 space-y-1">
-                                      <label className="text-[10px] font-bold uppercase text-on-surface-variant">Slide Header</label>
+                                      <label className="text-xs font-semibold text-on-surface-variant">Slide Header</label>
                                       <input
                                         type="text"
                                         value={slide.header}
                                         onChange={e => handleUpdateStaffSlide(sIdx, 'header', e.target.value)}
-                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border-none"
+                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                       />
                                     </div>
                                     <div className="md:col-span-3 space-y-1">
-                                      <label className="text-[10px] font-bold uppercase text-on-surface-variant">Target / Highlight</label>
+                                      <label className="text-xs font-semibold text-on-surface-variant">Target / Highlight</label>
                                       <input
                                         type="text"
                                         value={slide.highlightLabel}
                                         onChange={e => handleUpdateStaffSlide(sIdx, 'highlightLabel', e.target.value)}
                                         placeholder="e.g. ≤ 4.0 °C Target"
-                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                                       />
                                     </div>
                                     <div className="md:col-span-2 space-y-1">
-                                      <label className="text-[10px] font-bold uppercase text-on-surface-variant">Icon</label>
+                                      <label className="text-xs font-semibold text-on-surface-variant">Icon</label>
                                       <select
                                         value={slide.icon || 'shield'}
                                         onChange={e => handleUpdateStaffSlide(sIdx, 'icon', e.target.value as StaffStandardIcon)}
-                                        className="w-full px-2.5 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                                        className="w-full px-2.5 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                                       >
                                         <option value="shield">Shield</option>
                                         <option value="thermometer">Temp</option>
@@ -3347,11 +3347,11 @@ export default function Admin() {
                                       </select>
                                     </div>
                                     <div className="md:col-span-2 space-y-1">
-                                      <label className="text-[10px] font-bold uppercase text-on-surface-variant">Tone</label>
+                                      <label className="text-xs font-semibold text-on-surface-variant">Tone</label>
                                       <select
                                         value={slide.highlightColor || 'green'}
                                         onChange={e => handleUpdateStaffSlide(sIdx, 'highlightColor', e.target.value)}
-                                        className="w-full px-2.5 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                                        className="w-full px-2.5 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                                       >
                                         <option value="green">Green</option>
                                         <option value="red">Red</option>
@@ -3362,18 +3362,18 @@ export default function Admin() {
                                   </div>
 
                                   <div className="space-y-1">
-                                    <label className="text-[10px] font-bold uppercase text-on-surface-variant">Summary Description</label>
+                                    <label className="text-xs font-semibold text-on-surface-variant">Summary Description</label>
                                     <textarea
                                       rows={2}
                                       value={slide.summary}
                                       onChange={e => handleUpdateStaffSlide(sIdx, 'summary', e.target.value)}
-                                      className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border-none resize-none"
+                                      className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200 resize-none"
                                     />
                                   </div>
 
                                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                                     <div className="md:col-span-5 space-y-1">
-                                      <label className="text-[10px] font-bold uppercase text-on-surface-variant">Photo Preset</label>
+                                      <label className="text-xs font-semibold text-on-surface-variant">Photo Preset</label>
                                       <select
                                         value={STAFF_IMAGE_PRESETS.some(p => p.value === slide.imageUrl) ? slide.imageUrl : '__custom__'}
                                         onChange={e => {
@@ -3381,7 +3381,7 @@ export default function Admin() {
                                             handleUpdateStaffSlide(sIdx, 'imageUrl', e.target.value);
                                           }
                                         }}
-                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                                       >
                                         {STAFF_IMAGE_PRESETS.map(p => (
                                           <option key={p.value} value={p.value}>{p.label}</option>
@@ -3392,16 +3392,16 @@ export default function Admin() {
                                       </select>
                                     </div>
                                     <div className="md:col-span-7 space-y-1">
-                                      <label className="text-[10px] font-bold uppercase text-on-surface-variant">Custom Image URL or Upload</label>
+                                      <label className="text-xs font-semibold text-on-surface-variant">Custom Image URL or Upload</label>
                                       <div className="flex items-center gap-2">
                                         <input
                                           type="text"
                                           value={slide.imageUrl || ''}
                                           onChange={e => handleUpdateStaffSlide(sIdx, 'imageUrl', e.target.value)}
                                           placeholder="preset:cooling-tanks or https://..."
-                                          className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border-none"
+                                          className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
                                         />
-                                        <label className="px-3 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-primary/5 border border-outline-variant/20 cursor-pointer shrink-0 inline-flex items-center gap-1">
+                                        <label className="px-3 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-neutral-50 border border-neutral-200 cursor-pointer shrink-0 inline-flex items-center gap-1">
                                           <Upload size={13} /> Upload
                                           <input
                                             type="file"
@@ -3418,41 +3418,41 @@ export default function Admin() {
                             </div>
                           </div>
 
-                          <div className="pt-4 border-t border-outline-variant/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                          <div className="pt-4 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div className="space-y-1">
-                              <label className="text-[10px] font-bold uppercase text-on-surface-variant">Portal Btn (Signed Out)</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Portal Btn (Signed Out)</label>
                               <input
                                 type="text"
                                 value={staffCopy.portalCtaLoggedOut || ''}
                                 onChange={e => updateHomepageContent('staff', prev => ({ ...prev, portalCtaLoggedOut: e.target.value }))}
-                                className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1">
-                              <label className="text-[10px] font-bold uppercase text-on-surface-variant">Portal Btn (Signed In)</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Portal Btn (Signed In)</label>
                               <input
                                 type="text"
                                 value={staffCopy.portalCtaLoggedIn || ''}
                                 onChange={e => updateHomepageContent('staff', prev => ({ ...prev, portalCtaLoggedIn: e.target.value }))}
-                                className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1">
-                              <label className="text-[10px] font-bold uppercase text-on-surface-variant">MCC Support Phone</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">MCC Support Phone</label>
                               <input
                                 type="text"
                                 value={settings.supportPhone || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, supportPhone: e.target.value }))}
-                                className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1">
-                              <label className="text-[10px] font-bold uppercase text-on-surface-variant">Official Support Email</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Official Support Email</label>
                               <input
                                 type="email"
                                 value={settings.supportEmail || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, supportEmail: e.target.value }))}
-                                className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                               />
                             </div>
                           </div>
@@ -3466,9 +3466,9 @@ export default function Admin() {
                       return (
                       <div className="space-y-5">
                         {/* Slider Timing & CTA Controls */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/15">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-neutral-50 border border-neutral-200">
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold uppercase text-on-surface-variant">Auto-Slide Interval (Seconds)</label>
+                            <label className="text-xs font-semibold text-on-surface-variant">Auto-Slide Interval (Seconds)</label>
                             <input
                               type="number"
                               min={1.5}
@@ -3479,32 +3479,32 @@ export default function Admin() {
                                 const secs = Math.max(1.5, Math.min(15, Number(e.target.value) || 3.5));
                                 updateHomepageContent('products', prev => ({ ...prev, slideIntervalMs: Math.round(secs * 1000) }));
                               }}
-                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border-none"
+                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-neutral-200 tabular-nums"
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold uppercase text-on-surface-variant">Primary Slide Button</label>
+                            <label className="text-xs font-semibold text-on-surface-variant">Primary Slide Button</label>
                             <input
                               type="text"
                               value={prodCopy.primaryCtaLabel || ''}
                               onChange={e => updateHomepageContent('products', prev => ({ ...prev, primaryCtaLabel: e.target.value }))}
-                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold uppercase text-on-surface-variant">Secondary Slide Button</label>
+                            <label className="text-xs font-semibold text-on-surface-variant">Secondary Slide Button</label>
                             <input
                               type="text"
                               value={prodCopy.secondaryCtaLabel || ''}
                               onChange={e => updateHomepageContent('products', prev => ({ ...prev, secondaryCtaLabel: e.target.value }))}
-                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                              className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                             />
                           </div>
                         </div>
 
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <div>
-                            <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                               Homepage Product Showcase Catalog ({(settings.products || []).filter(p => p.active !== false).length} Active / {(settings.products || []).length} Total)
                             </h4>
                             <p className="text-xs text-on-surface-variant mt-0.5">
@@ -3522,7 +3522,7 @@ export default function Admin() {
                             <button
                               type="button"
                               onClick={handleAddProduct}
-                              className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm"
+                              className="px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
                             >
                               <Plus size={15} /> Add Product
                             </button>
@@ -3534,9 +3534,9 @@ export default function Admin() {
                             <div
                               key={prod.id}
                               className={cn(
-                                'p-4 sm:p-5 rounded-2xl border space-y-4 transition-all',
+                                'p-4 sm:p-5 rounded-xl border space-y-4 transition-all',
                                 prod.active !== false
-                                  ? 'bg-surface-container-low border-outline-variant/15'
+                                  ? 'bg-neutral-50 border-neutral-200'
                                   : 'bg-neutral-50 border-neutral-200 opacity-75'
                               )}
                             >
@@ -3545,15 +3545,15 @@ export default function Admin() {
                                   <img
                                     src={resolveProductPreview(prod)}
                                     alt={prod.name}
-                                    className="w-14 h-14 rounded-xl object-cover bg-white border border-outline-variant/20 shrink-0"
+                                    className="w-14 h-14 rounded-lg object-cover bg-white border border-neutral-200 shrink-0"
                                     referrerPolicy="no-referrer"
                                   />
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-2">
-                                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: prod.accentHex || '#D9232E' }} />
+                                      <span className="w-3 h-3 rounded-sm border border-neutral-200 shrink-0" style={{ backgroundColor: prod.accentHex || '#D9232E' }} />
                                       <span className="font-black text-sm truncate">{prod.name}</span>
                                     </div>
-                                    <p className="text-[11px] font-semibold text-on-surface-variant mt-0.5">
+                                    <p className="text-[11px] font-semibold text-on-surface-variant mt-0.5 tabular-nums">
                                       Slide #{pIdx + 1} · {prod.category}
                                     </p>
                                   </div>
@@ -3565,7 +3565,7 @@ export default function Admin() {
                                     disabled={pIdx === 0}
                                     onClick={() => handleMoveProduct(pIdx, 'up')}
                                     title="Move slide earlier"
-                                    className="p-2 rounded-lg bg-white border border-outline-variant/20 hover:text-primary disabled:opacity-30"
+                                    className="p-2 rounded-lg bg-white border border-neutral-200 hover:text-primary disabled:opacity-30"
                                   >
                                     <ArrowUp size={14} />
                                   </button>
@@ -3574,7 +3574,7 @@ export default function Admin() {
                                     disabled={pIdx === pArr.length - 1}
                                     onClick={() => handleMoveProduct(pIdx, 'down')}
                                     title="Move slide later"
-                                    className="p-2 rounded-lg bg-white border border-outline-variant/20 hover:text-primary disabled:opacity-30"
+                                    className="p-2 rounded-lg bg-white border border-neutral-200 hover:text-primary disabled:opacity-30"
                                   >
                                     <ArrowDown size={14} />
                                   </button>
@@ -3595,7 +3595,7 @@ export default function Admin() {
                                     type="button"
                                     onClick={() => handleDeleteProduct(pIdx)}
                                     title="Delete Product"
-                                    className="p-2 rounded-lg bg-white border border-outline-variant/20 text-error hover:bg-red-50 transition-colors"
+                                    className="p-2 rounded-lg bg-white border border-neutral-200 text-error hover:bg-red-50 transition-colors"
                                   >
                                     <Trash2 size={14} />
                                   </button>
@@ -3604,20 +3604,20 @@ export default function Admin() {
 
                               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-bold uppercase text-on-surface-variant">Product Name</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">Product Name</label>
                                   <input
                                     type="text"
                                     value={prod.name}
                                     onChange={e => handleProductFieldChange(pIdx, 'name', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-bold uppercase text-on-surface-variant">Product Line</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">Product Line</label>
                                   <select
                                     value={prod.category}
                                     onChange={e => handleProductFieldChange(pIdx, 'category', e.target.value as DairyProductCategory)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                                   >
                                     <option value="UHT Long-Life Milk">UHT Long-Life Milk</option>
                                     <option value="Fresh Yogurts">Fresh Yogurts</option>
@@ -3625,43 +3625,43 @@ export default function Admin() {
                                   </select>
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-bold uppercase text-on-surface-variant">Accent Label</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">Accent Label</label>
                                   <input
                                     type="text"
                                     value={prod.accentLabel}
                                     onChange={e => handleProductFieldChange(pIdx, 'accentLabel', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-bold uppercase text-on-surface-variant">Accent Color (Auto from Photo)</label>
-                                  <div className="flex items-center gap-1.5 bg-white rounded-lg px-2 py-1">
+                                  <label className="text-xs font-semibold text-on-surface-variant">Accent Color (Auto from Photo)</label>
+                                  <div className="flex items-center gap-1.5 bg-white border border-neutral-200 rounded-lg px-2 py-1">
                                     <input
                                       type="color"
                                       value={prod.accentHex || '#D9232E'}
                                       onChange={e => handleProductFieldChange(pIdx, 'accentHex', e.target.value)}
-                                      className="w-7 h-7 rounded border-none cursor-pointer bg-transparent shrink-0"
+                                      className="w-7 h-7 rounded border-0 cursor-pointer bg-transparent shrink-0"
                                     />
                                     <input
                                       type="text"
                                       value={prod.accentHex || '#D9232E'}
                                       onChange={e => handleProductFieldChange(pIdx, 'accentHex', e.target.value)}
-                                      className="w-full text-xs font-mono font-bold border-none bg-transparent focus:ring-0"
+                                      className="w-full text-xs font-mono font-bold border-0 bg-transparent focus:ring-0"
                                     />
                                     <button
                                       type="button"
                                       onClick={() => syncProductAccentFromImage(prod.id, prod.category, prod.imageUrl, true)}
                                       disabled={extractingProductId === prod.id}
                                       title="Auto-pick accent color from product photo"
-                                      className="px-2 py-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
+                                      className="px-2 py-1 rounded-md bg-neutral-100 border border-neutral-200 hover:border-primary/40 text-primary text-[11px] font-bold inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
                                     >
-                                      <Sparkles size={11} className={extractingProductId === prod.id ? 'animate-spin' : ''} />
+                                      <Palette size={12} className={extractingProductId === prod.id ? 'animate-spin' : ''} />
                                       Auto
                                     </button>
                                   </div>
                                   {productPalettes[prod.id]?.length > 0 && (
                                     <div className="flex items-center gap-1.5 pt-1">
-                                      <span className="text-[9px] font-bold text-on-surface-variant uppercase">Photo Palette:</span>
+                                      <span className="text-[11px] font-semibold text-on-surface-variant">Photo Palette:</span>
                                       {productPalettes[prod.id].map((hex) => (
                                         <button
                                           key={hex}
@@ -3669,7 +3669,7 @@ export default function Admin() {
                                           onClick={() => handleProductFieldChange(pIdx, 'accentHex', hex)}
                                           title={`Use ${hex} from photo`}
                                           className={cn(
-                                            'w-4 h-4 rounded-full border transition-transform hover:scale-110 cursor-pointer',
+                                            'w-4 h-4 rounded-sm border transition-transform hover:scale-110 cursor-pointer',
                                             (prod.accentHex || '').toUpperCase() === hex.toUpperCase()
                                               ? 'ring-2 ring-primary ring-offset-1 border-white'
                                               : 'border-black/15'
@@ -3684,32 +3684,32 @@ export default function Admin() {
 
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-bold uppercase text-on-surface-variant">Pack Sizes</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">Pack Sizes</label>
                                   <input
                                     type="text"
                                     value={prod.packSizes}
                                     onChange={e => handleProductFieldChange(pIdx, 'packSizes', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border-none"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
                                     placeholder="e.g. 250 ml · 500 ml · 1 L"
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-bold uppercase text-on-surface-variant">Shelf Life</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">Shelf Life</label>
                                   <input
                                     type="text"
                                     value={prod.shelfLife}
                                     onChange={e => handleProductFieldChange(pIdx, 'shelfLife', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border-none"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
                                     placeholder="e.g. 6 Months Ambient"
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-bold uppercase text-on-surface-variant">Storage Type</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">Storage Type</label>
                                   <input
                                     type="text"
                                     value={prod.storageType || ''}
                                     onChange={e => handleProductFieldChange(pIdx, 'storageType', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border-none"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
                                     placeholder="e.g. Keep Refrigerated 2–4 °C"
                                   />
                                 </div>
@@ -3717,16 +3717,16 @@ export default function Admin() {
 
                               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                                 <div className="md:col-span-5 space-y-1">
-                                  <label className="text-[10px] font-bold uppercase text-on-surface-variant">Tagline</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">Tagline</label>
                                   <input
                                     type="text"
                                     value={prod.tagline}
                                     onChange={e => handleProductFieldChange(pIdx, 'tagline', e.target.value)}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border-none"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
                                   />
                                 </div>
                                 <div className="md:col-span-3 space-y-1">
-                                  <label className="text-[10px] font-bold uppercase text-on-surface-variant">Quick Photo Preset</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">Quick Photo Preset</label>
                                   <select
                                     value={PRODUCT_IMAGE_PRESETS.some(p => p.value === (prod.imageUrl || '')) ? (prod.imageUrl || '') : '__custom__'}
                                     onChange={e => {
@@ -3735,7 +3735,7 @@ export default function Admin() {
                                         syncProductAccentFromImage(prod.id, prod.category, e.target.value, true);
                                       }
                                     }}
-                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border-none"
+                                    className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                                   >
                                     {PRODUCT_IMAGE_PRESETS.map(preset => (
                                       <option key={preset.label} value={preset.value}>{preset.label}</option>
@@ -3746,7 +3746,7 @@ export default function Admin() {
                                   </select>
                                 </div>
                                 <div className="md:col-span-4 space-y-1">
-                                  <label className="text-[10px] font-bold uppercase text-on-surface-variant">Image Path / URL or Upload</label>
+                                  <label className="text-xs font-semibold text-on-surface-variant">Image Path / URL or Upload</label>
                                   <div className="flex items-center gap-2">
                                     <input
                                       type="text"
@@ -3754,10 +3754,10 @@ export default function Admin() {
                                       onChange={e => handleProductFieldChange(pIdx, 'imageUrl', e.target.value)}
                                       onBlur={e => syncProductAccentFromImage(prod.id, prod.category, e.target.value, true)}
                                       placeholder="./assets/aistudio/... or https://..."
-                                      className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border-none"
+                                      className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-neutral-200"
                                     />
                                     <label
-                                      className="px-2.5 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-primary/5 border border-outline-variant/20 cursor-pointer shrink-0 inline-flex items-center gap-1"
+                                      className="px-2.5 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-neutral-50 border border-neutral-200 cursor-pointer shrink-0 inline-flex items-center gap-1"
                                       title="Upload custom product photo"
                                     >
                                       <Upload size={13} />
@@ -3774,12 +3774,12 @@ export default function Admin() {
                             </div>
                           ))}
                           {(settings.products || []).length === 0 && (
-                            <div className="p-8 rounded-2xl bg-surface-container-low text-center space-y-2">
+                            <div className="p-8 rounded-xl bg-neutral-50 border border-neutral-200 text-center space-y-2">
                               <p className="text-sm font-bold text-on-surface-variant">No products in catalog yet.</p>
                               <button
                                 type="button"
                                 onClick={handleAddProduct}
-                                className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider inline-flex items-center gap-1.5"
+                                className="px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5"
                               >
                                 <Plus size={14} /> Add First Product
                               </button>
@@ -3797,7 +3797,7 @@ export default function Admin() {
                         <div className="space-y-5">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                              <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                 Wholesale Section Copy &amp; Contacts ({inquiries.filter(i => i.status === 'New').length} New Inquiries)
                               </h4>
                               <p className="text-xs text-on-surface-variant mt-0.5">
@@ -3810,7 +3810,7 @@ export default function Admin() {
                                 setActiveSectionModalId(null);
                                 handleTabChange('inquiries');
                               }}
-                              className="px-3.5 py-2 rounded-xl bg-surface-container-low hover:bg-primary/10 text-primary text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto"
+                              className="px-3.5 py-2 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto"
                             >
                               <PackageCheck size={14} /> Open Inquiries Inbox ({inquiries.length})
                             </button>
@@ -3818,91 +3818,91 @@ export default function Admin() {
 
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-on-surface-variant">Eyebrow</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Eyebrow</label>
                               <input
                                 type="text"
                                 value={wholesaleCopy.eyebrow || ''}
                                 onChange={e => updateHomepageContent('wholesale', prev => ({ ...prev, eyebrow: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1.5 md:col-span-2">
-                              <label className="text-xs font-bold text-on-surface-variant">Headline</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Headline</label>
                               <input
                                 type="text"
                                 value={wholesaleCopy.headline || ''}
                                 onChange={e => updateHomepageContent('wholesale', prev => ({ ...prev, headline: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                               />
                             </div>
                           </div>
 
                           <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-on-surface-variant">Description</label>
+                            <label className="text-xs font-semibold text-on-surface-variant">Description</label>
                             <textarea
                               rows={2}
                               value={wholesaleCopy.description || ''}
                               onChange={e => updateHomepageContent('wholesale', prev => ({ ...prev, description: e.target.value }))}
-                              className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-medium resize-none"
+                              className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium resize-none"
                             />
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-on-surface-variant">Form Footer Note</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Form Footer Note</label>
                               <input
                                 type="text"
                                 value={wholesaleCopy.footerNote || ''}
                                 onChange={e => updateHomepageContent('wholesale', prev => ({ ...prev, footerNote: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-medium"
+                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-medium"
                               />
                             </div>
                             <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-on-surface-variant">Submit Button Label</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Submit Button Label</label>
                               <input
                                 type="text"
                                 value={wholesaleCopy.submitButtonLabel || ''}
                                 onChange={e => updateHomepageContent('wholesale', prev => ({ ...prev, submitButtonLabel: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                               />
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-outline-variant/15">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-neutral-200">
                             <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-on-surface-variant">Wholesale Desk Email</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">Wholesale Desk Email</label>
                               <input
                                 type="email"
                                 value={settings.wholesaleEmail || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, wholesaleEmail: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-on-surface-variant">HQ Phone</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">HQ Phone</label>
                               <input
                                 type="text"
                                 value={settings.supportPhone || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, supportPhone: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                               />
                             </div>
                             <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-on-surface-variant">HQ Address</label>
+                              <label className="text-xs font-semibold text-on-surface-variant">HQ Address</label>
                               <input
                                 type="text"
                                 value={settings.companyAddress || ''}
                                 onChange={e => updateSettingsDraft(prev => ({ ...prev, companyAddress: e.target.value }))}
-                                className="w-full px-3.5 py-2.5 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                               />
                             </div>
                           </div>
 
                           {inquiries.length > 0 && (
                             <div className="space-y-2 pt-2">
-                              <p className="text-[11px] font-black uppercase tracking-wider text-on-surface-variant">Recent Inquiries</p>
+                              <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Recent Inquiries</p>
                               {inquiries.slice(0, 3).map(inq => (
-                                <div key={inq.id} className="p-3 rounded-xl bg-surface-container-low flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div key={inq.id} className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                                   <div>
                                     <span className="font-black text-on-surface">{inq.businessName}</span>
                                     <span className="text-on-surface-variant"> · {inq.productFocus} · {inq.phoneOrEmail}</span>
@@ -3911,7 +3911,7 @@ export default function Admin() {
                                     <select
                                       value={inq.status || 'New'}
                                       onChange={e => handleInquiryStatus(inq.id, e.target.value as any)}
-                                      className="px-2 py-1 rounded-lg bg-white font-bold text-[11px] border-none"
+                                      className="px-2 py-1 rounded-md bg-white font-bold text-[11px] border border-neutral-200"
                                     >
                                       <option value="New">New</option>
                                       <option value="Contacted">Contacted</option>
@@ -3943,9 +3943,9 @@ export default function Admin() {
                       const liveLiters = livePublicStats ? livePublicStats.dailyLitersHq : (settings.impactMetrics?.dailyLitersHq ?? 45000);
                       return (
                         <div className="space-y-6">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-2xl bg-green-50 border border-green-200">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-xl bg-green-50 border border-green-200">
                             <div>
-                              <h4 className="text-xs font-black uppercase tracking-widest text-green-900">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-green-900">
                                 Impact Strip Key Figures — Auto-Fetched from Database
                               </h4>
                               <p className="text-xs text-green-800 mt-0.5">
@@ -3956,7 +3956,7 @@ export default function Admin() {
                               type="button"
                               onClick={handleSyncMetricsFromDb}
                               disabled={isSyncingStats}
-                              className="px-3.5 py-2 rounded-xl bg-white hover:bg-green-100 text-green-800 border border-green-300 font-bold text-xs inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0"
+                              className="px-3.5 py-2 rounded-lg bg-white hover:bg-green-100 text-green-800 border border-green-300 font-bold text-xs inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0"
                             >
                               <RefreshCw size={13} className={isSyncingStats ? 'animate-spin' : ''} />
                               {isSyncingStats ? 'Syncing...' : 'Refresh Live DB Now'}
@@ -3965,13 +3965,13 @@ export default function Admin() {
 
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {/* Active Farmers */}
-                            <div className="p-4 rounded-xl bg-surface-container-low space-y-2.5">
+                            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <input
                                   type="text"
                                   value={impactCopy.farmersLabel || ''}
                                   onChange={e => updateHomepageContent('impact', prev => ({ ...prev, farmersLabel: e.target.value }))}
-                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border-none"
+                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                 />
                                 <button
                                   type="button"
@@ -3985,7 +3985,7 @@ export default function Admin() {
                                     }))
                                   }
                                   className={cn(
-                                    'text-[10px] font-black uppercase px-2 py-1 rounded-full shrink-0',
+                                    'text-[11px] font-bold px-2 py-1 rounded-md shrink-0',
                                     settings.impactMetrics?.showActiveFarmers !== false
                                       ? 'bg-green-100 text-green-800'
                                       : 'bg-neutral-200 text-neutral-600'
@@ -3994,26 +3994,26 @@ export default function Admin() {
                                   {settings.impactMetrics?.showActiveFarmers !== false ? 'Visible' : 'Hidden'}
                                 </button>
                               </div>
-                              <div className="w-full px-3 py-2 bg-white rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
+                              <div className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
                                 <span>{formatNumber(liveFarmers, 0)}+</span>
-                                <span className="text-[10px] font-bold uppercase text-green-700">Live DB</span>
+                                <span className="text-[11px] font-bold text-green-700">Live DB</span>
                               </div>
                               <textarea
                                 rows={2}
                                 value={impactCopy.farmersDesc || ''}
                                 onChange={e => updateHomepageContent('impact', prev => ({ ...prev, farmersDesc: e.target.value }))}
-                                className="w-full px-2.5 py-1.5 bg-white border-none rounded-lg text-[11px] font-medium resize-none"
+                                className="w-full px-2.5 py-1.5 bg-white border border-neutral-200 rounded-lg text-[11px] font-medium resize-none"
                               />
                             </div>
 
                             {/* Collection Centers */}
-                            <div className="p-4 rounded-xl bg-surface-container-low space-y-2.5">
+                            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <input
                                   type="text"
                                   value={impactCopy.mccsLabel || ''}
                                   onChange={e => updateHomepageContent('impact', prev => ({ ...prev, mccsLabel: e.target.value }))}
-                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border-none"
+                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                 />
                                 <button
                                   type="button"
@@ -4027,7 +4027,7 @@ export default function Admin() {
                                     }))
                                   }
                                   className={cn(
-                                    'text-[10px] font-black uppercase px-2 py-1 rounded-full shrink-0',
+                                    'text-[11px] font-bold px-2 py-1 rounded-md shrink-0',
                                     settings.impactMetrics?.showActiveMccs !== false
                                       ? 'bg-green-100 text-green-800'
                                       : 'bg-neutral-200 text-neutral-600'
@@ -4036,26 +4036,26 @@ export default function Admin() {
                                   {settings.impactMetrics?.showActiveMccs !== false ? 'Visible' : 'Hidden'}
                                 </button>
                               </div>
-                              <div className="w-full px-3 py-2 bg-white rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
+                              <div className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
                                 <span>{formatNumber(liveMccs, 0)}</span>
-                                <span className="text-[10px] font-bold uppercase text-green-700">Live DB</span>
+                                <span className="text-[11px] font-bold text-green-700">Live DB</span>
                               </div>
                               <textarea
                                 rows={2}
                                 value={impactCopy.mccsDesc || ''}
                                 onChange={e => updateHomepageContent('impact', prev => ({ ...prev, mccsDesc: e.target.value }))}
-                                className="w-full px-2.5 py-1.5 bg-white border-none rounded-lg text-[11px] font-medium resize-none"
+                                className="w-full px-2.5 py-1.5 bg-white border border-neutral-200 rounded-lg text-[11px] font-medium resize-none"
                               />
                             </div>
 
                             {/* Liters Processed Daily at HQ */}
-                            <div className="p-4 rounded-xl bg-surface-container-low space-y-2.5">
+                            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <input
                                   type="text"
                                   value={impactCopy.litersLabel || ''}
                                   onChange={e => updateHomepageContent('impact', prev => ({ ...prev, litersLabel: e.target.value }))}
-                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border-none"
+                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                 />
                                 <button
                                   type="button"
@@ -4069,7 +4069,7 @@ export default function Admin() {
                                     }))
                                   }
                                   className={cn(
-                                    'text-[10px] font-black uppercase px-2 py-1 rounded-full shrink-0',
+                                    'text-[11px] font-bold px-2 py-1 rounded-md shrink-0',
                                     settings.impactMetrics?.showDailyLitersHq !== false
                                       ? 'bg-green-100 text-green-800'
                                       : 'bg-neutral-200 text-neutral-600'
@@ -4078,68 +4078,68 @@ export default function Admin() {
                                   {settings.impactMetrics?.showDailyLitersHq !== false ? 'Visible' : 'Hidden'}
                                 </button>
                               </div>
-                              <div className="w-full px-3 py-2 bg-white rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
+                              <div className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
                                 <span>{formatNumber(liveLiters, 0)}+ L</span>
-                                <span className="text-[10px] font-bold uppercase text-green-700">Live DB</span>
+                                <span className="text-[11px] font-bold text-green-700">Live DB</span>
                               </div>
                               <textarea
                                 rows={2}
                                 value={impactCopy.litersDesc || ''}
                                 onChange={e => updateHomepageContent('impact', prev => ({ ...prev, litersDesc: e.target.value }))}
-                                className="w-full px-2.5 py-1.5 bg-white border-none rounded-lg text-[11px] font-medium resize-none"
+                                className="w-full px-2.5 py-1.5 bg-white border border-neutral-200 rounded-lg text-[11px] font-medium resize-none"
                               />
                             </div>
                           </div>
 
                           {/* Footer Quick Actions & HQ Contacts */}
-                          <div className="pt-4 border-t border-outline-variant/15 space-y-3">
-                            <h4 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+                          <div className="pt-4 border-t border-neutral-200 space-y-3">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                               Red Footer Quick Actions &amp; Official Contacts
                             </h4>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Wholesale Quick Action Label</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Wholesale Quick Action Label</label>
                                 <input
                                   type="text"
                                   value={footerCopy.wholesaleCtaLabel || ''}
                                   onChange={e => updateHomepageContent('footer', prev => ({ ...prev, wholesaleCtaLabel: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Support Desk Prefix</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Support Desk Prefix</label>
                                 <input
                                   type="text"
                                   value={footerCopy.supportDeskPrefix || ''}
                                   onChange={e => updateHomepageContent('footer', prev => ({ ...prev, supportDeskPrefix: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Support Desk Phone</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Support Desk Phone</label>
                                 <input
                                   type="text"
                                   value={settings.supportPhone || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, supportPhone: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">Official Email</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">Official Email</label>
                                 <input
                                   type="email"
                                   value={settings.supportEmail || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, supportEmail: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                               <div className="space-y-1 sm:col-span-2">
-                                <label className="text-[10px] font-bold uppercase text-on-surface-variant">HQ Physical &amp; Postal Address</label>
+                                <label className="text-xs font-semibold text-on-surface-variant">HQ Physical &amp; Postal Address</label>
                                 <input
                                   type="text"
                                   value={settings.companyAddress || ''}
                                   onChange={e => updateSettingsDraft(prev => ({ ...prev, companyAddress: e.target.value }))}
-                                  className="w-full px-3 py-2 bg-surface-container-low border-none rounded-xl text-xs font-bold"
+                                  className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-bold"
                                 />
                               </div>
                             </div>
@@ -4150,15 +4150,15 @@ export default function Admin() {
                   </div>
 
                   {/* Modal Footer */}
-                  <div className="p-3.5 sm:p-6 border-t border-outline-variant/15 bg-surface-container-low flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
-                    <span className="text-[11px] sm:text-xs text-on-surface-variant font-medium hidden sm:inline">
+                  <div className="p-4 sm:p-5 border-t border-neutral-200 bg-neutral-50 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+                    <span className="text-xs text-on-surface-variant font-medium hidden sm:inline">
                       Changes are saved directly to the live Jamukaya database.
                     </span>
                     <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-3 w-full sm:w-auto sm:ml-auto">
                       <button
                         type="button"
                         onClick={() => setActiveSectionModalId(null)}
-                        className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white border border-outline-variant/20 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors text-center"
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-white border border-neutral-200 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors text-center"
                       >
                         Cancel
                       </button>
@@ -4166,7 +4166,7 @@ export default function Admin() {
                         type="button"
                         disabled={isSavingHomepage}
                         onClick={() => handleSaveHomepage(undefined, true)}
-                        className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider inline-flex items-center gap-2 shadow-lg hover:shadow-primary/25 transition-all disabled:opacity-50"
+                        className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-lg bg-primary text-white text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-all disabled:opacity-50"
                       >
                         <Save size={15} />
                         {isSavingHomepage ? 'Saving Live...' : 'Save & Publish Changes'}
@@ -4183,16 +4183,16 @@ export default function Admin() {
       {/* Dedicated System Settings Function */}
       {activeTab === 'settings' && (
         <div className="space-y-6">
-          <div className="bg-white p-6 rounded-2xl border border-outline-variant/20 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-primary/10 rounded-xl text-primary">
-                <Settings size={28} />
+              <div className="p-3 bg-neutral-100 border border-neutral-200 rounded-lg text-primary">
+                <Settings size={24} />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xl font-bold">System Settings &amp; Branding</h2>
                   {hasUnsavedConfig && (
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800">
                       Unsaved Changes
                     </span>
                   )}
@@ -4222,7 +4222,7 @@ export default function Admin() {
             <div className="lg:col-span-2 space-y-6">
               {/* Role Simulation for Admins */}
               {isActualAdmin && (
-                <div className="bg-amber-50 p-6 rounded-2xl border border-amber-200">
+                <div className="bg-amber-50 p-6 rounded-xl border border-amber-200">
                   <div className="flex items-center gap-3 mb-4">
                     <div className="p-2 bg-amber-100 rounded-lg text-amber-700">
                       <UserCog size={20} />
@@ -4237,7 +4237,7 @@ export default function Admin() {
                       onClick={() => handleRoleOverride(null)}
                       className={cn(
                         "px-4 py-2 rounded-lg text-xs font-bold transition-all",
-                        !profile.roleOverride ? "bg-amber-700 text-white shadow-md" : "bg-white text-amber-700 border border-amber-200"
+                        !profile.roleOverride ? "bg-amber-700 text-white shadow-sm" : "bg-white text-amber-700 border border-amber-200"
                       )}
                     >
                       Default
@@ -4248,7 +4248,7 @@ export default function Admin() {
                         onClick={() => handleRoleOverride(role)}
                         className={cn(
                           "px-4 py-2 rounded-lg text-xs font-bold transition-all",
-                          profile.roleOverride === role ? "bg-amber-700 text-white shadow-md" : "bg-white text-amber-700 border border-amber-200"
+                          profile.roleOverride === role ? "bg-amber-700 text-white shadow-sm" : "bg-white text-amber-700 border border-amber-200"
                         )}
                       >
                         {role}
@@ -4258,101 +4258,101 @@ export default function Admin() {
                 </div>
               )}
 
-              <form onSubmit={handleSaveSettings} className="bg-white rounded-2xl border border-outline-variant/20 shadow-sm p-6 sm:p-8 space-y-8">
+              <form onSubmit={handleSaveSettings} className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6 sm:p-8 space-y-8">
                 {/* Core System & Rates */}
                 <div className="space-y-4">
-                  <h3 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">Core System &amp; Official Contacts</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Core System &amp; Official Contacts</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-on-surface-variant">System Name</label>
+                      <label className="text-xs font-semibold text-on-surface-variant">System Name</label>
                       <input 
                         type="text" 
                         value={settings.systemName} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, systemName: e.target.value}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border-none rounded-xl text-sm font-bold"
+                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
                         required
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-on-surface-variant">Company Name</label>
+                      <label className="text-xs font-semibold text-on-surface-variant">Company Name</label>
                       <input 
                         type="text" 
                         value={settings.companyName} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, companyName: e.target.value}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border-none rounded-xl text-sm font-bold"
+                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
                         required
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-on-surface-variant">Milk Drop-Off Price (TSh / Liter)</label>
+                      <label className="text-xs font-semibold text-on-surface-variant">Milk Drop-Off Price (TSh / Liter)</label>
                       <input 
                         type="number" 
                         value={settings.milkPrice} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, milkPrice: Number(e.target.value)}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border-none rounded-xl text-sm font-bold"
+                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold tabular-nums"
                         required
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-on-surface-variant">MCC Support Desk Phone</label>
+                      <label className="text-xs font-semibold text-on-surface-variant">MCC Support Desk Phone</label>
                       <input 
                         type="text" 
                         value={settings.supportPhone || ''} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, supportPhone: e.target.value}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border-none rounded-xl text-sm font-bold"
+                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-on-surface-variant">Support Email</label>
+                      <label className="text-xs font-semibold text-on-surface-variant">Support Email</label>
                       <input 
                         type="email" 
                         value={settings.supportEmail} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, supportEmail: e.target.value}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border-none rounded-xl text-sm font-bold"
+                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
                         required
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-on-surface-variant">Wholesale Inquiries Email</label>
+                      <label className="text-xs font-semibold text-on-surface-variant">Wholesale Inquiries Email</label>
                       <input 
                         type="email" 
                         value={settings.wholesaleEmail || ''} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, wholesaleEmail: e.target.value}))}
-                        className="w-full px-4 py-3 bg-surface-container-low border-none rounded-xl text-sm font-bold"
+                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
                       />
                     </div>
                     <div className="space-y-1.5 md:col-span-2">
-                      <label className="text-xs font-bold text-on-surface-variant">Company / HQ Address</label>
+                      <label className="text-xs font-semibold text-on-surface-variant">Company / HQ Address</label>
                       <input 
                         type="text" 
                         value={settings.companyAddress || ''} 
                         onChange={e => updateSettingsDraft(prev => ({...prev, companyAddress: e.target.value}))}
                         placeholder="P.O Box 71. Ibadakuli, Mwanza Road, Shinyanya - Tanzania"
-                        className="w-full px-4 py-3 bg-surface-container-low border-none rounded-xl text-sm font-bold"
+                        className="w-full px-4 py-3 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-bold"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Appearance & Branding */}
-                <div className="pt-6 border-t border-outline-variant/10 space-y-4">
-                  <h3 className="text-xs font-black uppercase tracking-widest text-on-surface-variant">Appearance &amp; Branding</h3>
+                <div className="pt-6 border-t border-neutral-200 space-y-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Appearance &amp; Branding</h3>
                   <div className="grid grid-cols-1 gap-4">
-                    <div className="p-4 bg-surface-container-low rounded-xl border border-outline-variant/10">
+                    <div className="p-4 bg-neutral-50 rounded-xl border border-neutral-200">
                       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-4">
                         <span className="text-xs font-bold">Standard Logo (Red — Top Nav Bar)</span>
                         <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'logoRed')} className="text-xs max-w-full w-full sm:w-auto" />
                       </div>
                       {(settings.logoRed || settings.logoUrl) && <img src={settings.logoRed || settings.logoUrl} className="h-10 object-contain" />}
                     </div>
-                    <div className="p-4 bg-red-600 rounded-xl">
+                    <div className="p-4 bg-primary rounded-xl">
                       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-4 text-white">
                         <span className="text-xs font-bold">Reverse Logo (White — Red Footer)</span>
                         <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'logoWhite')} className="text-xs max-w-full w-full sm:w-auto" />
                       </div>
                       {(settings.logoWhite || settings.logoUrl) && <img src={settings.logoWhite || settings.logoUrl} className="h-10 object-contain" />}
                     </div>
-                    <div className="p-4 bg-surface-container-low rounded-xl border border-outline-variant/10">
+                    <div className="p-4 bg-neutral-50 rounded-xl border border-neutral-200">
                       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-4">
                         <span className="text-xs font-bold">Login Background Image</span>
                         <input type="file" accept="image/*" onChange={e => handleFileUpload(e, 'loginBgUrl')} className="text-xs max-w-full w-full sm:w-auto" />
@@ -4362,11 +4362,11 @@ export default function Admin() {
                   </div>
                 </div>
 
-                <div className="pt-6 border-t border-outline-variant/10">
+                <div className="pt-6 border-t border-neutral-200">
                   <button 
                     type="submit" 
                     disabled={isSavingSettings}
-                    className="w-full bg-primary text-white font-black py-4 rounded-2xl shadow-xl hover:shadow-primary/30 transition-all disabled:opacity-50"
+                    className="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-sm transition-all disabled:opacity-50"
                   >
                     {isSavingSettings ? 'Saving System Settings...' : 'Save System Settings'}
                   </button>
@@ -4376,42 +4376,42 @@ export default function Admin() {
 
             <div className="space-y-6">
               {/* Role Permissions Section */}
-              <div className="bg-white rounded-2xl border border-outline-variant/20 shadow-sm p-6 space-y-6">
-                <div className="flex items-center gap-2 text-indigo-600">
+              <div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6 space-y-6">
+                <div className="flex items-center gap-2 text-primary">
                   <Shield size={20} />
-                  <h3 className="font-bold">Role Access</h3>
+                  <h3 className="font-bold text-on-surface">Role Access</h3>
                 </div>
                 <select 
                   value={selectedRoleForPerms} 
                   onChange={e => setSelectedRoleForPerms(e.target.value)}
-                  className="w-full bg-surface-container-low border-none rounded-xl p-3 text-sm font-bold"
+                  className="w-full bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-bold"
                 >
                   {roles.map(role => <option key={role} value={role}>{role}</option>)}
                 </select>
 
-                <div className="max-h-[500px] overflow-y-auto space-y-4 pr-2 custom-scrollbar-light">
-                  <h4 className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest">Page Visibility</h4>
+                <div className="max-h-[500px] overflow-y-auto space-y-3 pr-2 custom-scrollbar-light">
+                  <h4 className="text-xs font-bold uppercase text-on-surface-variant tracking-wider">Page Visibility</h4>
                   {pages.map(page => (
-                    <label key={page} className="flex items-center justify-between p-3 bg-surface-container-low rounded-xl cursor-pointer">
+                    <label key={page} className="flex items-center justify-between p-3 bg-neutral-50 border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-100/70">
                       <span className="text-xs font-bold">{page}</span>
                       <input 
                         type="checkbox" 
                         checked={!!rolePermissions[selectedRoleForPerms]?.pages?.[page]}
                         onChange={() => togglePermission(selectedRoleForPerms, 'pages', page)}
-                        className="rounded text-indigo-600"
+                        className="rounded border-neutral-300 text-primary"
                       />
                     </label>
                   ))}
 
-                  <h4 className="text-[10px] font-black uppercase text-on-surface-variant tracking-widest mt-6">Dashboard Functions</h4>
+                  <h4 className="text-xs font-bold uppercase text-on-surface-variant tracking-wider mt-6">Dashboard Functions</h4>
                   {widgets.map(widget => (
-                    <label key={widget} className="flex items-center justify-between p-3 bg-surface-container-low rounded-xl cursor-pointer">
+                    <label key={widget} className="flex items-center justify-between p-3 bg-neutral-50 border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-100/70">
                       <span className="text-xs font-bold">{widget}</span>
                       <input 
                         type="checkbox" 
                         checked={!!rolePermissions[selectedRoleForPerms]?.dashboard?.[widget]}
                         onChange={() => togglePermission(selectedRoleForPerms, 'dashboard', widget)}
-                        className="rounded text-indigo-600"
+                        className="rounded border-neutral-300 text-primary"
                       />
                     </label>
                   ))}
@@ -4420,7 +4420,7 @@ export default function Admin() {
                 <button 
                   onClick={handleSavePermissions}
                   disabled={isSavingPerms}
-                  className="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl shadow-lg disabled:opacity-50"
+                  className="w-full bg-primary text-white font-bold py-3 rounded-lg shadow-sm disabled:opacity-50"
                 >
                   Save Access
                 </button>

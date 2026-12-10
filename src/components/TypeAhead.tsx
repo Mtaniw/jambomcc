@@ -88,7 +88,7 @@ export function TypeAhead<T>({
           disabled={disabled}
           required={required}
           className={cn(
-            "w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-9 pr-9 py-2 focus:ring-2 focus:ring-primary/20 transition-all",
+            "w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-9 pr-9 py-2 focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-colors",
             disabled && "opacity-50 cursor-not-allowed"
           )}
         />
@@ -105,17 +105,17 @@ export function TypeAhead<T>({
       </div>
 
       {isOpen && filteredItems.length > 0 && (
-        <div className="absolute z-[100] w-full max-w-full mt-1 bg-white border border-outline-variant/20 rounded-xl shadow-xl max-h-48 sm:max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute z-[100] w-full max-w-full mt-1 bg-white border border-neutral-200 rounded-xl shadow-xl max-h-48 sm:max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
           {filteredItems.map((item, index) => (
             <button
               key={index}
               type="button"
               onClick={() => handleSelect(item)}
-              className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-outline-variant/5 last:border-none"
+              className="w-full text-left px-4 py-2.5 hover:bg-neutral-50 transition-colors border-b border-neutral-100 last:border-none"
             >
-              <p className="font-bold text-sm text-on-surface">{labelExtractor(item)}</p>
+              <p className="font-semibold text-sm text-on-surface">{labelExtractor(item)}</p>
               {subLabelExtractor && (
-                <p className="text-[10px] text-on-surface-variant uppercase tracking-wider font-medium mt-0.5">
+                <p className="text-xs text-on-surface-variant font-medium mt-0.5 tabular-nums">
                   {subLabelExtractor(item)}
                 </p>
               )}
@@ -125,8 +125,8 @@ export function TypeAhead<T>({
       )}
 
       {isOpen && searchTerm && filteredItems.length === 0 && (
-        <div className="absolute z-[100] w-full mt-1 bg-white border border-outline-variant/20 rounded-lg shadow-xl p-4 text-center animate-in fade-in zoom-in-95 duration-100">
-          <p className="text-xs text-on-surface-variant italic">No matches found</p>
+        <div className="absolute z-[100] w-full mt-1 bg-white border border-neutral-200 rounded-lg shadow-xl p-4 text-center animate-in fade-in zoom-in-95 duration-100">
+          <p className="text-xs text-on-surface-variant">No matches found</p>
         </div>
       )}
     </div>

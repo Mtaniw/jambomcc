@@ -39,36 +39,36 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 overscroll-contain">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-on-surface/40 backdrop-blur-sm animate-in fade-in duration-200"
+        className="absolute inset-0 bg-neutral-950/50 animate-in fade-in duration-200"
         onClick={onClose}
       />
       
       {/* Modal Content */}
       <div className={cn(
-        "relative bg-white rounded-2xl sm:rounded-[2rem] w-full min-w-0 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[92dvh] sm:max-h-[90dvh]",
+        "relative bg-white rounded-xl sm:rounded-2xl border border-primary/20 w-full min-w-0 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[92dvh] sm:max-h-[90dvh]",
         maxWidth
       )}>
         {/* Header */}
-        <div className="px-3.5 py-3 sm:p-6 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-primary-container flex justify-between items-center gap-3 bg-gradient-to-r from-[#C0171A] to-[#98000b] text-white shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             {icon && (
-              <div className="p-1.5 sm:p-2 bg-primary/10 text-primary rounded-xl shrink-0">
+              <div className="p-2 bg-white/15 text-white border border-white/20 rounded-lg shrink-0">
                 {icon}
               </div>
             )}
-            <h2 className="text-sm sm:text-xl font-black tracking-tight text-on-surface uppercase leading-snug break-words">{title}</h2>
+            <h2 className="text-base sm:text-lg font-bold tracking-tight text-white leading-snug break-words">{title}</h2>
           </div>
           <button 
             onClick={onClose} 
-            className="p-1.5 sm:p-2 hover:bg-surface-container-high rounded-full transition-colors text-on-surface-variant hover:text-on-surface shrink-0"
+            className="p-1.5 sm:p-2 hover:bg-white/15 rounded-lg transition-colors text-white/85 hover:text-white shrink-0"
             aria-label="Close modal"
           >
-            <X size={20} className="sm:w-[22px] sm:h-[22px]" />
+            <X size={20} className="sm:w-[20px] sm:h-[20px]" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-3.5 sm:p-6 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar-light flex-1 min-h-0">
+        <div className="p-4 sm:p-6 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar-light flex-1 min-h-0">
           {children}
         </div>
       </div>

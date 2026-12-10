@@ -24,10 +24,15 @@ window.addEventListener('vite:preloadError', (event) => {
   reloadWithCacheBust(false);
 });
 
-// Suppress benign development errors from Vite/HMR
+// Suppress benign development & browser extension channel errors
 window.addEventListener('unhandledrejection', (event) => {
-  if (event.reason?.message?.includes('WebSocket closed without opened') || 
-      event.reason?.message?.includes('[vite] failed to connect to websocket')) {
+  const msg = String(event.reason?.message || event.reason || '');
+  if (
+    msg.includes('WebSocket closed without opened') ||
+    msg.includes('[vite] failed to connect to websocket') ||
+    msg.includes('Could not establish connection') ||
+    msg.includes('Receiving end does not exist')
+  ) {
     event.preventDefault();
     return;
   }

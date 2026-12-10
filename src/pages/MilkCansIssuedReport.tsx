@@ -120,9 +120,9 @@ export default function MilkCansIssuedReport() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <button onClick={() => navigate('/reports')} className="p-2 hover:bg-surface-container-low rounded-full transition-colors">
-          <ArrowLeft size={20} />
+      <div className="flex items-center gap-3">
+        <button onClick={() => navigate('/reports')} className="p-2 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors">
+          <ArrowLeft size={18} />
         </button>
         <div>
           <h1 className="text-2xl font-bold text-on-surface">Milk Cans Issued Report</h1>
@@ -131,30 +131,30 @@ export default function MilkCansIssuedReport() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-6 rounded-xl border border-outline-variant/20 shadow-sm">
-          <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Total Issued</p>
-          <p className="text-2xl font-black text-primary">{stats.totalIssued}</p>
+        <div className="bg-white p-5 rounded-xl border border-primary/20 border-t-4 border-t-primary shadow-sm">
+          <p className="text-xs font-semibold text-on-surface-variant mb-1">Total Issued</p>
+          <p className="text-2xl font-extrabold text-primary tabular-nums">{stats.totalIssued}</p>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-outline-variant/20 shadow-sm">
-          <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Total Returned</p>
-          <p className="text-2xl font-black text-green-600">{stats.totalReturned}</p>
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+          <p className="text-xs font-semibold text-on-surface-variant mb-1">Total Returned</p>
+          <p className="text-2xl font-extrabold text-green-700 tabular-nums">{stats.totalReturned}</p>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-outline-variant/20 shadow-sm">
-          <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Pending Returns</p>
-          <p className="text-2xl font-black text-error">{stats.pending}</p>
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+          <p className="text-xs font-semibold text-on-surface-variant mb-1">Pending Returns</p>
+          <p className="text-2xl font-extrabold text-error tabular-nums">{stats.pending}</p>
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
         <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-1">
-          <label className="text-[10px] font-bold uppercase opacity-60">Search Seller or Driver</label>
+          <label className="text-xs font-semibold text-on-surface-variant block">Search Seller or Driver</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
             <input 
               placeholder="Search seller or driver..." 
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 h-10 bg-surface-container-low border-none rounded-lg text-sm transition-colors focus:bg-surface-container-high"
+              className="w-full pl-10 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm transition-colors focus:bg-white"
             />
           </div>
         </div>
@@ -175,7 +175,7 @@ export default function MilkCansIssuedReport() {
           />
         </div>
         {isGlobalViewer && (
-          <select value={mccFilter} onChange={e => setMccFilter(e.target.value)} className="w-full sm:w-44 bg-surface-container-low border-none rounded-lg text-sm h-10 px-3">
+          <select value={mccFilter} onChange={e => setMccFilter(e.target.value)} className="w-full sm:w-44 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold h-10 px-3">
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
           </select>
@@ -190,20 +190,20 @@ export default function MilkCansIssuedReport() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left min-w-[640px]">
-          <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
+          <thead className="bg-primary/[0.06] text-[11px] uppercase tracking-wider text-[#98000b] font-bold border-b border-primary/20">
             <tr>
-              <th className="px-6 py-3">Date</th>
-              <th className="px-6 py-3">MCC</th>
-              <th className="px-6 py-3">Seller/Driver</th>
-              <th className="px-6 py-3">Quantity</th>
-              <th className="px-6 py-3">Status</th>
-              <th className="px-6 py-3">Issued By</th>
+              <th className="px-6 py-3.5">Date</th>
+              <th className="px-6 py-3.5">MCC</th>
+              <th className="px-6 py-3.5">Seller/Driver</th>
+              <th className="px-6 py-3.5">Quantity</th>
+              <th className="px-6 py-3.5">Status</th>
+              <th className="px-6 py-3.5">Issued By</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-outline-variant/10">
+          <tbody className="divide-y divide-neutral-200">
             {filteredRecords
               .sort((a, b) => {
                 const dateCompare = (b.dateIssued || '').localeCompare(a.dateIssued || '');
@@ -219,29 +219,29 @@ export default function MilkCansIssuedReport() {
                 return getTime(b.createdAt) - getTime(a.createdAt);
               })
               .map(rec => (
-              <tr key={rec.id} className="hover:bg-surface-container-lowest transition-colors">
-                <td className="px-6 py-4 text-sm">{safeFormat(rec.dateIssued, 'dd/MM/yyyy')}</td>
+              <tr key={rec.id} className="hover:bg-neutral-50 transition-colors">
+                <td className="px-6 py-4 text-sm tabular-nums">{safeFormat(rec.dateIssued, 'dd/MM/yyyy')}</td>
                 <td className="px-6 py-4 text-sm">{mccs.find(m => m.id === rec.mccId)?.name || 'Unknown'}</td>
                 <td className="px-6 py-4 text-sm font-bold">{rec.sellerName || rec.driverName || 'N/A'}</td>
-                <td className="px-6 py-4 text-sm font-black">{rec.quantity}</td>
+                <td className="px-6 py-4 text-sm font-bold tabular-nums">{rec.quantity}</td>
                 <td className="px-6 py-4">
                   <span className={cn(
-                    "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-tighter",
-                    rec.status === 'Taken' ? "bg-amber-100 text-amber-700" : "bg-green-100 text-green-700"
+                    "px-2.5 py-0.5 rounded-md text-[11px] font-bold",
+                    rec.status === 'Taken' ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-700"
                   )}>
                     {rec.status}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-sm opacity-60">{rec.issuedBy}</td>
+                <td className="px-6 py-4 text-sm text-on-surface-variant">{rec.issuedBy}</td>
               </tr>
             ))}
           </tbody>
         </table>
         </div>
         {filteredRecords.length === 0 && (
-          <div className="text-center py-20">
-            <Milk className="mx-auto text-outline-variant mb-4" size={48} />
-            <p className="text-on-surface-variant">No records found for the selected period.</p>
+          <div className="text-center py-16">
+            <Milk className="mx-auto text-neutral-400 mb-3" size={40} />
+            <p className="text-sm text-on-surface-variant">No records found for the selected period.</p>
           </div>
         )}
       </div>

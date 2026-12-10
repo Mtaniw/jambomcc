@@ -349,26 +349,28 @@ export default function Rejects() {
         )}
       </div>
 
-      {/* Summary Banner */}
-      <div className="bg-red-600 text-white p-5 rounded-[2rem] shadow-xl flex items-center justify-between overflow-hidden relative">
-        <div className="relative z-10">
-          <h2 className="text-[10px] font-bold opacity-80 uppercase tracking-widest mb-1">Total Milk Rejected</h2>
-          <p className="text-4xl font-black">{formatNumber(totalRejected, 1, true)} L</p>
-          <p className="text-[10px] mt-2 opacity-60 font-medium italic">Cumulative verification skip</p>
+      {/* Summary Card */}
+      <div className="bg-white p-5 rounded-xl border border-red-200 border-t-4 border-t-error shadow-sm flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xs font-semibold text-on-surface-variant mb-1">Total Milk Rejected</h2>
+          <p className="text-3xl font-black text-error tabular-nums">{formatNumber(totalRejected, 1, true)} L</p>
+          <p className="text-xs text-on-surface-variant mt-1">{filteredRecords.length} recorded rejections in selected period</p>
         </div>
-        <AlertTriangle className="absolute -right-6 -bottom-6 w-32 h-32 opacity-10 rotate-12" />
+        <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-error shrink-0">
+          <AlertTriangle size={24} />
+        </div>
       </div>
 
-      <div className="bg-white p-4 rounded-2xl sm:rounded-[2rem] border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
         <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
-          <label className="text-[9px] font-black uppercase text-on-surface-variant opacity-60 mb-2 block tracking-widest">Search Sellers</label>
+          <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">Search Sellers</label>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
             <input 
               placeholder="Search seller name..." 
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 bg-surface-container-low border-none rounded-lg text-sm h-10"
+              className="w-full pl-9 bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10"
             />
           </div>
         </div>
@@ -388,13 +390,13 @@ export default function Rejects() {
 
         {isGlobalViewer && (
           <div className="w-full sm:w-44">
-            <label className="text-[9px] font-black uppercase opacity-60 mb-2 block tracking-widest">MCC Filter</label>
+            <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">MCC Filter</label>
             <div className="flex items-center gap-2 relative">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" size={18} />
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" size={16} />
               <select 
                 value={mccFilter} 
                 onChange={e => setMccFilter(e.target.value)}
-                className="w-full pl-10 pr-3 py-2 bg-surface-container-low border-none rounded-lg text-sm font-bold h-10 appearance-none"
+                className="w-full pl-9 pr-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold h-10 appearance-none"
               >
                 <option value="all">All MCCs</option>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -404,14 +406,14 @@ export default function Rejects() {
         )}
 
         <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-end">
-          <button onClick={handlePrint} className="p-2 bg-white border border-outline-variant/30 rounded-xl hover:bg-surface-dim transition-colors" title="Print List">
-            <Printer size={20} />
+          <button onClick={handlePrint} className="p-2 bg-white border border-neutral-200 rounded-xl hover:bg-neutral-50 transition-colors" title="Print List">
+            <Printer size={18} />
           </button>
-          <button onClick={exportToExcel} className="p-2 bg-green-50 text-green-700 rounded-xl hover:bg-green-100 transition-colors" title="Export to Excel">
-            <FileSpreadsheet size={20} />
+          <button onClick={exportToExcel} className="p-2 bg-green-50 text-green-700 border border-green-200 rounded-xl hover:bg-green-100 transition-colors" title="Export to Excel">
+            <FileSpreadsheet size={18} />
           </button>
-          <button onClick={exportToPDF} className="p-2 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-colors" title="Export to PDF">
-            <FileText size={20} />
+          <button onClick={exportToPDF} className="p-2 bg-primary/10 text-primary border border-primary/20 rounded-xl hover:bg-primary/20 transition-colors" title="Export to PDF">
+            <FileText size={18} />
           </button>
         </div>
       </div>
@@ -428,13 +430,13 @@ export default function Rejects() {
         maxWidth="max-w-4xl"
       >
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3.5 sm:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3.5 sm:gap-5">
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">MCC Station</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">MCC Station</label>
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -448,7 +450,7 @@ export default function Rejects() {
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Seller / Supplier Name</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Seller / Supplier Name</label>
               <TypeAhead
                 items={sellers.filter(s => 
                   !formData.mccId || 
@@ -472,64 +474,64 @@ export default function Rejects() {
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Time of Rejection</label>
-              <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" required />
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Time of Rejection</label>
+              <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold tabular-nums" required />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Liters Rejected</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Liters Rejected</label>
               <div className="relative">
                 <input 
                   type="number" 
                   step="any" 
                   value={formData.litersRejected} 
                   onChange={e => setFormData({...formData, litersRejected: e.target.value})} 
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-4 pr-16 font-black" 
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-4 pr-16 font-bold" 
                   placeholder="0.00"
                   required 
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">Liters</div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-on-surface-variant pointer-events-none">Liters</div>
               </div>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Temp (°C)</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Temp (°C)</label>
               <div className="relative">
                 <input 
                   type="text" 
                   inputMode="decimal" 
                   value={formData.temp} 
                   onChange={e => setFormData({...formData, temp: e.target.value.replace(',', '.')})} 
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-4 pr-16 font-black" 
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-4 pr-12 font-bold" 
                   placeholder="---"
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">Celsius</div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-on-surface-variant pointer-events-none">°C</div>
               </div>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">pH / Acidity</label>
-              <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" placeholder="e.g. 6.7" />
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">pH / Acidity</label>
+              <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold" placeholder="e.g. 6.7" />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Rejection Reason</label>
-              <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black">
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Rejection Reason</label>
+              <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold">
                 {REJECTION_REASONS.map(r => <option key={r.code} value={r.code}>{r.code} - {r.reason}</option>)}
               </select>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Quality Test Performed</label>
-              <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black">
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Quality Test Performed</label>
+              <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold">
                 {TEST_CODES.map(t => <option key={t.code} value={t.code}>{t.code} - {t.name}</option>)}
               </select>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Action Taken</label>
-              <input value={formData.actionTaken} onChange={e => setFormData({...formData, actionTaken: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" required />
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Action Taken</label>
+              <input value={formData.actionTaken} onChange={e => setFormData({...formData, actionTaken: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-bold" required />
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Additional Remarks</label>
-            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" placeholder="Add any additional notes..." />
+            <label className="text-xs font-semibold text-on-surface-variant block mb-1">Additional Remarks</label>
+            <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" placeholder="Add any additional notes..." />
           </div>
-          <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
             {errorMessage && <span className="text-error font-bold text-xs flex items-center gap-2 sm:mr-auto bg-error/5 px-3 py-2 rounded-xl">
               <AlertTriangle size={14} /> {errorMessage}
             </span>}
@@ -539,19 +541,19 @@ export default function Rejects() {
                 setIsAdding(false);
                 setSelectedRecord(null);
               }}
-              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-colors text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
               disabled={isSubmitting}
-              className="w-full sm:w-auto bg-error text-white px-8 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-error/20 hover:shadow-error/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center justify-center gap-2"
+              className="w-full sm:w-auto bg-error text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
               ) : (
-                <Save size={18} />
+                <Save size={16} />
               )}
               {isSubmitting ? 'Saving...' : selectedRecord ? 'Update Record' : 'Save Reject Record'}
             </button>
@@ -559,14 +561,14 @@ export default function Rejects() {
         </form>
       </Modal>
 
-      <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left min-w-[740px]">
-          <thead className="bg-surface-container-low text-[9px] uppercase tracking-widest text-on-surface-variant font-black">
+          <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
             <tr>
-              <th className="px-5 py-2.5">#</th>
+              <th className="px-5 py-3">#</th>
               <th 
-                className="px-5 py-2.5 cursor-pointer hover:bg-surface-container-high transition-colors group"
+                className="px-5 py-3 cursor-pointer hover:bg-neutral-100 transition-colors group"
                 onClick={() => handleSort('date')}
               >
                 <div className="flex items-center gap-2">
@@ -574,10 +576,10 @@ export default function Rejects() {
                   <SortIcon field="date" />
                 </div>
               </th>
-              {isGlobalViewer && <th className="px-5 py-2.5">MCC</th>}
-              <th className="px-5 py-2.5">Seller</th>
+              {isGlobalViewer && <th className="px-5 py-3">MCC</th>}
+              <th className="px-5 py-3">Seller</th>
               <th 
-                className="px-5 py-2.5 cursor-pointer hover:bg-surface-container-high transition-colors group"
+                className="px-5 py-3 cursor-pointer hover:bg-neutral-100 transition-colors group"
                 onClick={() => handleSort('litersRejected')}
               >
                 <div className="flex items-center gap-2">
@@ -585,40 +587,40 @@ export default function Rejects() {
                   <SortIcon field="litersRejected" />
                 </div>
               </th>
-              <th className="px-5 py-2.5">Reason</th>
-              <th className="px-5 py-2.5">Test</th>
-              <th className="px-5 py-2.5">Action</th>
-              <th className="px-5 py-2.5 text-right">Actions</th>
+              <th className="px-5 py-3">Reason</th>
+              <th className="px-5 py-3">Test</th>
+              <th className="px-5 py-3">Action</th>
+              <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-outline-variant/5">
+          <tbody className="divide-y divide-neutral-100">
             {filteredRecords.map((rec, index) => (
-              <tr key={rec.id} className="hover:bg-surface-container-lowest transition-colors whitespace-nowrap">
-                <td className="px-5 py-2.5 text-[10px] font-black text-on-surface-variant opacity-30 text-center">{index + 1}</td>
-                <td className="px-5 py-2.5 text-[11px]">
-                  <div className="font-black">{safeFormat(rec.date, 'dd/MM/yyyy')}</div>
-                  <div className="text-[9px] opacity-60 flex items-center gap-1 font-bold"><Clock size={10} /> {rec.time}</div>
+              <tr key={rec.id} className="hover:bg-neutral-50 transition-colors whitespace-nowrap">
+                <td className="px-5 py-3 text-xs font-semibold text-on-surface-variant text-center tabular-nums">{index + 1}</td>
+                <td className="px-5 py-3 text-xs tabular-nums">
+                  <div className="font-bold">{safeFormat(rec.date, 'dd/MM/yyyy')}</div>
+                  <div className="text-[11px] text-on-surface-variant flex items-center gap-1 font-medium"><Clock size={11} /> {rec.time}</div>
                 </td>
                 {isGlobalViewer && (
-                  <td className="px-5 py-2.5 text-[10px] font-black uppercase text-primary tracking-tighter truncate max-w-[100px]">
+                  <td className="px-5 py-3 text-xs font-semibold text-primary truncate max-w-[110px]">
                     {mccs.find(m => m.id === rec.mccId)?.name || (mccs.some(m => m.name === rec.mccId) ? rec.mccId : 'Unknown')}
                   </td>
                 )}
-                <td className="px-5 py-2.5 text-xs font-black truncate max-w-[150px]">{rec.sellerName}</td>
-                <td className="px-5 py-2.5 text-[11px] font-black text-error">{formatNumber(rec.litersRejected, 1, true)} L</td>
-                <td className="px-5 py-2.5 text-[10px]">
-                  <span className="font-black text-primary">{rec.rejectionReason}</span>
-                  <p className="text-[9px] opacity-60 truncate max-w-[150px] font-bold uppercase tracking-tighter">
+                <td className="px-5 py-3 text-xs font-bold truncate max-w-[160px]">{rec.sellerName}</td>
+                <td className="px-5 py-3 text-xs font-bold text-error tabular-nums">{formatNumber(rec.litersRejected, 1, true)} L</td>
+                <td className="px-5 py-3 text-xs">
+                  <span className="font-bold text-primary">{rec.rejectionReason}</span>
+                  <p className="text-[11px] text-on-surface-variant truncate max-w-[160px]">
                     {REJECTION_REASONS.find(r => r.code === rec.rejectionReason)?.reason}
                   </p>
                 </td>
-                <td className="px-5 py-2.5 text-[10px]">
-                  <span className="font-black text-secondary">{rec.testCode}</span>
-                  <p className="text-[9px] opacity-60 truncate max-w-[150px] font-bold uppercase tracking-tighter">
+                <td className="px-5 py-3 text-xs">
+                  <span className="font-bold text-on-surface">{rec.testCode}</span>
+                  <p className="text-[11px] text-on-surface-variant truncate max-w-[160px]">
                     {TEST_CODES.find(t => t.code === rec.testCode)?.name}
                   </p>
                 </td>
-                <td className="px-5 py-2.5 text-[10px] font-medium">{rec.actionTaken}</td>
+                <td className="px-5 py-3 text-xs font-medium">{rec.actionTaken}</td>
                 <td className="px-5 py-2.5 text-right">
                   <div className="flex items-center justify-end gap-1">
                     {canWrite && (

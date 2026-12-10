@@ -836,15 +836,6 @@ export default function Home() {
                   {/* Hero Foreground Overlay Content Stack */}
                   <div className="relative z-10 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-12 sm:pb-16 flex-1 flex flex-col justify-center">
                     <div className="max-w-2xl space-y-5 sm:space-y-6 py-2">
-                      <div className="gsap-hero-item flex flex-wrap items-center gap-2 text-xs font-semibold text-white/90">
-                        <span className="inline-flex items-center gap-1.5 text-[#4ADE80] font-bold">
-                          <CheckCircle2 size={14} aria-hidden="true" />
-                          {heroCopy.badgeText || 'Tested & Fresh Cold-Chain'}
-                        </span>
-                        <span aria-hidden="true" className="text-white/50">·</span>
-                        <span>{settings.companyName || 'Jambo Food Products Ltd'}</span>
-                      </div>
-
                       <h1 className="gsap-hero-item text-[clamp(3rem,6.5vw,5.25rem)] font-black tracking-tight leading-[0.98] text-white text-balance drop-shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
                         {settings.heroHeadline || 'Jamukaya.'}
                       </h1>
@@ -916,9 +907,6 @@ export default function Home() {
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-10">
             <div data-gsap-reveal className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-2 max-w-2xl">
-                <p className="text-xs font-bold text-[#D9232E]">
-                  {farmersCopy.eyebrow || 'For Dairy Farmers'}
-                </p>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-neutral-900 text-balance">
                   {farmersCopy.headline || 'Simple Morning Drop-Off, Verified Quality, Predictable Payouts'}
                 </h2>
@@ -995,9 +983,6 @@ export default function Home() {
             >
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-neutral-200">
                 <div className="space-y-1">
-                  <p className="text-xs font-bold text-[#D9232E]">
-                    {farmersCopy.locatorEyebrow || 'Locations · Live MCC Directory'}
-                  </p>
                   <h3 className="text-xl font-black text-neutral-900">
                     {farmersCopy.locatorHeadline || 'Interactive MCC Locator'}
                   </h3>
@@ -1181,17 +1166,6 @@ export default function Home() {
                       className="relative z-10 max-w-[1280px] w-full mx-auto px-14 sm:px-16 lg:px-20 py-12 sm:py-16 lg:py-20 flex-1 flex flex-col justify-between gap-10"
                     >
                       <div className="max-w-2xl space-y-4 my-auto py-2">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
-                          <span className="text-[#F4B400] tabular-nums">
-                            {String(currentStaffSlideIndex + 1).padStart(2, '0')} / {String(staffSlides.length).padStart(2, '0')}
-                            {currentStaffSlide.highlightLabel ? ` · ${currentStaffSlide.highlightLabel}` : ''}
-                          </span>
-                          <span aria-hidden="true" className="text-white/40">·</span>
-                          <span className="text-[#4ADE80]">
-                            {staffCopy.eyebrow || 'Operations & Standards'}
-                          </span>
-                        </div>
-
                         <div key={currentStaffSlide.id} className="space-y-3 animate-in fade-in duration-500">
                           {currentStaffSlide.highlightLabel && (
                             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
@@ -1368,11 +1342,12 @@ export default function Home() {
           <div data-gsap-reveal className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-5 space-y-4">
-                <p className="text-xs font-bold text-[#D9232E]">
-                  {wholesaleCopy.eyebrow || 'Wholesale & Distributor Inquiries'}
-                </p>
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-900 text-balance">
-                  {wholesaleCopy.headline || 'Stock Jamukaya Dairy Across Schools, Retailers & Regional Depots'}
+                  {wholesaleCopy.headline &&
+                  wholesaleCopy.headline !==
+                    'Stock Jamukaya Dairy Across Schools, Retailers & Regional Depots'
+                    ? wholesaleCopy.headline
+                    : 'Wholesale & Distributor Inquiries'}
                 </h2>
                 <p className="text-sm text-neutral-700 leading-relaxed">
                   {wholesaleCopy.description ||

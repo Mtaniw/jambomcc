@@ -520,12 +520,12 @@ export default function TruckQA() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-on-surface">Truck & QA</h1>
-          <p className="text-on-surface-variant font-medium text-xs sm:text-sm">Tanker dispatch and quality assurance pulse</p>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-on-surface">Truck &amp; QA</h1>
+          <p className="text-on-surface-variant font-medium text-xs sm:text-sm">Tanker dispatch and quality assurance log</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canWrite && (
-            <button onClick={() => setShowImportModal(true)} className="bg-surface-container-high text-on-surface px-3.5 sm:px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-surface-container-highest transition-all text-xs sm:text-sm">
+            <button onClick={() => setShowImportModal(true)} className="bg-white border border-neutral-200 text-on-surface px-3.5 sm:px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-neutral-50 transition-colors text-xs sm:text-sm">
               <Upload size={18} /> Import
             </button>
           )}
@@ -537,26 +537,26 @@ export default function TruckQA() {
         </div>
       </div>
 
-      <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-[2rem] border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      <div className="bg-white p-4 sm:p-5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
         <div className="w-full sm:flex-1 sm:min-w-[200px]">
-          <label className="text-[9px] font-black uppercase text-on-surface-variant opacity-60 mb-2 block tracking-widest">Search Dispatch</label>
+          <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">Search Dispatch</label>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
             <input 
               placeholder="Search Truck Reg or Driver..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border-none rounded-lg text-xs h-9 transition-colors focus:bg-surface-container-high"
+              className="w-full pl-9 pr-4 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-xs h-10 transition-colors focus:bg-white"
             />
           </div>
         </div>
 
         <div className="w-[calc(50%-0.375rem)] sm:w-40">
-          <label className="text-[9px] font-black uppercase opacity-60 mb-2 block tracking-widest">MCC Filter</label>
+          <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">MCC Filter</label>
           <select 
             value={mccFilter} 
             onChange={e => setMccFilter(e.target.value)}
-            className="w-full px-3 py-1.5 bg-surface-container-low border-none rounded-lg text-[10px] font-black h-9 transition-colors focus:bg-surface-container-high uppercase tracking-tighter"
+            className="w-full px-3 py-1.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-semibold h-10 transition-colors focus:bg-white"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -564,11 +564,11 @@ export default function TruckQA() {
         </div>
 
         <div className="w-[calc(50%-0.375rem)] sm:w-36">
-          <label className="text-[9px] font-black uppercase opacity-60 mb-2 block tracking-widest">Sort Order</label>
+          <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">Sort Order</label>
           <select 
             value={sortOrder} 
             onChange={e => setSortOrder(e.target.value as any)}
-            className="w-full px-3 py-1.5 bg-surface-container-low border-none rounded-lg text-[10px] font-black h-9 uppercase tracking-tighter"
+            className="w-full px-3 py-1.5 bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-semibold h-10"
           >
             <option value="desc">Recent first</option>
             <option value="asc">Oldest first</option>
@@ -592,79 +592,64 @@ export default function TruckQA() {
         </div>
 
         <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-end">
-          <button onClick={() => window.print()} className="p-2 bg-white border border-outline-variant/30 rounded-xl hover:bg-surface-dim transition-colors" title="Print List">
+          <button onClick={() => window.print()} className="p-2 bg-white border border-neutral-200 rounded-xl hover:bg-neutral-50 transition-colors" title="Print List">
             <Printer size={18} />
           </button>
-          <button onClick={exportAllToExcel} className="p-2 bg-green-50 text-green-700 rounded-xl hover:bg-green-100 transition-colors" title="Export to Excel">
+          <button onClick={exportAllToExcel} className="p-2 bg-green-50 text-green-700 border border-green-200 rounded-xl hover:bg-green-100 transition-colors" title="Export to Excel">
             <FileSpreadsheet size={18} />
           </button>
-          <button onClick={exportAllToPDF} className="p-2 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-colors" title="Export to PDF">
+          <button onClick={exportAllToPDF} className="p-2 bg-primary/10 text-primary border border-primary/20 rounded-xl hover:bg-primary/20 transition-colors" title="Export to PDF">
             <FileText size={18} />
           </button>
-          <button onClick={handleShare} className="p-2 bg-secondary/10 text-secondary rounded-xl hover:bg-secondary/20 transition-colors" title="Share Report">
+          <button onClick={handleShare} className="p-2 bg-white border border-neutral-200 text-on-surface rounded-xl hover:bg-neutral-50 transition-colors" title="Share Report">
             <Share2 size={18} />
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-[2rem] border border-outline-variant/20 shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full -mr-8 -mt-8 transition-transform group-hover:scale-110"></div>
-          <div className="relative z-10 flex flex-col h-full">
-            <div className="flex items-center gap-2 text-primary mb-3">
-              <div className="p-2.5 bg-primary/10 rounded-xl">
-                <Truck size={20} />
-              </div>
-              <span className="text-[9px] font-black uppercase tracking-widest leading-none">Total Dispatched</span>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+          <div className="flex items-center gap-2.5 text-primary mb-3">
+            <div className="p-2 bg-primary/10 border border-primary/20 rounded-lg">
+              <Truck size={18} />
             </div>
-            <div className="mt-auto">
-              <h2 className="text-3xl font-black text-on-surface tracking-tight">{formatNumber(stats.totalLoaded, 2, true, true)} L</h2>
-              <p className="text-[10px] text-on-surface-variant mt-1.5 font-bold italic opacity-60">Estimated volume sent</p>
-            </div>
+            <span className="text-xs font-semibold text-on-surface-variant">Total Dispatched</span>
           </div>
+          <h2 className="text-2xl sm:text-3xl font-black text-on-surface tracking-tight tabular-nums">{formatNumber(stats.totalLoaded, 2, true, true)} L</h2>
+          <p className="text-xs text-on-surface-variant mt-1">Estimated volume sent</p>
         </div>
 
-        <div className="bg-white p-6 rounded-[2rem] border border-outline-variant/20 shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-green-50 rounded-full -mr-8 -mt-8 transition-transform group-hover:scale-110"></div>
-          <div className="relative z-10 flex flex-col h-full">
-            <div className="flex items-center gap-2 text-green-600 mb-3">
-              <div className="p-2.5 bg-green-100 rounded-xl">
-                <CheckCircle2 size={20} />
-              </div>
-              <span className="text-[9px] font-black uppercase tracking-widest leading-none">Actual Received</span>
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+          <div className="flex items-center gap-2.5 text-green-700 mb-3">
+            <div className="p-2 bg-green-50 border border-green-200 rounded-lg">
+              <CheckCircle2 size={18} />
             </div>
-            <div className="mt-auto">
-                <h2 className="text-3xl font-black text-on-surface tracking-tight">{formatNumber(stats.totalReceived, 2, true, true)} L</h2>
-                <p className="text-[10px] text-on-surface-variant mt-1.5 font-bold italic opacity-60">Volume verified</p>
-            </div>
+            <span className="text-xs font-semibold text-on-surface-variant">Actual Received</span>
           </div>
+          <h2 className="text-2xl sm:text-3xl font-black text-on-surface tracking-tight tabular-nums">{formatNumber(stats.totalReceived, 2, true, true)} L</h2>
+          <p className="text-xs text-on-surface-variant mt-1">Volume verified</p>
         </div>
 
-        <div className="bg-white p-6 rounded-[2rem] border border-outline-variant/20 shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
           <div className={cn(
-            "absolute top-0 right-0 w-24 h-24 rounded-full -mr-8 -mt-8 transition-transform group-hover:scale-110",
-            stats.totalDiff >= 0 ? "bg-green-50" : "bg-red-50"
-          )}></div>
-          <div className="relative z-10 flex flex-col h-full">
+            "flex items-center gap-2.5 mb-3",
+            stats.totalDiff >= 0 ? "text-green-700" : "text-error"
+          )}>
             <div className={cn(
-              "flex items-center gap-2 mb-3",
-              stats.totalDiff >= 0 ? "text-green-600" : "text-error"
+              "p-2 rounded-lg border",
+              stats.totalDiff >= 0 ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"
             )}>
-                <div className={cn("p-2.5 rounded-xl", stats.totalDiff >= 0 ? "bg-green-100" : "bg-red-100")}>
-                  <AlertCircle size={20} />
-                </div>
-                <span className="text-[9px] font-black uppercase tracking-widest leading-none">Total Difference</span>
+              <AlertCircle size={18} />
             </div>
-            <div className="mt-auto">
-                <h2 className={cn(
-                  "text-3xl font-black tracking-tight",
-                  stats.totalDiff >= 0 ? "text-green-600" : "text-error"
-                )}>
-                  {stats.totalDiff > 0 ? '+' : ''}{formatNumber(stats.totalDiff, 2, true, true)} L
-                </h2>
-                <p className="text-[10px] text-on-surface-variant mt-1.5 font-bold italic opacity-60">Variance</p>
-            </div>
+            <span className="text-xs font-semibold text-on-surface-variant">Total Difference</span>
           </div>
+          <h2 className={cn(
+            "text-2xl sm:text-3xl font-black tracking-tight tabular-nums",
+            stats.totalDiff >= 0 ? "text-green-700" : "text-error"
+          )}>
+            {stats.totalDiff > 0 ? '+' : ''}{formatNumber(stats.totalDiff, 2, true, true)} L
+          </h2>
+          <p className="text-xs text-on-surface-variant mt-1">Transit variance</p>
         </div>
       </div>
 
@@ -678,8 +663,8 @@ export default function TruckQA() {
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">MCC</label>
-              <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" required>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">MCC</label>
+              <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg text-sm h-11 px-3.5 font-semibold" required>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
               </select>
             </div>
@@ -691,7 +676,7 @@ export default function TruckQA() {
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Truck Reg No.</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Truck Reg No.</label>
               <div className="flex gap-2 min-w-0">
                 <TypeAhead
                   className="flex-1 min-w-0"
@@ -708,45 +693,45 @@ export default function TruckQA() {
                   defaultValue={formData.truckReg}
                   required
                 />
-                <button type="button" onClick={() => setShowScanner(!showScanner)} className="px-3 bg-surface-container-low rounded-xl text-primary hover:bg-primary/10 transition-colors h-11 shrink-0 flex items-center justify-center">
+                <button type="button" onClick={() => setShowScanner(!showScanner)} className="px-3 bg-surface-container-low border border-neutral-200 rounded-xl text-primary hover:bg-primary/10 transition-colors h-11 shrink-0 flex items-center justify-center">
                   <QrCode size={20} />
                 </button>
               </div>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Driver Name</label>
-              <input placeholder="Driver Full Name" value={formData.driverName} onChange={e => setFormData({...formData, driverName: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" required />
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Driver Name</label>
+              <input placeholder="Driver Full Name" value={formData.driverName} onChange={e => setFormData({...formData, driverName: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold" required />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Driver Phone</label>
-              <input placeholder="Phone Number" value={formData.driverPhone} onChange={e => setFormData({...formData, driverPhone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" />
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Driver Phone</label>
+              <input placeholder="Phone Number" value={formData.driverPhone} onChange={e => setFormData({...formData, driverPhone: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Milk Loaded in Liters</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Milk Loaded in Liters</label>
               <input 
                 type="text" 
                 inputMode="decimal" 
                 placeholder="0" 
                 value={formData.litresLoaded} 
                 onChange={e => setFormData({...formData, litresLoaded: e.target.value.replace(',', '.')})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" 
                 required 
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Weight (KG)</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Weight (KG)</label>
               <input 
                 type="text" 
                 placeholder="0" 
                 value={formatNumber(formData.weightKg, 2, false, true)} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold opacity-70" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold text-on-surface-variant tabular-nums" 
                 readOnly
                 title="Auto-calculated from Liters * Density"
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Seal No.</label>
-              <input placeholder="Seal Number" value={formData.sealNo} onChange={e => setFormData({...formData, sealNo: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" required />
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Seal No.</label>
+              <input placeholder="Seal Number" value={formData.sealNo} onChange={e => setFormData({...formData, sealNo: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold" required />
             </div>
           </div>
 
@@ -757,52 +742,52 @@ export default function TruckQA() {
             </div>
           )}
 
-          <div className="border-t border-outline-variant/10 pt-4">
-            <h3 className="text-sm font-bold flex items-center gap-2 mb-3 sm:mb-4"><Beaker size={16} className="text-primary" /> Lab Test Results</h3>
+          <div className="border-t border-neutral-200 pt-4">
+            <h3 className="text-sm font-bold flex items-center gap-2 mb-3 sm:mb-4 text-on-surface"><Beaker size={16} className="text-primary" /> Lab Test Results</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
               <div className="space-y-1 min-w-0">
-                <label className="text-[10px] font-bold uppercase opacity-70">Temp (°C)</label>
-                <input type="text" inputMode="decimal" value={formData.tempAtLoading} onChange={e => setFormData({...formData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" required />
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">Temp (°C)</label>
+                <input type="text" inputMode="decimal" value={formData.tempAtLoading} onChange={e => setFormData({...formData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" required />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-[10px] font-bold uppercase opacity-70">pH (6.6-6.8)</label>
-                <input type="text" inputMode="decimal" value={formData.ph} onChange={e => setFormData({...formData, ph: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" required />
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">pH (6.6-6.8)</label>
+                <input type="text" inputMode="decimal" value={formData.ph} onChange={e => setFormData({...formData, ph: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" required />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-[10px] font-bold uppercase opacity-70">Alcohol Test</label>
-                <select value={formData.alcoholTest} onChange={e => setFormData({...formData, alcoholTest: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold">
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">Alcohol Test</label>
+                <select value={formData.alcoholTest} onChange={e => setFormData({...formData, alcoholTest: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold">
                   <option value="Pass">Pass</option>
                   <option value="Fail">Fail</option>
                 </select>
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-[10px] font-bold uppercase opacity-70">Density</label>
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">Density</label>
                 <input 
                   type="text" 
                   inputMode="decimal" 
                   value={formData.density} 
                   onChange={e => setFormData({...formData, density: e.target.value.replace(',', '.')})} 
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold" 
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums" 
                   required 
                 />
               </div>
               <div className="space-y-1 min-w-0 sm:col-span-2 md:col-span-1">
-                <div className="flex items-center gap-2">
-                  <label className="text-[10px] font-bold uppercase opacity-70">Resazurin</label>
+                <div className="flex items-center gap-2 mb-1">
+                  <label className="text-xs font-semibold text-on-surface-variant">Resazurin</label>
                   <div 
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: getResazurinGrade(formData.resazurin).dotColor }}
                   ></div>
                 </div>
-                <select value={formData.resazurin} onChange={e => setFormData({...formData, resazurin: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold">
+                <select value={formData.resazurin} onChange={e => setFormData({...formData, resazurin: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold">
                   {RESAZURIN_SCALE.map(grade => (
                     <option key={grade.value} value={grade.value}>{grade.label} ({grade.description})</option>
                   ))}
                 </select>
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-[10px] font-bold uppercase opacity-70">Antibiotic</label>
-                <select value={formData.antibiotic} onChange={e => setFormData({...formData, antibiotic: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 font-bold">
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">Antibiotic</label>
+                <select value={formData.antibiotic} onChange={e => setFormData({...formData, antibiotic: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 font-semibold">
                   <option value="Negative">Negative</option>
                   <option value="Positive">Positive</option>
                 </select>
@@ -810,17 +795,17 @@ export default function TruckQA() {
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
             <button 
               type="button" 
               onClick={() => setIsAdding(false)} 
-              className="w-full sm:w-auto px-6 py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-xl font-bold transition-colors text-center"
+              className="w-full sm:w-auto px-6 py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-xl font-bold text-xs transition-colors text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
-              className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold shadow-lg transition-colors text-center"
+              className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-colors text-center"
             >
               Save Dispatch & QA
             </button>
@@ -828,13 +813,13 @@ export default function TruckQA() {
         </form>
       </Modal>
 
-      <div className="bg-white rounded-3xl border border-outline-variant/20 shadow-sm overflow-x-auto custom-scrollbar-light">
-        <table className="w-full text-left text-[10px] min-w-[800px]">
-          <thead className="bg-surface-container-low font-black uppercase text-[8px] tracking-widest text-on-surface-variant">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-x-auto custom-scrollbar-light">
+        <table className="w-full text-left text-xs min-w-[800px]">
+          <thead className="bg-primary/[0.06] border-b border-primary/20 font-bold uppercase text-[11px] tracking-wider text-[#98000b]">
             <tr>
-              <th className="px-3 py-2 border-b border-outline-variant/10 w-8 text-center opacity-40">Sno#</th>
+              <th className="px-3 py-3 border-b border-neutral-200 w-10 text-center">No.</th>
               <th 
-                className="px-3 py-2 border-b border-outline-variant/10 cursor-pointer hover:bg-surface-container-high transition-colors group"
+                className="px-3 py-3 border-b border-neutral-200 cursor-pointer hover:bg-neutral-100 transition-colors group"
                 onClick={() => handleSort('date')}
               >
                 <div className="flex items-center gap-1.5">
@@ -842,10 +827,10 @@ export default function TruckQA() {
                   <SortIcon field="date" />
                 </div>
               </th>
-              <th className="px-3 py-2 border-b border-outline-variant/10">Truck</th>
-              <th className="px-3 py-2 border-b border-outline-variant/10">MCC</th>
+              <th className="px-3 py-3 border-b border-neutral-200">Truck</th>
+              <th className="px-3 py-3 border-b border-neutral-200">MCC</th>
               <th 
-                className="px-3 py-2 border-b border-outline-variant/10 cursor-pointer hover:bg-surface-container-high transition-colors group"
+                className="px-3 py-3 border-b border-neutral-200 cursor-pointer hover:bg-neutral-100 transition-colors group"
                 onClick={() => handleSort('litresLoaded')}
               >
                 <div className="flex items-center gap-1.5 text-right justify-end">
@@ -853,12 +838,12 @@ export default function TruckQA() {
                   <SortIcon field="litresLoaded" />
                 </div>
               </th>
-              <th className="px-3 py-2 border-b border-outline-variant/10">Rec. (L)</th>
-              <th className="px-3 py-2 border-b border-outline-variant/10">Diff (L)</th>
-              <th className="px-3 py-2 border-b border-outline-variant/10 text-center">Temp</th>
-              <th className="px-3 py-2 border-b border-outline-variant/10 text-center">pH</th>
-              <th className="px-3 py-2 border-b border-outline-variant/10 text-center">Status</th>
-              <th className="px-3 py-2 border-b border-outline-variant/10 text-right">Actions</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-right">Rec. (L)</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-right">Diff (L)</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-center">Temp</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-center">pH</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-center">Status</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/10">
@@ -911,54 +896,54 @@ export default function TruckQA() {
                     isExpanded && "bg-primary/5"
                   )}
                 >
-                  <td className="px-3 py-2 text-[10px] font-black text-on-surface-variant opacity-30 text-center">{(currentPage - 1) * pageSize + index + 1}</td>
-                    <td className="px-3 py-2 text-[10px]">
+                  <td className="px-3 py-2.5 text-xs font-semibold text-on-surface-variant text-center tabular-nums">{(currentPage - 1) * pageSize + index + 1}</td>
+                    <td className="px-3 py-2.5 text-xs tabular-nums">
                       <div className="flex flex-col gap-0.5">
-                        <div className="flex items-center gap-1">
-                          <span className="text-[7px] uppercase font-black bg-primary/10 text-primary px-1 py-0.5 rounded leading-none w-fit tracking-tighter">Sent</span>
-                          <span className="font-bold tracking-tighter shrink-0">{safeFormat(rec.date, 'dd/MM/yy')}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-semibold text-primary">Sent</span>
+                          <span className="font-semibold shrink-0">{safeFormat(rec.date, 'dd/MM/yy')}</span>
                         </div>
                         {rec.receivedAt && (
-                          <div className="flex items-center gap-1 text-green-700">
-                            <span className="text-[7px] uppercase font-black bg-green-100 px-1 py-0.5 rounded leading-none w-fit tracking-tighter">Rec.</span>
-                            <span className="font-bold tracking-tighter shrink-0">{safeFormat(rec.receivedAt, 'dd/MM/yy')}</span>
+                          <div className="flex items-center gap-1.5 text-green-700">
+                            <span className="text-[10px] font-semibold">Rec.</span>
+                            <span className="font-semibold shrink-0">{safeFormat(rec.receivedAt, 'dd/MM/yy')}</span>
                           </div>
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-2 text-[11px] font-black group-hover:text-primary transition-colors tracking-tighter truncate max-w-[80px]">{rec.truckReg}</td>
-                    <td className="px-3 py-2 text-[9px] font-black text-on-surface-variant uppercase tracking-tighter truncate max-w-[100px]">
+                    <td className="px-3 py-2.5 text-xs font-bold group-hover:text-primary transition-colors truncate max-w-[90px]">{rec.truckReg}</td>
+                    <td className="px-3 py-2.5 text-xs font-semibold text-on-surface-variant truncate max-w-[110px]">
                       {mccs.find(m => m.id === rec.mccId)?.name || 'Unknown'}
                     </td>
-                    <td className="px-3 py-2 text-[11px] font-black tracking-tighter text-right">{formatNumber(rec.litresLoaded, 2, true, true)} L</td>
+                    <td className="px-3 py-2.5 text-xs font-bold text-right tabular-nums">{formatNumber(rec.litresLoaded, 2, true, true)} L</td>
                     <td className={cn(
-                      "px-3 py-2 text-[11px] font-black tracking-tighter text-right",
-                      !rec.qtyReceived ? "text-on-surface/30" :
-                      Number(rec.qtyReceived) >= Number(rec.litresLoaded) ? "text-green-600" : "text-error"
+                      "px-3 py-2.5 text-xs font-bold text-right tabular-nums",
+                      !rec.qtyReceived ? "text-on-surface-variant" :
+                      Number(rec.qtyReceived) >= Number(rec.litresLoaded) ? "text-green-700" : "text-error"
                     )}>
                       {rec.qtyReceived ? `${formatNumber(rec.qtyReceived, 2, true, true)} L` : '---'}
                     </td>
                     <td className={cn(
-                      "px-3 py-2 text-[11px] font-black tracking-tighter text-right",
-                      !rec.qtyReceived ? "text-on-surface/30" :
-                      (Number(rec.qtyReceived) - Number(rec.litresLoaded)) > 0 ? "text-green-600" : 
-                      (Number(rec.qtyReceived) - Number(rec.litresLoaded)) < 0 ? "text-error" : "text-on-surface/30"
+                      "px-3 py-2.5 text-xs font-bold text-right tabular-nums",
+                      !rec.qtyReceived ? "text-on-surface-variant" :
+                      (Number(rec.qtyReceived) - Number(rec.litresLoaded)) > 0 ? "text-green-700" : 
+                      (Number(rec.qtyReceived) - Number(rec.litresLoaded)) < 0 ? "text-error" : "text-on-surface-variant"
                     )}>
-                      {rec.qtyReceived ? `${(Number(rec.qtyReceived) - Number(rec.litresLoaded)) > 0 ? '+' : ''}${formatNumber(Number(rec.qtyReceived) - Number(rec.litresLoaded), 2, true, true)} L` : ''}
+                      {rec.qtyReceived ? `${(Number(rec.qtyReceived) - Number(rec.litresLoaded)) > 0 ? '+' : ''}${formatNumber(Number(rec.qtyReceived) - Number(rec.litresLoaded), 2, true, true)} L` : '---'}
                     </td>
-                    <td className="px-3 py-2 text-center">
-                      <span className={cn("px-1.5 py-0.5 rounded-full text-[8px] font-black inline-flex items-center", isTempFail ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700")}>
+                    <td className="px-3 py-2.5 text-center tabular-nums">
+                      <span className={cn("px-2 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center", isTempFail ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700")}>
                         {formatNumber(rec.tempAtLoading, 1)}°
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-center">
-                      <span className={cn("px-1.5 py-0.5 rounded-full text-[8px] font-black inline-flex items-center", isPhFail ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700")}>
+                    <td className="px-3 py-2.5 text-center tabular-nums">
+                      <span className={cn("px-2 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center", isPhFail ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700")}>
                         {formatNumber(rec.ph, 1)}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-center">
+                    <td className="px-3 py-2.5 text-center">
                       <span className={cn(
-                        "flex items-center gap-1 text-[8px] font-black uppercase px-2 py-0.5 rounded-full w-fit mx-auto tracking-tighter",
+                        "inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2 py-0.5 rounded-md w-fit mx-auto",
                         statusColorClass
                       )}>
                         {statusLabel}
@@ -1023,114 +1008,114 @@ export default function TruckQA() {
                 />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Truck Reg No.</label>
-                <input value={editData.truckReg} readOnly className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm font-black opacity-60 h-11 px-3.5 sm:px-4" />
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">Truck Reg No.</label>
+                <input value={editData.truckReg} readOnly className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm font-semibold text-on-surface-variant h-11 px-3.5 sm:px-4" />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Driver Name</label>
-                <input value={editData.driverName} onChange={e => setEditData({...editData, driverName: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold" />
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">Driver Name</label>
+                <input value={editData.driverName} onChange={e => setEditData({...editData, driverName: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold" />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Litres Loaded</label>
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">Litres Loaded</label>
                 <input 
                   type="text" 
                   inputMode="decimal" 
                   value={editData.litresLoaded} 
                   onChange={e => setEditData({...editData, litresLoaded: e.target.value})} 
                   onBlur={e => setEditData({...editData, litresLoaded: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : ''})}
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm font-black h-11 px-3.5 sm:px-4" 
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm font-bold h-11 px-3.5 sm:px-4 tabular-nums" 
                 />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Weight (KG)</label>
-                <input type="text" value={formatNumber(editData.weightKg, 2, false, true)} readOnly className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm opacity-60 h-11 px-3.5 sm:px-4" />
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">Weight (KG)</label>
+                <input type="text" value={formatNumber(editData.weightKg, 2, false, true)} readOnly className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm text-on-surface-variant h-11 px-3.5 sm:px-4 tabular-nums" />
               </div>
               <div className="space-y-1 min-w-0">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Seal No.</label>
-                <input value={editData.sealNo} onChange={e => setEditData({...editData, sealNo: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4" />
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">Seal No.</label>
+                <input value={editData.sealNo} onChange={e => setEditData({...editData, sealNo: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold" />
               </div>
             </div>
 
-            <div className="border-t border-outline-variant/10 pt-4">
-              <h3 className="text-sm font-black flex items-center gap-2 mb-3 sm:mb-4 text-primary uppercase tracking-wider">
-                <Beaker size={18} /> QA Parameters
+            <div className="border-t border-neutral-200 pt-4">
+              <h3 className="text-sm font-bold flex items-center gap-2 mb-3 sm:mb-4 text-on-surface">
+                <Beaker size={18} className="text-primary" /> QA Parameters
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Temp (°C)</label>
-                  <input type="text" inputMode="decimal" value={editData.tempAtLoading} onChange={e => setEditData({...editData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold" />
+                  <label className="text-xs font-semibold text-on-surface-variant block mb-1">Temp (°C)</label>
+                  <input type="text" inputMode="decimal" value={editData.tempAtLoading} onChange={e => setEditData({...editData, tempAtLoading: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums" />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">pH</label>
-                  <input type="text" inputMode="decimal" value={editData.ph} onChange={e => setEditData({...editData, ph: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold" />
+                  <label className="text-xs font-semibold text-on-surface-variant block mb-1">pH</label>
+                  <input type="text" inputMode="decimal" value={editData.ph} onChange={e => setEditData({...editData, ph: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums" />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Alcohol</label>
-                  <select value={editData.alcoholTest} onChange={e => setEditData({...editData, alcoholTest: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold">
+                  <label className="text-xs font-semibold text-on-surface-variant block mb-1">Alcohol</label>
+                  <select value={editData.alcoholTest} onChange={e => setEditData({...editData, alcoholTest: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold">
                     <option value="Pass">Pass</option>
                     <option value="Fail">Fail</option>
                   </select>
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Density</label>
+                  <label className="text-xs font-semibold text-on-surface-variant block mb-1">Density</label>
                   <input 
                     type="text" 
                     inputMode="decimal" 
                     value={editData.density} 
                     onChange={e => setEditData({...editData, density: e.target.value.replace(',', '.')})} 
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold" 
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums" 
                   />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Resazurin</label>
-                  <select value={editData.resazurin} onChange={e => setEditData({...editData, resazurin: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold">
+                  <label className="text-xs font-semibold text-on-surface-variant block mb-1">Resazurin</label>
+                  <select value={editData.resazurin} onChange={e => setEditData({...editData, resazurin: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold">
                     {RESAZURIN_SCALE.map(grade => (
                       <option key={grade.value} value={grade.value}>{grade.label}</option>
                     ))}
                   </select>
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Antibiotic</label>
-                  <select value={editData.antibiotic} onChange={e => setEditData({...editData, antibiotic: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold">
+                  <label className="text-xs font-semibold text-on-surface-variant block mb-1">Antibiotic</label>
+                  <select value={editData.antibiotic} onChange={e => setEditData({...editData, antibiotic: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold">
                     <option value="Negative">Negative</option>
                     <option value="Positive">Positive</option>
                   </select>
                 </div>
                 <div className="space-y-1 min-w-0">
-                   <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Qty Received (Hub)</label>
+                   <label className="text-xs font-semibold text-on-surface-variant block mb-1">Qty Received (Hub)</label>
                    <input 
                      type="text" 
                      inputMode="decimal" 
                      value={editData.qtyReceived || ''} 
                      onChange={e => setEditData({...editData, qtyReceived: e.target.value})} 
                      onBlur={e => setEditData({...editData, qtyReceived: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : ''})}
-                     className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm font-black text-green-600 h-11 px-3.5 sm:px-4 shadow-inner" 
+                     className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm font-bold text-green-700 h-11 px-3.5 sm:px-4 tabular-nums" 
                      placeholder="0.00" 
                    />
                 </div>
                 <div className="space-y-1 min-w-0">
-                   <label className="text-[10px] font-bold uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Qty Rejected</label>
+                   <label className="text-xs font-semibold text-on-surface-variant block mb-1">Qty Rejected</label>
                    <input 
                      type="text" 
                      inputMode="decimal" 
                      value={editData.qtyRejected || '0'} 
                      onChange={e => setEditData({...editData, qtyRejected: e.target.value})} 
                      onBlur={e => setEditData({...editData, qtyRejected: e.target.value.trim() ? formatNumber(e.target.value, 2, true, true) : '0.00'})}
-                     className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm text-error h-11 px-3.5 sm:px-4 font-bold" 
+                     className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm text-error h-11 px-3.5 sm:px-4 font-bold tabular-nums" 
                    />
                 </div>
               </div>
             </div>
 
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Remarks</label>
-              <textarea value={editData.remarks} onChange={e => setEditData({...editData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium" />
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Remarks</label>
+              <textarea value={editData.remarks} onChange={e => setEditData({...editData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium" />
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
-              <button type="button" onClick={() => { setExpandedId(null); setEditData(null); }} className="w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center">Cancel</button>
-              <button type="submit" className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2">
-                <Save size={18} /> Update Record
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
+              <button type="button" onClick={() => { setExpandedId(null); setEditData(null); }} className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-colors text-center">Cancel</button>
+              <button type="submit" className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2">
+                <Save size={16} /> Update Record
               </button>
             </div>
           </form>

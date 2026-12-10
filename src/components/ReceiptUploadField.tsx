@@ -74,7 +74,7 @@ export function ReceiptUploadField({
 
   return (
     <div className="space-y-2">
-      <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest">
+      <label className="text-xs font-semibold text-on-surface-variant block">
         {label}
       </label>
 
@@ -98,8 +98,8 @@ export function ReceiptUploadField({
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-on-surface truncate">{pendingReceipt.fileName}</p>
-              <p className="text-[10px] text-primary font-semibold uppercase tracking-wider">
-                Ready to save • {formatBytes(pendingReceipt.size)}
+              <p className="text-[11px] text-primary font-semibold tabular-nums">
+                Ready to save · {formatBytes(pendingReceipt.size)}
               </p>
             </div>
           </div>
@@ -107,7 +107,7 @@ export function ReceiptUploadField({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-white border border-outline-variant/30 rounded-lg hover:bg-surface-container-low transition-colors"
+              className="px-3 py-1.5 text-xs font-semibold bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors"
             >
               Change
             </button>
@@ -122,7 +122,7 @@ export function ReceiptUploadField({
           </div>
         </div>
       ) : hasSavedReceipt ? (
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 bg-green-50/70 border border-green-200 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 bg-green-50 border border-green-200 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2 rounded-lg bg-green-100 text-green-700 shrink-0">
               {isPdf(existingReceipt?.receiptFileType, existingReceipt?.receiptFileName) ? (
@@ -135,8 +135,8 @@ export function ReceiptUploadField({
               <p className="text-xs font-bold text-on-surface truncate">
                 {existingReceipt?.receiptFileName || 'Attached Receipt'}
               </p>
-              <p className="text-[10px] text-green-700 font-semibold uppercase tracking-wider">
-                Saved Receipt {existingReceipt?.receiptFileSize ? `• ${formatBytes(existingReceipt.receiptFileSize)}` : ''}
+              <p className="text-[11px] text-green-700 font-semibold tabular-nums">
+                Saved Receipt {existingReceipt?.receiptFileSize ? `· ${formatBytes(existingReceipt.receiptFileSize)}` : ''}
               </p>
             </div>
           </div>
@@ -145,7 +145,7 @@ export function ReceiptUploadField({
               type="button"
               onClick={handleDownloadExisting}
               disabled={downloading}
-              className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-white border border-green-300 text-green-700 rounded-lg hover:bg-green-100 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-semibold bg-white border border-green-300 text-green-700 rounded-lg hover:bg-green-100 transition-colors flex items-center gap-1.5 disabled:opacity-50"
             >
               {downloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
               Download
@@ -153,7 +153,7 @@ export function ReceiptUploadField({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-white border border-outline-variant/30 rounded-lg hover:bg-surface-container-low transition-colors"
+              className="px-3 py-1.5 text-xs font-semibold bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors"
             >
               Replace
             </button>
@@ -172,7 +172,7 @@ export function ReceiptUploadField({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={preparing}
-          className="w-full flex items-center justify-center gap-2.5 bg-surface-container-low hover:bg-surface-container border border-dashed border-outline-variant/40 rounded-xl px-4 py-3.5 text-xs font-bold text-on-surface-variant transition-all cursor-pointer disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2.5 bg-surface-container-low hover:bg-neutral-100 border border-dashed border-neutral-300 rounded-xl px-4 py-3 text-xs font-semibold text-on-surface-variant transition-colors cursor-pointer disabled:opacity-50"
         >
           {preparing ? (
             <>

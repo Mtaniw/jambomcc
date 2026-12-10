@@ -7,29 +7,45 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <title>Jambo MCC Management System</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23C0171A'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='34' fill='%23FFFFFF'%3EJ%3C/text%3E%3C/svg%3E"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" />
     <script>
       (function () {
-        function isViteWsNoise(msg) {
+        var origInfo = console.info;
+        console.info = function () {
+          var first = arguments && arguments[0];
+          if (typeof first === 'string' && first.indexOf('react.dev/link/react-devtools') !== -1) {
+            return;
+          }
+          return origInfo.apply(console, arguments);
+        };
+
+        function isBenignRuntimeNoise(msg) {
           return (
             msg.indexOf('WebSocket closed without opened') !== -1 ||
-            msg.indexOf('[vite] failed to connect to websocket') !== -1
+            msg.indexOf('[vite] failed to connect to websocket') !== -1 ||
+            msg.indexOf('Could not establish connection') !== -1 ||
+            msg.indexOf('Receiving end does not exist') !== -1
           );
         }
         window.addEventListener('unhandledrejection', function (event) {
           var reason = event && event.reason;
           var msg = typeof reason === 'string' ? reason : (reason && reason.message) || '';
-          if (isViteWsNoise(msg)) {
+          if (isBenignRuntimeNoise(msg)) {
             event.preventDefault();
             event.stopImmediatePropagation();
           }
         }, true);
         window.addEventListener('error', function (event) {
           var msg = (event && event.message) || '';
-          if (isViteWsNoise(msg)) {
+          if (isBenignRuntimeNoise(msg)) {
             event.preventDefault();
             event.stopImmediatePropagation();
           }

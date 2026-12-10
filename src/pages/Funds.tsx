@@ -410,48 +410,53 @@ export default function Funds() {
 
         {/* Reconciliation Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div className="bg-white p-6 rounded-xl border border-outline-variant/20 shadow-sm transition-all hover:shadow-md">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-green-50 rounded-lg text-green-600"><ArrowDownCircle size={20} /></div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant flex-1">Funds Received</span>
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-green-700"><ArrowDownCircle size={18} /></div>
+            <span className="text-xs font-semibold text-on-surface-variant flex-1">Funds Received</span>
           </div>
-          <p className="text-xl font-black text-green-600">TSh {formatNumber(reconciliation.totalReceived, 2, true, true)}</p>
+          <p className="text-xl font-black text-green-700 tabular-nums">TSh {formatNumber(reconciliation.totalReceived, 2, true, true)}</p>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-outline-variant/20 shadow-sm transition-all hover:shadow-md">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-orange-50 rounded-lg text-orange-600"><Receipt size={20} /></div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant flex-1">Expenses</span>
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 bg-primary/10 border border-primary/20 rounded-lg text-primary"><Receipt size={18} /></div>
+            <span className="text-xs font-semibold text-on-surface-variant flex-1">Expenses</span>
           </div>
-          <p className="text-xl font-black text-orange-600">TSh {formatNumber(reconciliation.totalExpenses, 2, true, true)}</p>
+          <p className="text-xl font-black text-on-surface tabular-nums">TSh {formatNumber(reconciliation.totalExpenses, 2, true, true)}</p>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-outline-variant/20 shadow-sm transition-all hover:shadow-md">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><Milk size={20} /></div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant flex-1">Milk Purchases</span>
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 bg-primary/10 border border-primary/20 rounded-lg text-primary"><Milk size={18} /></div>
+            <span className="text-xs font-semibold text-on-surface-variant flex-1">Milk Purchases</span>
           </div>
-          <p className="text-xl font-black text-blue-600">TSh {formatNumber(reconciliation.totalMilk, 2, true, true)}</p>
+          <p className="text-xl font-black text-on-surface tabular-nums">TSh {formatNumber(reconciliation.totalMilk, 2, true, true)}</p>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-outline-variant/20 shadow-sm transition-all hover:shadow-md">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-purple-50 rounded-lg text-purple-600"><ArrowUpCircle size={20} /></div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant flex-1">Total Expenditure</span>
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-error"><ArrowUpCircle size={18} /></div>
+            <span className="text-xs font-semibold text-on-surface-variant flex-1">Total Expenditure</span>
           </div>
-          <p className="text-xl font-black text-purple-600">TSh {formatNumber(reconciliation.totalExpenditure, 2, true, true)}</p>
+          <p className="text-xl font-black text-error tabular-nums">TSh {formatNumber(reconciliation.totalExpenditure, 2, true, true)}</p>
         </div>
-        <div className={cn(
-          "p-6 rounded-xl border shadow-lg transition-all hover:scale-[1.02] cursor-default",
-          reconciliation.netBalance >= 0 ? "bg-green-600 text-white border-green-600" : "bg-red-600 text-white border-red-600"
-        )}>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-white/20 rounded-lg"><Calculator size={20} /></div>
-            <span className="text-[10px] font-bold uppercase tracking-wider opacity-80 flex-1">Net Balance</span>
+        <div className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm">
+          <div className="flex items-center gap-3 mb-3">
+            <div className={cn(
+              "p-2 border rounded-lg",
+              reconciliation.netBalance >= 0 ? "bg-green-50 border-green-200 text-green-700" : "bg-red-50 border-red-200 text-error"
+            )}>
+              <Calculator size={18} />
+            </div>
+            <span className="text-xs font-semibold text-on-surface-variant flex-1">Net Balance</span>
           </div>
-          <p className="text-2xl font-black">TSh {formatNumber(reconciliation.netBalance, 2, true, true)}</p>
-          <p className="text-[8px] mt-2 opacity-60">Reconciliation: Received - Total Expenditure</p>
+          <p className={cn(
+            "text-xl font-black tabular-nums",
+            reconciliation.netBalance >= 0 ? "text-green-700" : "text-error"
+          )}>TSh {formatNumber(reconciliation.netBalance, 2, true, true)}</p>
+          <p className="text-[11px] text-on-surface-variant mt-1">Received minus Expenditure</p>
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
         <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
           <DateInput 
             value={startDate} 
@@ -469,11 +474,11 @@ export default function Funds() {
         </div>
 
         <div className="w-full sm:w-48">
-          <label className="text-[10px] font-bold uppercase opacity-60 mb-1 block">Sort Order</label>
+          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Sort Order</label>
           <select 
             value={sortOrder} 
             onChange={e => setSortOrder(e.target.value as any)}
-            className="w-full px-3 py-2 bg-surface-container-low border-none rounded-lg text-sm font-bold"
+            className="w-full px-3 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold"
           >
             <option value="desc">Recent first</option>
             <option value="asc">Oldest first</option>
@@ -492,14 +497,14 @@ export default function Funds() {
         icon={<ArrowDownCircle size={20} />}
         maxWidth="max-w-3xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Recipient Station (MCC)</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Recipient Station (MCC)</label>
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -513,31 +518,31 @@ export default function Funds() {
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Source / Sender</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Source / Sender</label>
               <input 
                 placeholder="e.g. Jambo Food Products HQ" 
                 value={formData.sender} 
                 onChange={e => setFormData({...formData, sender: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold" 
                 required 
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Fund Purpose</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Fund Purpose</label>
               <input 
                 placeholder="e.g. Weekly Operations" 
                 value={formData.purpose} 
                 onChange={e => setFormData({...formData, purpose: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold" 
                 required 
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Allocated For</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Allocated For</label>
               <select 
                 value={formData.use} 
                 onChange={e => setFormData({...formData, use: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
               >
                 <option value="Milk Purchase">Milk Purchase</option>
@@ -546,20 +551,20 @@ export default function Funds() {
               </select>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Transaction Ref No.</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Transaction Ref No.</label>
               <input 
                 placeholder="Bank Ref / Mobile Ref" 
                 value={formData.refNo} 
                 onChange={e => setFormData({...formData, refNo: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold" 
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Payment Mode</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Payment Mode</label>
               <select 
                 value={formData.mode} 
                 onChange={e => setFormData({...formData, mode: e.target.value})} 
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all"
               >
                 <option value="Bank Transfer">Bank Transfer</option>
                 <option value="Mobile Money">Mobile Money</option>
@@ -567,27 +572,27 @@ export default function Funds() {
               </select>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Amount Received (TSh)</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Amount Received (TSh)</label>
               <div className="relative">
                 <input 
                   type="number" 
                   placeholder="0" 
                   value={formData.amountReceived} 
                   onChange={e => setFormData({...formData, amountReceived: e.target.value})} 
-                  className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 pl-4 pr-12 font-black" 
+                  className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 pl-4 pr-12 font-bold tabular-nums" 
                   required 
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">TSH</div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-on-surface-variant pointer-events-none">TSh</div>
               </div>
             </div>
           </div>
           
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Internal Notes</label>
+            <label className="text-xs font-semibold text-on-surface-variant block mb-1">Internal Notes</label>
             <textarea 
               value={formData.notes} 
               onChange={e => setFormData({...formData, notes: e.target.value})} 
-              className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" 
+              className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3.5 sm:p-4 font-medium" 
               placeholder="Any additional details..." 
             />
           </div>
@@ -601,35 +606,35 @@ export default function Funds() {
             onToggleRemoveExisting={setRemoveExistingReceipt}
           />
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 sm:pt-6 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 sm:pt-5 border-t border-neutral-200">
             <button 
               type="button" 
               onClick={resetModalState}
               disabled={isSaving}
-              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest disabled:opacity-50 text-center"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-colors disabled:opacity-50 text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
               disabled={isSaving}
-              className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center gap-2 disabled:opacity-50"
+              className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
             >
-              {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
+              {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
               {isSaving ? 'Saving...' : (editingFund ? 'Update Record' : 'Save Record')}
             </button>
           </div>
         </form>
       </Modal>
 
-      <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-outline-variant/20 flex flex-wrap justify-between items-center gap-2">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-primary/15 bg-primary/[0.03] flex flex-wrap justify-between items-center gap-2">
           <h3 className="font-bold text-on-surface">Funds History</h3>
           <p className="text-xs font-bold text-on-surface-variant print:block hidden">Total Records: {funds.length}</p>
         </div>
         <div className="overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left min-w-[680px]">
-          <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
+          <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
             <tr>
               <th className="px-6 py-3 w-10">#</th>
               <th className="px-6 py-3">Date</th>
@@ -640,7 +645,7 @@ export default function Funds() {
               {canWrite && <th className="px-6 py-3 text-right print:hidden">Actions</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-outline-variant/10">
+          <tbody className="divide-y divide-neutral-100">
             {funds
               .filter(f => selectedMccId === 'all' || f.mccId === selectedMccId)
               .sort((a, b) => {
@@ -650,12 +655,12 @@ export default function Funds() {
                 if (comparison === 0) comparison = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
                 return sortOrder === 'desc' ? -comparison : comparison;
               }).map((fund, index) => (
-              <tr key={fund.id} className="hover:bg-surface-container-lowest transition-colors">
-                <td className="px-6 py-4 text-[10px] font-black text-on-surface-variant opacity-30">{index + 1}</td>
-                <td className="px-6 py-4 text-sm font-bold">{safeFormat(fund.date, 'dd/MM/yyyy')}</td>
-                <td className="px-6 py-4 text-sm">{mccs.find(m => m.id === fund.mccId)?.name || 'Unknown'}</td>
-                <td className="px-6 py-4 text-sm font-medium">{fund.sender}</td>
-                <td className="px-6 py-4 text-sm text-on-surface-variant">
+              <tr key={fund.id} className="hover:bg-neutral-50 transition-colors">
+                <td className="px-6 py-3.5 text-xs font-semibold text-on-surface-variant tabular-nums">{index + 1}</td>
+                <td className="px-6 py-3.5 text-sm font-semibold tabular-nums">{safeFormat(fund.date, 'dd/MM/yyyy')}</td>
+                <td className="px-6 py-3.5 text-sm">{mccs.find(m => m.id === fund.mccId)?.name || 'Unknown'}</td>
+                <td className="px-6 py-3.5 text-sm font-medium">{fund.sender}</td>
+                <td className="px-6 py-3.5 text-sm text-on-surface-variant tabular-nums">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span>{fund.refNo || '-'}</span>
                     {fund.receiptFileId && (
@@ -664,7 +669,7 @@ export default function Funds() {
                         onClick={() => handleDownloadReceipt(fund)}
                         disabled={downloadingId === fund.id}
                         title={`Download ${fund.receiptFileName || 'receipt'}`}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50 print:hidden"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 print:hidden"
                       >
                         {downloadingId === fund.id ? (
                           <Loader2 size={12} className="animate-spin" />
@@ -679,7 +684,7 @@ export default function Funds() {
                     )}
                   </div>
                 </td>
-                <td className="px-6 py-4 text-sm font-black text-green-600">TSh {formatNumber(fund.amountReceived, 2, true, true)}</td>
+                <td className="px-6 py-3.5 text-sm font-bold text-green-700 tabular-nums">TSh {formatNumber(fund.amountReceived, 2, true, true)}</td>
                 {canWrite && (
                   <td className="px-6 py-4 text-right print:hidden">
                     <div className="flex justify-end gap-2">
@@ -728,7 +733,7 @@ export default function Funds() {
             ))}
             {funds.length === 0 && (
               <tr>
-                <td colSpan={canWrite ? 7 : 6} className="px-6 py-10 text-center text-on-surface-variant italic">No financial records found for this period.</td>
+                <td colSpan={canWrite ? 7 : 6} className="px-6 py-10 text-center text-sm text-on-surface-variant">No financial records found for this period.</td>
               </tr>
             )}
           </tbody>
@@ -750,10 +755,10 @@ export default function Funds() {
       />
 
       {loading && (
-        <div className="fixed inset-0 bg-white/60 backdrop-blur-sm z-50 flex items-center justify-center">
-          <div className="flex flex-col items-center gap-4">
-            <Loader2 className="animate-spin text-primary" size={48} />
-            <p className="font-black text-primary animate-pulse tracking-widest text-xs">PROCESSING REPORT...</p>
+        <div className="fixed inset-0 bg-white/80 z-50 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <Loader2 className="animate-spin text-primary" size={36} />
+            <p className="font-semibold text-on-surface text-xs">Loading report...</p>
           </div>
         </div>
       )}

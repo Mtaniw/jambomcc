@@ -373,27 +373,27 @@ export default function SupplierMonthlyPerformance() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border flex flex-wrap gap-3 sm:gap-4 items-end">
+      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
         <div className="w-full sm:flex-1 sm:min-w-[200px]">
-          <label className="text-xs font-bold uppercase mb-1 block">Search Supplier</label>
+          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search Supplier</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
             <input 
               placeholder="Search name..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border-none rounded-lg text-sm h-10"
+              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10"
             />
           </div>
         </div>
 
         <div className="flex flex-col gap-1 w-full sm:w-auto">
-          <label className="text-xs font-bold uppercase block mb-1">View Type</label>
-          <div className="flex bg-surface-container-low p-1 rounded-lg gap-1 h-10">
+          <label className="text-xs font-semibold text-on-surface-variant block mb-1">View Type</label>
+          <div className="flex bg-surface-container-low border border-neutral-200 p-1 rounded-lg gap-1 h-10">
             <button
               onClick={() => setViewType('monthly')}
               className={cn(
-                "flex-1 sm:flex-none px-3 text-xs font-black rounded-md transition-all",
+                "flex-1 sm:flex-none px-3 text-xs font-bold rounded-md transition-all",
                 viewType === 'monthly' ? "bg-white text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"
               )}
             >
@@ -402,7 +402,7 @@ export default function SupplierMonthlyPerformance() {
             <button
               onClick={() => setViewType('custom')}
               className={cn(
-                "flex-1 sm:flex-none px-3 text-xs font-black rounded-md transition-all",
+                "flex-1 sm:flex-none px-3 text-xs font-bold rounded-md transition-all",
                 viewType === 'custom' ? "bg-white text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"
               )}
             >
@@ -413,7 +413,7 @@ export default function SupplierMonthlyPerformance() {
 
         {viewType === 'monthly' ? (
           <div className="w-full sm:w-48">
-            <label className="text-xs font-bold uppercase mb-1 block">Month</label>
+            <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Month</label>
             <input 
               type="month" 
               min={getSystemStartMonth()}
@@ -426,7 +426,7 @@ export default function SupplierMonthlyPerformance() {
                   setSelectedMonth(e.target.value);
                 }
               }} 
-              className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm font-bold border-none" 
+              className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm font-semibold tabular-nums border border-neutral-200" 
             />
           </div>
         ) : (
@@ -447,15 +447,15 @@ export default function SupplierMonthlyPerformance() {
         )}
 
         <div className="w-[calc(50%-0.375rem)] sm:w-48">
-          <label className="text-xs font-bold uppercase mb-1 block">MCC</label>
-          <select value={selectedMccId} onChange={e => setSelectedMccId(e.target.value)} className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm border-none font-bold">
+          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">MCC</label>
+          <select value={selectedMccId} onChange={e => setSelectedMccId(e.target.value)} className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm border border-neutral-200 font-semibold">
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
           </select>
         </div>
         <div className="w-[calc(50%-0.375rem)] sm:w-48">
-          <label className="text-xs font-bold uppercase mb-1 block">Sort By Total</label>
-          <select value={sortOrder} onChange={e => setSortOrder(e.target.value as any)} className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm border-none font-bold">
+          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Sort By Total</label>
+          <select value={sortOrder} onChange={e => setSortOrder(e.target.value as any)} className="w-full p-2 h-10 bg-surface-container-low rounded-lg text-sm border border-neutral-200 font-semibold">
             <option value="none">Default</option>
             <option value="high">High to Low</option>
             <option value="low">Low to High</option>
@@ -463,71 +463,71 @@ export default function SupplierMonthlyPerformance() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-outline-variant/20 overflow-hidden shadow-sm">
+      <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-surface-container-low font-bold uppercase text-[10px] tracking-wider text-on-surface-variant">
+            <thead className="bg-primary/[0.06] font-bold uppercase text-[11px] tracking-wider text-[#98000b] border-b border-primary/20">
               <tr>
-                <th className="px-6 py-4 border-b border-outline-variant/10">No.</th>
-                <th className="px-6 py-4 border-b border-outline-variant/10">Seller Name</th>
+                <th className="px-6 py-3.5">No.</th>
+                <th className="px-6 py-3.5">Seller Name</th>
                 {reportData.weeks.map((wStart, i) => {
                   const wEnd = endOfWeek(wStart, { weekStartsOn: 0 });
                   return (
-                    <th key={i} className="px-6 py-4 border-b border-outline-variant/10 text-right">
+                    <th key={i} className="px-6 py-3.5 text-right">
                       <div className="font-bold">Wk {i + 1} (L)</div>
-                      <div className="text-[9px] text-on-surface-variant/60 lowercase normal-case font-normal block mt-0.5">
+                      <div className="text-[11px] text-on-surface-variant normal-case font-normal block mt-0.5 tabular-nums">
                         {format(wStart, 'd/M')} - {format(wEnd, 'd/M')}
                       </div>
                     </th>
                   );
                 })}
-                <th className="px-6 py-4 border-b border-outline-variant/10 text-right">Total (L)</th>
-                <th className="px-6 py-4 border-b border-outline-variant/10 text-right">Rejected (L)</th>
-                <th className="px-6 py-4 border-b border-outline-variant/10 text-right">Net Paid (TZS)</th>
+                <th className="px-6 py-3.5 text-right">Total (L)</th>
+                <th className="px-6 py-3.5 text-right">Rejected (L)</th>
+                <th className="px-6 py-3.5 text-right">Net Paid (TZS)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10">
+            <tbody className="divide-y divide-neutral-200">
               {paginatedRows.map(row => (
                 <tr 
                   key={row.no} 
-                  className="hover:bg-primary/5 transition-colors cursor-pointer group"
+                  className="hover:bg-neutral-50 transition-colors cursor-pointer group"
                   onClick={() => {/* Potential drill down to seller history */}}
                 >
-                  <td className="px-6 py-4 text-on-surface-variant">{row.no}</td>
+                  <td className="px-6 py-4 text-on-surface-variant tabular-nums">{row.no}</td>
                   <td className="px-6 py-4 font-bold text-on-surface group-hover:text-primary transition-colors">{row.name}</td>
                   {row.weeks.map((w: number, i: number) => (
-                    <td key={i} className="px-6 py-4 text-right">{formatNumber(w, 2, false, true)}</td>
+                    <td key={i} className="px-6 py-4 text-right tabular-nums">{formatNumber(w, 2, false, true)}</td>
                   ))}
-                  <td className="px-6 py-4 text-right font-bold">{formatNumber(row.total, 2, false, true)}</td>
-                  <td className="px-6 py-4 text-right text-error">{formatNumber(row.rejected, 2, false, true)}</td>
-                  <td className="px-6 py-4 text-right font-bold text-primary">{formatNumber(row.netPaid, 2, true, true)}</td>
+                  <td className="px-6 py-4 text-right font-bold tabular-nums">{formatNumber(row.total, 2, false, true)}</td>
+                  <td className="px-6 py-4 text-right text-error tabular-nums">{formatNumber(row.rejected, 2, false, true)}</td>
+                  <td className="px-6 py-4 text-right font-bold text-primary tabular-nums">{formatNumber(row.netPaid, 2, true, true)}</td>
                 </tr>
               ))}
             </tbody>
-            <tfoot className="bg-surface-container-low/50 font-bold border-t border-outline-variant/20">
-              <tr>
-                <td colSpan={2} className="px-6 py-5 text-right text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
+            <tfoot className="bg-surface-container-low font-bold border-t border-neutral-200">
+              <tr className="tabular-nums">
+                <td colSpan={2} className="px-6 py-4 text-right text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
                 {reportData.totals.weekTotals.map((w: number, i: number) => (
-                  <td key={i} className="px-6 py-5 text-right">{formatNumber(w, 2, false, true)}</td>
+                  <td key={i} className="px-6 py-4 text-right">{formatNumber(w, 2, false, true)}</td>
                 ))}
-                <td className="px-6 py-5 text-right text-on-surface">{formatNumber(reportData.totals.total, 2, false, true)}</td>
-                <td className="px-6 py-5 text-right text-error">{formatNumber(reportData.totals.rejected, 2, false, true)}</td>
-                <td className="px-6 py-5 text-right text-primary text-base">{formatNumber(reportData.totals.netPaid, 2, true, true)}</td>
+                <td className="px-6 py-4 text-right text-on-surface">{formatNumber(reportData.totals.total, 2, false, true)}</td>
+                <td className="px-6 py-4 text-right text-error">{formatNumber(reportData.totals.rejected, 2, false, true)}</td>
+                <td className="px-6 py-4 text-right text-primary text-base font-extrabold">{formatNumber(reportData.totals.netPaid, 2, true, true)}</td>
               </tr>
             </tfoot>
           </table>
         </div>
         
         {/* Pagination Controls */}
-        <div className="bg-surface-container-low/30 px-4 sm:px-6 py-4 border-t border-outline-variant/10 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
+        <div className="bg-neutral-50 px-4 sm:px-6 py-4 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left tabular-nums">
             Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, reportData.rows.length)}</span> of <span className="font-bold text-on-surface">{reportData.rows.length}</span> suppliers
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button 
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-3 sm:px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 sm:px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Previous
             </button>
@@ -544,8 +544,8 @@ export default function SupplierMonthlyPerformance() {
                     key={pageNum}
                     onClick={() => setCurrentPage(pageNum)}
                     className={cn(
-                      "w-8 h-8 sm:w-10 sm:h-10 rounded-lg text-xs font-bold transition-all",
-                      currentPage === pageNum ? "bg-primary text-white shadow-md" : "bg-white border border-outline-variant/30 hover:bg-surface-dim"
+                      "w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-xs font-bold tabular-nums transition-all",
+                      currentPage === pageNum ? "bg-primary text-white shadow-sm" : "bg-white border border-neutral-200 hover:bg-neutral-50"
                     )}
                   >
                     {pageNum}
@@ -556,7 +556,7 @@ export default function SupplierMonthlyPerformance() {
             <button 
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages || totalPages === 0}
-              className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               Next
             </button>

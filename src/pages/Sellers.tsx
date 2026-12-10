@@ -118,32 +118,32 @@ export default function Sellers() {
         </div>
         <button 
           onClick={() => setIsAdding(true)}
-          className="bg-primary text-white px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 transition-all w-full sm:w-auto"
+          className="bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all w-full sm:w-auto"
         >
-          <Plus size={20} /> Add Seller
+          <Plus size={18} /> Add Seller
         </button>
       </div>
 
-      {/* Filters- Branded rounded-2xl */}
-      <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-[2rem] border border-outline-variant/20 shadow-sm flex flex-wrap gap-3 sm:gap-6 items-end">
+      {/* Filters */}
+      <div className="bg-white p-4 sm:p-5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
         <div className="w-full sm:flex-1 sm:min-w-[240px]">
-          <label className="text-[10px] font-black uppercase tracking-[0.2em] text-on-surface-variant mb-2 block ml-1">Search Sellers</label>
+          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search Sellers</label>
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" size={20} />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
             <input 
               placeholder="Search by name or phone..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-surface-container-low border-none rounded-xl text-sm font-bold focus:ring-2 focus:ring-primary/20"
+              className="w-full pl-10 pr-4 h-10 bg-surface-container-low border border-neutral-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-primary/20"
             />
           </div>
         </div>
         <div className="w-[calc(50%-0.375rem)] sm:w-40">
-          <label className="text-[10px] font-bold uppercase opacity-60 mb-1 block">Status</label>
+          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Status</label>
           <select 
             value={statusFilter} 
             onChange={e => setStatusFilter(e.target.value as any)}
-            className="w-full p-2 h-10 bg-surface-container-low border-none rounded-lg text-sm font-bold"
+            className="w-full px-3 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold"
           >
             <option value="all">All Status</option>
             <option value="active">Active</option>
@@ -151,11 +151,11 @@ export default function Sellers() {
           </select>
         </div>
         <div className="w-[calc(50%-0.375rem)] sm:w-48">
-          <label className="text-[10px] font-bold uppercase opacity-60 mb-1 block">MCC</label>
+          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">MCC</label>
           <select 
             value={mccFilter} 
             onChange={e => setMccFilter(e.target.value)}
-            className="w-full p-2 h-10 bg-surface-container-low border-none rounded-lg text-sm font-bold"
+            className="w-full px-3 h-10 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -164,10 +164,10 @@ export default function Sellers() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-outline-variant/20 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="bg-surface-container-low text-[10px] uppercase tracking-widest text-on-surface-variant font-bold">
+            <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
               <tr>
                 <th className="px-6 py-3">#</th>
                 <th className="px-6 py-3">Seller Name</th>
@@ -178,35 +178,35 @@ export default function Sellers() {
                 <th className="px-6 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10">
+            <tbody className="divide-y divide-neutral-200/70">
               {filteredSellers.map((seller, index) => (
-                <tr key={seller.id} className="hover:bg-surface-container-lowest transition-colors">
-                  <td className="px-6 py-4 text-sm font-medium text-on-surface-variant">{index + 1}</td>
-                  <td className="px-6 py-4 text-sm font-bold">{seller.name}</td>
-                  <td className="px-6 py-4 text-sm">{seller.phone}</td>
-                  <td className="px-6 py-4 text-sm">
+                <tr key={seller.id} className="hover:bg-surface-container-low/50 transition-colors">
+                  <td className="px-6 py-3.5 text-xs font-semibold text-on-surface-variant tabular-nums">{index + 1}</td>
+                  <td className="px-6 py-3.5 text-sm font-bold text-on-surface">{seller.name}</td>
+                  <td className="px-6 py-3.5 text-sm tabular-nums">{seller.phone}</td>
+                  <td className="px-6 py-3.5 text-sm">
                     <div className="flex flex-wrap gap-1">
                       {seller.mccIds && seller.mccIds.length > 0 ? (
                         seller.mccIds.map((id: string) => (
-                          <span key={id} className="bg-surface-container-high px-2 py-0.5 rounded text-[10px] font-medium">
+                          <span key={id} className="bg-surface-container-low border border-neutral-200 px-2 py-0.5 rounded-md text-xs font-medium">
                             {mccs.find(m => m.id === id)?.name || 'Unknown'}
                           </span>
                         ))
                       ) : (
-                        <span className="text-error italic text-xs">No MCC assigned</span>
+                        <span className="text-error text-xs">No MCC assigned</span>
                       )}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-sm">{seller.category}</td>
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-3.5 text-sm">{seller.category}</td>
+                  <td className="px-6 py-3.5">
                     <span className={cn(
-                      "px-2 py-1 rounded-full text-[10px] font-bold uppercase",
+                      "px-2 py-0.5 rounded-md text-[11px] font-bold uppercase",
                       seller.active !== false ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                     )}>
                       {seller.active !== false ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-6 py-3.5 text-right">
                     <div className="flex justify-end gap-2">
                        {canWrite && <button onClick={() => setSelectedSeller(seller)} className="p-1 text-primary hover:bg-primary/5 rounded"><Edit2 size={16} /></button>}
                        {isActualAdmin && <button onClick={() => handleDeleteSeller(seller.id)} className="p-1 text-error hover:bg-red-50 rounded"><Trash2 size={16} /></button>}
@@ -216,7 +216,7 @@ export default function Sellers() {
               ))}
               {filteredSellers.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-10 text-center text-on-surface-variant italic">No sellers found</td>
+                  <td colSpan={7} className="px-6 py-10 text-center text-on-surface-variant text-sm">No sellers found</td>
                 </tr>
               )}
             </tbody>
@@ -236,40 +236,40 @@ export default function Sellers() {
         icon={<Users size={20} />}
         maxWidth="max-w-2xl"
       >
-        <form onSubmit={selectedSeller ? handleUpdateSeller : handleAddSeller} className="space-y-4 sm:space-y-6 min-w-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+        <form onSubmit={selectedSeller ? handleUpdateSeller : handleAddSeller} className="space-y-4 sm:space-y-5 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Supplier Full Name</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Supplier Full Name</label>
               <input 
                 value={selectedSeller ? selectedSeller.name : formData.name} 
                 onChange={e => selectedSeller 
                   ? setSelectedSeller({...selectedSeller, name: e.target.value})
                   : setFormData({...formData, name: e.target.value})}
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all" 
                 required
                 placeholder="e.g. John Doe"
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Phone Number</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Phone Number</label>
               <input 
                 value={selectedSeller ? selectedSeller.phone : formData.phone} 
                 onChange={e => selectedSeller
                   ? setSelectedSeller({...selectedSeller, phone: e.target.value})
                   : setFormData({...formData, phone: e.target.value})}
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all" 
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold tabular-nums transition-all" 
                 required
                 placeholder="+255..."
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Supplier Category</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Supplier Category</label>
               <select 
                 value={selectedSeller ? selectedSeller.category : formData.category} 
                 onChange={e => selectedSeller
                   ? setSelectedSeller({...selectedSeller, category: e.target.value})
                   : setFormData({...formData, category: e.target.value})}
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-4 font-black transition-all"
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-4 font-semibold transition-all"
               >
                 <option value="Farmer">Farmer</option>
                 <option value="Cooperative">Cooperative</option>
@@ -277,8 +277,8 @@ export default function Sellers() {
               </select>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">Status</label>
-              <div className="flex items-center h-11 bg-surface-container-low rounded-xl px-4 min-w-0">
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Status</label>
+              <div className="flex items-center h-11 bg-surface-container-low border border-neutral-200 rounded-xl px-4 min-w-0">
                 <label className="flex items-center gap-3 cursor-pointer w-full group">
                   <input 
                     type="checkbox" 
@@ -286,11 +286,11 @@ export default function Sellers() {
                     onChange={e => selectedSeller
                       ? setSelectedSeller({...selectedSeller, active: e.target.checked})
                       : setFormData({...formData, active: e.target.checked})}
-                    className="w-5 h-5 rounded-md border-outline-variant text-primary focus:ring-primary/20 transition-all shrink-0"
+                    className="w-4 h-4 rounded border-neutral-300 text-primary focus:ring-primary/20 transition-all shrink-0"
                   />
                   <span className={cn(
-                    "text-xs font-black uppercase tracking-widest transition-colors truncate",
-                    (selectedSeller ? selectedSeller.active : formData.active) ? "text-green-600" : "text-amber-600"
+                    "text-xs font-bold transition-colors truncate",
+                    (selectedSeller ? selectedSeller.active : formData.active) ? "text-green-700" : "text-amber-700"
                   )}>
                     {(selectedSeller ? selectedSeller.active : formData.active) ? 'Active Supplier' : 'Inactive Supplier'}
                   </span>
@@ -300,10 +300,10 @@ export default function Sellers() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1.5">MCC Station Assignments</label>
-            <div className="bg-surface-container-low rounded-2xl p-3 sm:p-4 max-h-40 sm:max-h-48 overflow-y-auto space-y-1 border border-outline-variant/10 scrollbar-thin">
+            <label className="text-xs font-semibold text-on-surface-variant block mb-1">MCC Station Assignments</label>
+            <div className="bg-surface-container-low rounded-xl p-3 sm:p-4 max-h-40 sm:max-h-48 overflow-y-auto space-y-1 border border-neutral-200 scrollbar-thin">
               {mccs.map(mcc => (
-                <label key={mcc.id} className="flex items-center gap-3 cursor-pointer hover:bg-black/5 p-2 rounded-xl transition-all group">
+                <label key={mcc.id} className="flex items-center gap-3 cursor-pointer hover:bg-black/5 p-2 rounded-lg transition-all group">
                   <input 
                     type="checkbox"
                     checked={selectedSeller 
@@ -323,31 +323,31 @@ export default function Sellers() {
                         setFormData({...formData, mccIds: newIds});
                       }
                     }}
-                    className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20 shrink-0"
+                    className="w-4 h-4 rounded border-neutral-300 text-primary focus:ring-primary/20 shrink-0"
                   />
-                  <span className="text-sm font-bold text-on-surface group-hover:text-primary transition-colors">{mcc.name}</span>
+                  <span className="text-sm font-semibold text-on-surface group-hover:text-primary transition-colors">{mcc.name}</span>
                 </label>
               ))}
-              {mccs.length === 0 && <p className="text-xs text-on-surface-variant italic p-4 text-center">No MCCs defined in system</p>}
+              {mccs.length === 0 && <p className="text-xs text-on-surface-variant p-4 text-center">No MCCs defined in system</p>}
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-outline-variant/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
             <button 
               type="button" 
               onClick={() => {
                 setIsAdding(false);
                 setSelectedSeller(null);
               }}
-              className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl sm:rounded-[1.25rem] font-black text-on-surface-variant hover:bg-surface-container-high transition-all uppercase text-[10px] tracking-widest text-center"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-all text-center"
             >
               Cancel
             </button>
             <button 
               type="submit" 
-              className="w-full sm:w-auto bg-primary text-white px-8 sm:px-12 py-3 rounded-xl sm:rounded-[1.25rem] font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all uppercase text-[10px] tracking-widest flex items-center justify-center gap-2"
+              className="w-full sm:w-auto bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2"
             >
-              <Check size={18} />
+              <Check size={16} />
               {selectedSeller ? 'Update Supplier' : 'Register Supplier'}
             </button>
           </div>

@@ -393,8 +393,8 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContentConfig = {
     secondaryCtaLabel: 'Order Wholesale',
   },
   wholesale: {
-    eyebrow: 'Wholesale & Distributor Inquiries',
-    headline: 'Stock Jamukaya Dairy Across Schools, Retailers & Regional Depots',
+    eyebrow: '',
+    headline: 'Wholesale & Distributor Inquiries',
     description:
       'Submit a trade inquiry directly to our headquarters database for wholesale case pricing, chilled delivery schedules, or UHT carton allocations.',
     footerNote: 'Direct factory dispatch & cold-chain delivery scheduling.',
@@ -767,6 +767,12 @@ export function mergeSettings(raw?: Partial<GlobalSettings> | null): GlobalSetti
     wholesale: {
       ...DEFAULT_HOMEPAGE_CONTENT.wholesale,
       ...(rawContent.wholesale || {}),
+      headline:
+        !rawContent.wholesale?.headline ||
+        rawContent.wholesale.headline ===
+          'Stock Jamukaya Dairy Across Schools, Retailers & Regional Depots'
+          ? 'Wholesale & Distributor Inquiries'
+          : rawContent.wholesale.headline,
     },
     impact: {
       ...DEFAULT_HOMEPAGE_CONTENT.impact,

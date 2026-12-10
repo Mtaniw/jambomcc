@@ -307,16 +307,16 @@ export default function RejectReport() {
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border flex flex-wrap gap-3 sm:gap-4 items-end">
+      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
         <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-1">
-          <label className="text-[10px] font-bold uppercase opacity-60">Search Seller or Reason</label>
+          <label className="text-xs font-semibold text-on-surface-variant block">Search Seller or Reason</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
             <input 
               placeholder="Search seller or reason..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border-none rounded-lg text-sm h-10 transition-colors focus:bg-surface-container-high"
+              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-sm h-10 transition-colors focus:bg-white"
             />
           </div>
         </div>
@@ -335,11 +335,11 @@ export default function RejectReport() {
           />
         </div>
         <div className="w-full sm:w-48 space-y-1">
-          <label className="text-[10px] font-bold uppercase opacity-60">MCC Filter</label>
+          <label className="text-xs font-semibold text-on-surface-variant block">MCC Filter</label>
           <select 
             value={selectedMccId} 
             onChange={e => setSelectedMccId(e.target.value)} 
-            className="w-full px-3 py-2 bg-surface-container-low border-none rounded-lg text-sm font-bold h-10 transition-colors focus:bg-surface-container-high"
+            className="w-full px-3 py-2 bg-surface-container-low border border-neutral-200 rounded-lg text-sm font-semibold h-10 transition-colors focus:bg-white"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -348,51 +348,51 @@ export default function RejectReport() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm">
-          <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Total Liters Rejected</p>
-          <p className="text-2xl font-black text-error">{formatNumber(reportData.totals.liters, 2)} L</p>
+        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+          <p className="text-xs font-semibold text-on-surface-variant">Total Liters Rejected</p>
+          <p className="text-2xl font-extrabold text-error tabular-nums mt-1">{formatNumber(reportData.totals.liters, 2)} L</p>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-outline-variant/20 shadow-sm">
-          <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Total Reject Cases</p>
-          <p className="text-2xl font-black text-on-surface">{reportData.totals.count}</p>
+        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+          <p className="text-xs font-semibold text-on-surface-variant">Total Reject Cases</p>
+          <p className="text-2xl font-extrabold text-on-surface tabular-nums mt-1">{reportData.totals.count}</p>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-outline-variant/20 overflow-hidden shadow-sm">
+      <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-surface-container-low font-bold uppercase text-[10px] tracking-wider text-on-surface-variant">
+            <thead className="bg-primary/[0.06] font-bold uppercase text-[11px] tracking-wider text-[#98000b] border-b border-primary/20">
               <tr>
-                <th className="px-6 py-4 border-b border-outline-variant/10">No.</th>
-                <th className="px-6 py-4 border-b border-outline-variant/10">Date</th>
-                <th className="px-6 py-4 border-b border-outline-variant/10">MCC</th>
-                <th className="px-6 py-4 border-b border-outline-variant/10">Seller</th>
-                <th className="px-6 py-4 border-b border-outline-variant/10 text-right">Liters</th>
-                <th className="px-6 py-4 border-b border-outline-variant/10">Reason</th>
-                <th className="px-6 py-4 border-b border-outline-variant/10 text-right">Actions</th>
+                <th className="px-6 py-3.5">No.</th>
+                <th className="px-6 py-3.5">Date</th>
+                <th className="px-6 py-3.5">MCC</th>
+                <th className="px-6 py-3.5">Seller</th>
+                <th className="px-6 py-3.5 text-right">Liters</th>
+                <th className="px-6 py-3.5">Reason</th>
+                <th className="px-6 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10">
+            <tbody className="divide-y divide-neutral-200">
               {paginatedRows.map(row => (
-                <tr key={row.id} className="hover:bg-surface-container-lowest transition-colors">
-                  <td className="px-6 py-4 text-on-surface-variant">{row.no}</td>
-                  <td className="px-6 py-4">{safeFormat(row.date, 'dd/MM/yyyy')}</td>
+                <tr key={row.id} className="hover:bg-neutral-50 transition-colors">
+                  <td className="px-6 py-4 text-on-surface-variant tabular-nums">{row.no}</td>
+                  <td className="px-6 py-4 tabular-nums">{safeFormat(row.date, 'dd/MM/yyyy')}</td>
                   <td className="px-6 py-4">{row.mccName}</td>
                   <td className="px-6 py-4 font-bold">{row.sellerName}</td>
-                  <td className="px-6 py-4 text-right font-bold text-error">{formatNumber(row.litersRejected, 2)}</td>
+                  <td className="px-6 py-4 text-right font-bold text-error tabular-nums">{formatNumber(row.litersRejected, 2)}</td>
                   <td className="px-6 py-4">
-                    <span className="px-2 py-1 bg-error/10 text-error text-[10px] font-bold rounded-full uppercase">
+                    <span className="px-2 py-0.5 bg-red-50 border border-red-200 text-error text-[11px] font-bold rounded-md">
                       {row.rejectionReason}
                     </span>
-                    <p className="text-[10px] text-on-surface-variant opacity-60 truncate max-w-[150px]">
+                    <p className="text-xs text-on-surface-variant truncate max-w-[180px] mt-1">
                       {row.reasonDisplay}
                     </p>
                   </td>
                   <td className="px-6 py-4 text-right">
                     {canWrite && (
                       <div className="flex items-center justify-end gap-2">
-                        <button onClick={() => handleEdit(row)} className="p-1 text-primary hover:bg-blue-50 rounded"><Edit2 size={16} /></button>
-                        {isActualAdmin && <button onClick={() => handleDelete(row.id)} className="p-1 text-error hover:bg-red-50 rounded"><Trash2 size={16} /></button>}
+                        <button onClick={() => handleEdit(row)} className="p-1.5 text-primary hover:bg-neutral-100 rounded-lg"><Edit2 size={16} /></button>
+                        {isActualAdmin && <button onClick={() => handleDelete(row.id)} className="p-1.5 text-error hover:bg-red-50 rounded-lg"><Trash2 size={16} /></button>}
                       </div>
                     )}
                   </td>
@@ -400,15 +400,15 @@ export default function RejectReport() {
               ))}
               {paginatedRows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-10 text-center text-on-surface-variant italic">No rejects found for this period</td>
+                  <td colSpan={7} className="px-6 py-10 text-center text-sm text-on-surface-variant">No rejects found for this period</td>
                 </tr>
               )}
             </tbody>
             {reportData.rows.length > 0 && (
-              <tfoot className="bg-surface-container-low/50 font-bold border-t border-outline-variant/20">
-                <tr>
-                  <td colSpan={4} className="px-6 py-5 text-right text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
-                  <td className="px-6 py-5 text-right text-error text-base">{formatNumber(reportData.totals.liters, 2)} L</td>
+              <tfoot className="bg-surface-container-low font-bold border-t border-neutral-200">
+                <tr className="tabular-nums">
+                  <td colSpan={4} className="px-6 py-4 text-right text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
+                  <td className="px-6 py-4 text-right text-error text-base font-extrabold">{formatNumber(reportData.totals.liters, 2)} L</td>
                   <td colSpan={2}></td>
                 </tr>
               </tfoot>
@@ -418,22 +418,22 @@ export default function RejectReport() {
         
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="bg-surface-container-low/30 px-4 sm:px-6 py-4 border-t border-outline-variant/10 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
+          <div className="bg-neutral-50 px-4 sm:px-6 py-4 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left tabular-nums">
               Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, reportData.rows.length)}</span> of <span className="font-bold text-on-surface">{reportData.rows.length}</span> records
             </div>
             <div className="flex gap-2">
               <button 
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 transition-all"
+                className="px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 transition-all"
               >
                 Previous
               </button>
               <button 
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="px-4 py-2 bg-white border border-outline-variant/30 rounded-lg text-xs font-bold hover:bg-surface-dim disabled:opacity-50 transition-all"
+                className="px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 disabled:opacity-50 transition-all"
               >
                 Next
               </button>
@@ -445,21 +445,21 @@ export default function RejectReport() {
       {/* Edit Modal */}
       {isEditing && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="bg-white rounded-2xl w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-3.5 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 shrink-0">
+          <div className="bg-white rounded-2xl border border-neutral-200 w-full max-w-2xl min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-xl overflow-hidden">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
               <h2 className="text-base sm:text-xl font-bold break-words">Edit Reject Record</h2>
-              <button onClick={() => setIsEditing(false)} className="p-1.5 hover:bg-surface-container-low rounded-full shrink-0"><X size={20} /></button>
+              <button onClick={() => setIsEditing(false)} className="p-1.5 hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdate} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5 custom-scrollbar-light">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">MCC</label>
-                  <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm" required>
+                  <label className="text-xs font-semibold text-on-surface-variant block">MCC</label>
+                  <select value={formData.mccId} onChange={e => setFormData({...formData, mccId: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-medium" required>
                     {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
                   </select>
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">Seller Name</label>
+                  <label className="text-xs font-semibold text-on-surface-variant block">Seller Name</label>
                   <TypeAhead
                     items={sellers.filter(s => !formData.mccId || (s.mccIds && s.mccIds.includes(formData.mccId)) || mccs.find(m => m.id === formData.mccId)?.name === s.mccId)}
                     onSelect={(seller) => setFormData({...formData, sellerName: seller.name})}
@@ -482,42 +482,42 @@ export default function RejectReport() {
                   />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">Time</label>
-                  <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm" required />
+                  <label className="text-xs font-semibold text-on-surface-variant block">Time</label>
+                  <input type="time" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm tabular-nums" required />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">Liters Rejected</label>
-                  <input type="number" step="any" value={formData.litersRejected} onChange={e => setFormData({...formData, litersRejected: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm" required />
+                  <label className="text-xs font-semibold text-on-surface-variant block">Liters Rejected</label>
+                  <input type="number" step="any" value={formData.litersRejected} onChange={e => setFormData({...formData, litersRejected: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-bold tabular-nums" required />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">Temp (°C)</label>
-                  <input type="text" inputMode="decimal" value={formData.temp} onChange={e => setFormData({...formData, temp: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm font-bold" />
+                  <label className="text-xs font-semibold text-on-surface-variant block">Temp (°C)</label>
+                  <input type="text" inputMode="decimal" value={formData.temp} onChange={e => setFormData({...formData, temp: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-bold tabular-nums" />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">pH / Acidity</label>
-                  <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm font-bold" />
+                  <label className="text-xs font-semibold text-on-surface-variant block">pH / Acidity</label>
+                  <input type="text" inputMode="decimal" value={formData.phAcidity} onChange={e => setFormData({...formData, phAcidity: e.target.value.replace(',', '.')})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-bold tabular-nums" />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">Rejection Reason</label>
-                  <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm">
+                  <label className="text-xs font-semibold text-on-surface-variant block">Rejection Reason</label>
+                  <select value={formData.rejectionReason} onChange={e => setFormData({...formData, rejectionReason: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-medium">
                     {Object.entries(REJECTION_REASONS).map(([code, reason]) => <option key={code} value={code}>{code} - {reason}</option>)}
                   </select>
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <label className="text-xs font-bold uppercase tracking-wider opacity-60">Test Code</label>
-                  <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm">
+                  <label className="text-xs font-semibold text-on-surface-variant block">Test Code</label>
+                  <select value={formData.testCode} onChange={e => setFormData({...formData, testCode: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm font-medium">
                     {TEST_CODES.map(t => <option key={t.code} value={t.code}>{t.code} - {t.name}</option>)}
                   </select>
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold uppercase tracking-wider opacity-60">Remarks</label>
-                <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border-none rounded-lg p-3 text-sm" rows={2} />
+                <label className="text-xs font-semibold text-on-surface-variant block">Remarks</label>
+                <textarea value={formData.remarks} onChange={e => setFormData({...formData, remarks: e.target.value})} className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-lg p-3 text-sm" rows={2} />
               </div>
-              <div className="pt-3 sm:pt-4 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
-                <button type="button" onClick={() => setIsEditing(false)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-on-surface-variant rounded-lg hover:bg-surface-container-low">Cancel</button>
-                <button type="submit" disabled={isSubmitting} className="w-full sm:flex-1 px-4 py-2.5 bg-primary text-white rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
-                  {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : <Save size={18} />}
+              <div className="pt-3 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setIsEditing(false)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant bg-surface-container-low border border-neutral-200 rounded-xl hover:bg-neutral-100">Cancel</button>
+                <button type="submit" disabled={isSubmitting} className="w-full sm:flex-1 px-4 py-2.5 bg-primary text-white rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-2">
+                  {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : <Save size={16} />}
                   Save Changes
                 </button>
               </div>

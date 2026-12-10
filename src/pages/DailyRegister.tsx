@@ -685,17 +685,17 @@ export default function DailyRegister() {
       {/* Price History Modal */}
       {selectedSellerForHistory && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 overscroll-contain">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-3.5 py-3 sm:p-6 border-b border-outline-variant/10 flex justify-between items-center gap-2 bg-surface-container-low shrink-0">
+          <div className="bg-white rounded-xl sm:rounded-2xl border border-primary/20 shadow-2xl max-w-md w-full min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden">
+            <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-primary-container flex justify-between items-center gap-2 bg-gradient-to-r from-[#C0171A] to-[#98000b] text-white shrink-0">
               <div className="min-w-0">
-                <h3 className="text-base sm:text-lg font-bold text-on-surface">Price History</h3>
-                <p className="text-xs text-on-surface-variant truncate">{selectedSellerForHistory.name}</p>
+                <h3 className="text-base sm:text-lg font-bold text-white">Price History</h3>
+                <p className="text-xs text-white/85 truncate">{selectedSellerForHistory.name}</p>
               </div>
-              <button onClick={() => setSelectedSellerForHistory(null)} className="p-2 hover:bg-surface-container-high rounded-full transition-colors shrink-0">
+              <button onClick={() => setSelectedSellerForHistory(null)} className="p-2 text-white/85 hover:text-white hover:bg-white/15 rounded-lg transition-colors shrink-0">
                 <X size={20} />
               </button>
             </div>
-            <div className="p-3.5 sm:p-6 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar">
+            <div className="p-4 sm:p-6 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar">
               {loadingHistory ? (
                 <div className="flex flex-col items-center justify-center py-10 gap-3">
                   <Loader2 className="animate-spin text-primary" size={32} />
@@ -704,29 +704,29 @@ export default function DailyRegister() {
               ) : priceHistory.length > 0 ? (
                 <div className="space-y-3 sm:space-y-4">
                   {priceHistory.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between gap-2 p-3.5 sm:p-4 bg-surface-container-lowest rounded-xl border border-outline-variant/10">
+                    <div key={idx} className="flex items-center justify-between gap-2 p-3.5 sm:p-4 bg-surface-container-low rounded-xl border border-neutral-200">
                       <div className="min-w-0">
-                        <p className="text-xs font-bold uppercase text-on-surface-variant opacity-60">Effective Date</p>
-                        <p className="font-bold">{safeFormat(item.effectiveDate, 'dd/MM/yyyy')}</p>
+                        <p className="text-xs font-semibold text-on-surface-variant">Effective Date</p>
+                        <p className="font-bold tabular-nums">{safeFormat(item.effectiveDate, 'dd/MM/yyyy')}</p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-xs font-bold uppercase text-primary opacity-60">Price per Unit</p>
-                        <p className="text-base sm:text-lg font-black text-primary">TSh {formatNumber(item.price, 2, true, true)}</p>
+                        <p className="text-xs font-semibold text-on-surface-variant">Price per Unit</p>
+                        <p className="text-base sm:text-lg font-black text-primary tabular-nums">TSh {formatNumber(item.price, 2, true, true)}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="text-center py-10">
-                  <AlertCircle className="mx-auto text-on-surface-variant opacity-20 mb-2" size={48} />
-                  <p className="text-on-surface-variant italic">No price history found for this seller.</p>
+                  <AlertCircle className="mx-auto text-on-surface-variant opacity-40 mb-2" size={40} />
+                  <p className="text-sm text-on-surface-variant">No price history found for this seller.</p>
                 </div>
               )}
             </div>
-            <div className="p-3.5 sm:p-6 bg-surface-container-low border-t border-outline-variant/10 shrink-0">
+            <div className="p-4 sm:px-6 sm:py-4 bg-surface-container-low border-t border-neutral-200 shrink-0">
               <button 
                 onClick={() => setSelectedSellerForHistory(null)}
-                className="w-full py-3 bg-primary text-white rounded-xl font-bold shadow-lg hover:shadow-primary/20 transition-all"
+                className="w-full py-2.5 bg-primary text-white rounded-xl font-bold text-xs shadow-sm transition-all"
               >
                 Close
               </button>
@@ -923,14 +923,14 @@ export default function DailyRegister() {
         icon={<Plus size={20} />}
         maxWidth="max-w-4xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 min-w-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">MCC Station</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">MCC Station</label>
               <select 
                 value={formData.mccId} 
                 onChange={e => setFormData({...formData, mccId: e.target.value})}
-                className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black transition-all"
+                className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold transition-all"
                 required
               >
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -945,11 +945,11 @@ export default function DailyRegister() {
             </div>
             <div className="space-y-1 min-w-0">
               <div className="flex justify-between items-center gap-2 mb-1">
-                <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 tracking-widest">Seller / Supplier</label>
+                <label className="text-xs font-semibold text-on-surface-variant">Seller / Supplier</label>
                 <button 
                   type="button"
                   onClick={() => setFormData({...formData, isManualSeller: !formData.isManualSeller, sellerId: '', manualSellerName: '', manualSellerPhone: ''})}
-                  className="text-[10px] font-black text-primary hover:underline uppercase tracking-tighter shrink-0"
+                  className="text-xs font-semibold text-primary hover:underline shrink-0"
                 >
                   {formData.isManualSeller ? 'Search List' : 'Direct Entry'}
                 </button>
@@ -960,7 +960,7 @@ export default function DailyRegister() {
                     placeholder="Enter Seller Name"
                     value={formData.manualSellerName}
                     onChange={e => setFormData({...formData, manualSellerName: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black"
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold"
                     required
                   />
                   <input 
@@ -968,7 +968,7 @@ export default function DailyRegister() {
                     placeholder="Phone Number (e.g. 07...)"
                     value={formData.manualSellerPhone}
                     onChange={e => setFormData({...formData, manualSellerPhone: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black"
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums"
                   />
                 </div>
               ) : (
@@ -996,7 +996,7 @@ export default function DailyRegister() {
               )}
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Milk Quantity</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Milk Quantity</label>
               <div className="flex gap-2 min-w-0">
                 <div className="relative flex-1 min-w-0">
                   <input 
@@ -1004,16 +1004,16 @@ export default function DailyRegister() {
                     step="0.01"
                     value={formData.quantity} 
                     onChange={e => setFormData({...formData, quantity: e.target.value})}
-                    className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black pr-11 sm:pr-12"
+                    className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold pr-11 sm:pr-12 tabular-nums"
                     placeholder="0.00"
                     required
                   />
-                  <div className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase pointer-events-none">QTY</div>
+                  <div className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-on-surface-variant pointer-events-none">Qty</div>
                 </div>
                 <select 
                   value={formData.unit} 
                   onChange={e => setFormData({...formData, unit: e.target.value})}
-                  className="w-20 sm:w-24 shrink-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-2.5 sm:px-4 font-black"
+                  className="w-20 sm:w-24 shrink-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-2.5 sm:px-4 font-semibold"
                 >
                   <option value="Litres">L</option>
                   <option value="KG">KG</option>
@@ -1021,52 +1021,52 @@ export default function DailyRegister() {
               </div>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Price Per Unit (TSh)</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Price Per Unit (TSh)</label>
               <div className="relative min-w-0">
                 <input 
                   type="number" 
                   value={formData.pricePerUnit} 
                   onChange={e => setFormData({...formData, pricePerUnit: e.target.value})}
                   className={cn(
-                    "w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 pr-12 font-black",
-                    (profile?.role !== 'Super User' && profile?.role !== 'Admin') && "opacity-40 cursor-not-allowed"
+                    "w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 pr-12 font-bold tabular-nums",
+                    (profile?.role !== 'Super User' && profile?.role !== 'Admin') && "opacity-50 cursor-not-allowed"
                   )}
                   disabled={profile?.role !== 'Super User' && profile?.role !== 'Admin'}
                   required
                 />
-                <div className="absolute right-3.5 sm:right-4 top-1/2 -translate-y-1/2 text-[10px] font-black opacity-20 uppercase tracking-widest pointer-events-none">TSH</div>
+                <div className="absolute right-3.5 sm:right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-on-surface-variant pointer-events-none">TSh</div>
               </div>
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Payment Status</label>
+              <label className="text-xs font-semibold text-on-surface-variant block mb-1">Payment Status</label>
               <select 
                 value={formData.status} 
                 onChange={e => setFormData({...formData, status: e.target.value})}
                 className={cn(
-                  "w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-11 px-3.5 sm:px-4 font-black transition-colors",
-                  formData.status === 'PAID' ? "text-green-600 bg-green-50" : "text-amber-600 bg-amber-50"
+                  "w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-bold transition-colors",
+                  formData.status === 'PAID' ? "text-green-700" : "text-amber-700"
                 )}
               >
-                <option value="PAID">✅ PAID</option>
-                <option value="UNPAID">⏳ UNPAID</option>
+                <option value="PAID">Paid</option>
+                <option value="UNPAID">Unpaid</option>
               </select>
             </div>
           </div>
 
           <div className="space-y-1 min-w-0">
-            <label className="text-[10px] font-black uppercase text-on-surface-variant opacity-60 block tracking-widest mb-1">Additional Remarks</label>
+            <label className="text-xs font-semibold text-on-surface-variant block mb-1">Additional Remarks</label>
             <textarea 
               value={formData.remarks} 
               onChange={e => setFormData({...formData, remarks: e.target.value})}
-              className="w-full min-w-0 bg-surface-container-low border-none rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium"
+              className="w-full min-w-0 bg-surface-container-low border border-neutral-200 rounded-xl text-sm h-16 sm:h-20 p-3 sm:p-4 font-medium"
               placeholder="Add any additional notes here..."
             />
           </div>
 
-          <div className="bg-primary/5 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-primary/10 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+          <div className="bg-surface-container-low p-3.5 sm:p-4 rounded-xl border border-neutral-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div className="min-w-0">
-              <p className="text-[9px] font-black uppercase text-primary opacity-60 tracking-widest leading-none mb-1">Total Payout Amount</p>
-              <p className="text-lg sm:text-2xl font-black text-primary break-words">
+              <p className="text-xs font-semibold text-on-surface-variant mb-0.5">Total Payout Amount</p>
+              <p className="text-lg sm:text-2xl font-black text-primary break-words tabular-nums">
                 TSh {formatNumber(Number(formData.quantity || 0) * Number(formData.pricePerUnit || 0), 2, true, true)}
               </p>
             </div>
@@ -1079,7 +1079,7 @@ export default function DailyRegister() {
                     if (current) setEntryToDelete(current as Entry);
                   }}
                   disabled={saveMutation.isPending || deleteMutation.isPending}
-                  className="w-full sm:w-auto justify-center px-4 sm:px-5 py-2.5 sm:py-3 font-black text-error bg-error/10 hover:bg-error/20 rounded-xl transition-all uppercase text-[10px] tracking-widest flex items-center gap-1.5 disabled:opacity-50"
+                  className="w-full sm:w-auto justify-center px-4 sm:px-5 py-2.5 font-bold text-xs text-error bg-red-50 hover:bg-red-100 rounded-xl transition-all flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Trash2 size={14} /> Delete
                 </button>
@@ -1091,14 +1091,14 @@ export default function DailyRegister() {
                   setEditingId(null);
                   setSellerSearch('');
                 }}
-                className="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 font-black text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all uppercase text-[10px] tracking-widest text-center"
+                className="w-full sm:w-auto px-5 py-2.5 font-bold text-xs text-on-surface-variant hover:bg-neutral-200/70 rounded-xl transition-all text-center"
               >
                 Cancel
               </button>
               <button 
                 type="submit" 
                 disabled={saveMutation.isPending}
-                className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-10 py-3 rounded-xl font-black shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all disabled:opacity-50 uppercase text-[10px] tracking-widest flex items-center gap-2"
+                className="w-full sm:w-auto justify-center bg-primary text-white px-6 sm:px-8 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all disabled:opacity-50 flex items-center gap-2"
               >
                 {saveMutation.isPending && <Loader2 className="animate-spin" size={16} />}
                 {editingId ? 'Update Record' : 'Save Record'}
@@ -1110,26 +1110,26 @@ export default function DailyRegister() {
 
       {/* Totals Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 shadow-sm transition-all hover:shadow-md">
-          <p className="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest leading-none mb-1.5">Total Liters</p>
-          <p className="text-2xl font-black text-primary tracking-tight">{formatNumber(totals.liters, 2, false, true)} L</p>
+        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+          <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Total Liters</p>
+          <p className="text-2xl font-black text-primary tracking-tight tabular-nums">{formatNumber(totals.liters, 2, false, true)} L</p>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 shadow-sm transition-all hover:shadow-md">
-          <p className="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest leading-none mb-1.5">Amount Paid</p>
-          <p className="text-2xl font-black text-green-600 tracking-tight">TSh {formatNumber(totals.paidAmount, 2, true, true)}</p>
+        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+          <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Amount Paid</p>
+          <p className="text-2xl font-black text-green-700 tracking-tight tabular-nums">TSh {formatNumber(totals.paidAmount, 2, true, true)}</p>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 shadow-sm transition-all hover:shadow-md">
-          <p className="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest leading-none mb-1.5">Amount Unpaid</p>
-          <p className="text-2xl font-black text-amber-600 tracking-tight">TSh {formatNumber(totals.unpaidAmount, 2, true, true)}</p>
+        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+          <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Amount Unpaid</p>
+          <p className="text-2xl font-black text-amber-700 tracking-tight tabular-nums">TSh {formatNumber(totals.unpaidAmount, 2, true, true)}</p>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 shadow-sm transition-all hover:shadow-md">
-          <p className="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest leading-none mb-1.5">Total Amount</p>
-          <p className="text-2xl font-black text-on-surface tracking-tight">TSh {formatNumber(totals.totalAmount, 2, true, true)}</p>
+        <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+          <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Total Amount</p>
+          <p className="text-2xl font-black text-on-surface tracking-tight tabular-nums">TSh {formatNumber(totals.totalAmount, 2, true, true)}</p>
         </div>
       </div>
 
       {/* Filters & Actions */}
-      <div className="bg-white p-4 rounded-3xl border border-outline-variant/20 shadow-sm space-y-4">
+      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-col md:flex-row md:items-center gap-3 flex-1">
             <div className="relative w-full md:max-w-xs">
@@ -1138,7 +1138,7 @@ export default function DailyRegister() {
                 placeholder="Search..." 
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="w-full pl-9 bg-surface-container-low border-none rounded-lg text-xs h-9"
+                className="w-full pl-9 bg-surface-container-low border border-neutral-200 rounded-lg text-xs h-9"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1146,7 +1146,7 @@ export default function DailyRegister() {
                 <select 
                   value={selectedMccId} 
                   onChange={e => setSelectedMccId(e.target.value)}
-                  className="bg-surface-container-low border-none rounded-lg text-xs font-bold px-2 py-1.5 h-9"
+                  className="bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
                 >
                   <option value="all">All MCCs</option>
                   {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -1155,13 +1155,13 @@ export default function DailyRegister() {
               <select 
                 value={selectedStatus} 
                 onChange={e => setSelectedStatus(e.target.value)}
-                className="bg-surface-container-low border-none rounded-lg text-xs font-bold px-2 py-1.5 h-9"
+                className="bg-surface-container-low border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
               >
                 <option value="all">All Status</option>
                 <option value="PAID">PAID</option>
                 <option value="UNPAID">UNPAID</option>
               </select>
-              <div className="flex flex-wrap bg-surface-container-low rounded-lg p-0.5 border border-outline-variant/10 items-center min-h-9">
+              <div className="flex flex-wrap bg-surface-container-low rounded-lg p-0.5 border border-neutral-200 items-center min-h-9">
                 {[
                   { id: 'day', label: 'Day' },
                   { id: 'week', label: 'Week' },
@@ -1172,10 +1172,10 @@ export default function DailyRegister() {
                     key={p.id}
                     onClick={() => setPeriod(p.id as any)}
                     className={cn(
-                      "px-2.5 py-1.5 rounded-md text-[9px] font-bold transition-all",
+                      "px-2.5 py-1 rounded-md text-xs font-semibold transition-all",
                       period === p.id 
                         ? "bg-primary text-white shadow-sm" 
-                        : "text-on-surface-variant hover:bg-surface-container-high"
+                        : "text-on-surface-variant hover:bg-neutral-200/70"
                     )}
                   >
                     {p.label}
@@ -1183,7 +1183,7 @@ export default function DailyRegister() {
                 ))}
               </div>
               <div className={cn(
-                "flex flex-wrap sm:flex-nowrap items-center gap-2 bg-surface-container-low rounded-lg p-1.5 sm:p-1 border border-outline-variant/10 transition-all w-full sm:w-auto",
+                "flex flex-wrap sm:flex-nowrap items-center gap-2 bg-surface-container-low rounded-lg p-1.5 sm:p-1 border border-neutral-200 transition-all w-full sm:w-auto",
                 period !== 'custom' && "opacity-50 pointer-events-none"
               )}>
                 <DateInput 
@@ -1192,7 +1192,7 @@ export default function DailyRegister() {
                   label="From"
                   className="flex-1 min-w-[125px]"
                 />
-                <div className="hidden sm:block w-px h-6 bg-outline-variant/20 self-end mb-1.5"></div>
+                <div className="hidden sm:block w-px h-6 bg-neutral-200 self-end mb-1.5"></div>
                 <DateInput 
                   value={endDate} 
                   onChange={setEndDate}
@@ -1216,9 +1216,9 @@ export default function DailyRegister() {
         </div>
 
         {selectedIds.length > 0 && canWrite && (
-          <div className="flex flex-wrap items-center gap-4 p-2 bg-primary/5 rounded-lg border border-primary/10 animate-in fade-in slide-in-from-top-2">
-            <span className="text-xs font-bold text-primary">{selectedIds.length} {selectedIds.length === 1 ? 'record' : 'records'} selected</span>
-            <div className="h-4 w-px bg-primary/20"></div>
+          <div className="flex flex-wrap items-center gap-4 p-2.5 bg-surface-container-low rounded-lg border border-neutral-200">
+            <span className="text-xs font-bold text-primary tabular-nums">{selectedIds.length} {selectedIds.length === 1 ? 'record' : 'records'} selected</span>
+            <div className="h-4 w-px bg-neutral-300"></div>
             {selectedIds.length === 1 && (
               <button
                 type="button"
@@ -1257,11 +1257,11 @@ export default function DailyRegister() {
         )}
       </div>
 
-      <div className="bg-white rounded-3xl border border-outline-variant/20 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         {/* Desktop Table View */}
         <div className="hidden md:block overflow-x-auto custom-scrollbar-light">
           <table className="w-full text-left">
-            <thead className="bg-surface-container-low font-black uppercase text-[9px] tracking-widest text-on-surface-variant">
+            <thead className="bg-primary/[0.06] border-b border-primary/20 font-bold uppercase text-[11px] tracking-wider text-[#98000b]">
               <tr>
                 <th className="px-2 py-3 border-b border-outline-variant/10">
                   {canWrite && (
@@ -1334,36 +1334,36 @@ export default function DailyRegister() {
                       />
                     )}
                   </td>
-                  <td className="px-2 py-2 text-[10px] font-black text-on-surface-variant opacity-40 leading-none">{(currentPage - 1) * pageSize + index + 1}</td>
-                  <td className="px-2 py-2 text-[10px] font-bold tracking-tight">{safeFormat(entry.date, 'dd/MM/yy')}</td>
-                  <td className="px-2 py-2 text-[10px] font-black text-primary uppercase tracking-tighter truncate max-w-[80px]">{mccs.find(m => m.id === entry.mccId)?.name || 'Unknown'}</td>
-                  <td className="px-2 py-2 text-[11px]">
+                  <td className="px-2 py-2.5 text-xs font-semibold text-on-surface-variant tabular-nums">{(currentPage - 1) * pageSize + index + 1}</td>
+                  <td className="px-2 py-2.5 text-xs font-semibold tabular-nums">{safeFormat(entry.date, 'dd/MM/yy')}</td>
+                  <td className="px-2 py-2.5 text-xs font-bold text-primary truncate max-w-[90px]">{mccs.find(m => m.id === entry.mccId)?.name || 'Unknown'}</td>
+                  <td className="px-2 py-2.5 text-xs">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1 group/seller relative">
-                        <span className="font-black text-on-surface group-hover:text-primary transition-colors cursor-help border-b border-dotted border-outline-variant/50 truncate max-w-[120px]">
+                        <span className="font-bold text-on-surface group-hover:text-primary transition-colors cursor-help border-b border-dotted border-neutral-300 truncate max-w-[130px]">
                           {entry.resolvedSellerName}
                         </span>
                         
                         {/* Tooltip */}
                         {entry.sellerDetails && (
                           <div className="absolute bottom-full left-0 mb-2 hidden group-hover/seller:block z-50">
-                            <div className="bg-on-surface text-surface text-[9px] p-2 rounded-xl shadow-2xl min-w-[150px] border border-white/10 animate-in fade-in slide-in-from-bottom-2">
-                              <p className="font-black text-[10px] border-b border-white/10 pb-1 mb-1">{entry.resolvedSellerName}</p>
-                              <div className="space-y-0.5 opacity-80 font-bold uppercase tracking-tighter text-[8px]">
-                                <p>Phone: {entry.sellerDetails.phone || 'N/A'}</p>
+                            <div className="bg-on-surface text-surface text-xs p-2.5 rounded-lg shadow-xl min-w-[160px] border border-white/10">
+                              <p className="font-bold text-xs border-b border-white/10 pb-1 mb-1">{entry.resolvedSellerName}</p>
+                              <div className="space-y-0.5 text-[11px] opacity-85">
+                                <p className="tabular-nums">Phone: {entry.sellerDetails.phone || 'N/A'}</p>
                                 <p>Category: {entry.sellerDetails.category || 'N/A'}</p>
                               </div>
                             </div>
                           </div>
                         )}
-                        <span className="text-[8px] font-black text-on-surface-variant opacity-40 uppercase">#{String(entry.sellerId || '').slice(-3) || '??'}</span>
+                        <span className="text-[10px] font-semibold text-on-surface-variant tabular-nums">#{String(entry.sellerId || '').slice(-3) || '??'}</span>
                         {(entry.sellerDetails?.phone || entry.manualSellerPhone) ? (
-                          <span className="text-[9px] font-bold text-primary/80 inline-flex items-center gap-0.5 ml-0.5">
-                            <Phone size={9} className="opacity-75" />
+                          <span className="text-[11px] font-semibold text-primary/80 inline-flex items-center gap-0.5 ml-0.5 tabular-nums">
+                            <Phone size={10} className="opacity-75" />
                             {entry.sellerDetails?.phone || entry.manualSellerPhone}
                           </span>
                         ) : (
-                          <span className="text-[8px] font-medium text-on-surface-variant/40 ml-0.5">• No phone</span>
+                          <span className="text-[11px] text-on-surface-variant ml-0.5">• No phone</span>
                         )}
                         {entry.sellerId !== 'MANUAL' && (
                           <button 
@@ -1375,26 +1375,26 @@ export default function DailyRegister() {
                             className="p-0.5 text-on-surface-variant hover:text-primary transition-colors opacity-60 group-hover:opacity-100"
                             title="View Price History"
                           >
-                            <History size={10} />
+                            <History size={11} />
                           </button>
                         )}
                       </div>
-                      {entry.manualSellerName && <span className="text-[7px] font-black uppercase text-secondary tracking-widest leading-none mt-0.5 whitespace-nowrap opacity-60">Direct Entry</span>}
+                      {entry.manualSellerName && <span className="text-[10px] font-semibold text-on-surface-variant leading-none mt-0.5 whitespace-nowrap">Direct Entry</span>}
                     </div>
                   </td>
-                  <td className="px-2 py-2 text-[11px] font-black tracking-tight">{formatNumber(entry.quantity, 2, false, true)} L</td>
-                  <td className="px-2 py-2 text-[9px] font-bold text-on-surface-variant/60">@{formatNumber(entry.pricePerUnit, 2, true, true)}</td>
-                  <td className="px-2 py-2 text-[11px] font-black text-primary tracking-tight">{formatNumber(entry.amount || (entry.quantity * entry.pricePerUnit), 2, true, true)}</td>
-                  <td className="px-2 py-2 text-center">
+                  <td className="px-2 py-2.5 text-xs font-bold tabular-nums">{formatNumber(entry.quantity, 2, false, true)} L</td>
+                  <td className="px-2 py-2.5 text-xs text-on-surface-variant tabular-nums">@{formatNumber(entry.pricePerUnit, 2, true, true)}</td>
+                  <td className="px-2 py-2.5 text-xs font-bold text-primary tabular-nums">{formatNumber(entry.amount || (entry.quantity * entry.pricePerUnit), 2, true, true)}</td>
+                  <td className="px-2 py-2.5 text-center">
                     <span className={cn(
-                      "px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase tracking-tighter inline-flex items-center gap-1",
+                      "px-2 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center gap-1",
                       entry.status === 'PAID' ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                     )}>
-                      {entry.status === 'PAID' ? <Check size={8} /> : <Loader2 size={8} className="animate-spin" />}
+                      {entry.status === 'PAID' && <Check size={10} />}
                       {entry.status}
                     </span>
                   </td>
-                  <td className="px-2 py-2 text-right" onClick={(e) => e.stopPropagation()}>
+                  <td className="px-2 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
                     {canWrite && (
                       <div className="flex justify-end gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                         <button
@@ -1423,7 +1423,7 @@ export default function DailyRegister() {
               ))}
               {filteredEntries.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="px-6 py-6 text-center text-on-surface-variant italic text-xs">No records found matching your filters</td>
+                  <td colSpan={10} className="px-6 py-6 text-center text-on-surface-variant text-xs">No records found matching your filters</td>
                 </tr>
               )}
             </tbody>
@@ -1431,7 +1431,7 @@ export default function DailyRegister() {
         </div>
 
         {/* Mobile Card View */}
-        <div className="md:hidden divide-y divide-outline-variant/10">
+        <div className="md:hidden divide-y divide-neutral-200/70">
           {filteredEntries.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((entry, index) => (
             <div
               key={entry.id}
@@ -1461,11 +1461,11 @@ export default function DailyRegister() {
                   <div className="group relative">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className="text-sm font-bold cursor-help">{entry.resolvedSellerName}</p>
-                      <span className="text-[10px] font-black text-on-surface-variant opacity-50 uppercase">
+                      <span className="text-[11px] font-semibold text-on-surface-variant tabular-nums">
                         #{String(entry.sellerId || '').slice(-3) || '??'}
                       </span>
                       {(entry.sellerDetails?.phone || entry.manualSellerPhone) && (
-                        <span className="text-[10px] font-bold text-primary/80 inline-flex items-center gap-0.5">
+                        <span className="text-[11px] font-semibold text-primary/80 inline-flex items-center gap-0.5 tabular-nums">
                           <Phone size={10} />
                           {entry.sellerDetails?.phone || entry.manualSellerPhone}
                         </span>
@@ -1474,26 +1474,26 @@ export default function DailyRegister() {
                     {/* Tooltip */}
                     {entry.sellerDetails && (
                       <div className="absolute bottom-full left-0 mb-2 hidden group-hover:block z-50">
-                        <div className="bg-on-surface text-surface text-[10px] p-2 rounded-lg shadow-xl min-w-[150px] border border-white/10">
+                        <div className="bg-on-surface text-surface text-xs p-2.5 rounded-lg shadow-xl min-w-[160px] border border-white/10">
                           <p className="font-bold border-b border-white/10 pb-1 mb-1">{entry.resolvedSellerName}</p>
-                          <p className="opacity-80">Phone: {entry.sellerDetails.phone || 'N/A'}</p>
-                          <p className="opacity-80">MCC: {entry.sellerDetails?.mccIds ? entry.sellerDetails.mccIds.map((id: string) => mccs.find(m => m.id === id)?.name).filter(Boolean).join(', ') : 'N/A'}</p>
+                          <p className="opacity-85 tabular-nums">Phone: {entry.sellerDetails.phone || 'N/A'}</p>
+                          <p className="opacity-85">MCC: {entry.sellerDetails?.mccIds ? entry.sellerDetails.mccIds.map((id: string) => mccs.find(m => m.id === id)?.name).filter(Boolean).join(', ') : 'N/A'}</p>
                           <div className="absolute top-full left-4 border-8 border-transparent border-t-on-surface"></div>
                         </div>
                       </div>
                     )}
-                    <p className="text-[10px] text-on-surface-variant">{safeFormat(entry.date, 'dd/MM/yyyy')} • {mccs.find(m => m.id === entry.mccId)?.name || 'Unknown'}</p>
+                    <p className="text-xs text-on-surface-variant tabular-nums">{safeFormat(entry.date, 'dd/MM/yyyy')} • {mccs.find(m => m.id === entry.mccId)?.name || 'Unknown'}</p>
                   </div>
                 </div>
                 <span className={cn(
-                  "px-2 py-0.5 rounded-full text-[9px] font-bold uppercase",
+                  "px-2 py-0.5 rounded-md text-[11px] font-bold uppercase",
                   entry.status === 'PAID' ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                 )}>
                   {entry.status}
                 </span>
               </div>
               <div className="flex justify-between items-end">
-                <div className="space-y-1">
+                <div className="space-y-1 tabular-nums">
                   <p className="text-xs text-on-surface-variant">Quantity: <span className="font-bold text-on-surface">{formatNumber(entry.quantity, 2, false, true)} {entry.unit}</span></p>
                   <p className="text-sm font-black text-primary">TSh {formatNumber(entry.amount || (entry.quantity * entry.pricePerUnit), 2, true, true)}</p>
                 </div>
@@ -1502,7 +1502,7 @@ export default function DailyRegister() {
                     <button
                       type="button"
                       onClick={() => openEditModal(entry)}
-                      className="p-2 bg-surface-container-low text-primary rounded-lg"
+                      className="p-2 bg-surface-container-low border border-neutral-200 text-primary rounded-lg"
                     >
                       <Edit2 size={16} />
                     </button>
@@ -1511,7 +1511,7 @@ export default function DailyRegister() {
                         type="button"
                         onClick={() => setEntryToDelete(entry)}
                         disabled={deleteMutation.isPending}
-                        className="p-2 bg-surface-container-low text-error rounded-lg disabled:opacity-50"
+                        className="p-2 bg-surface-container-low border border-neutral-200 text-error rounded-lg disabled:opacity-50"
                       >
                         {deleteMutation.isPending && deleteMutation.variables === entry.id ? <Loader2 className="animate-spin" size={16} /> : <Trash2 size={16} />}
                       </button>
@@ -1522,12 +1522,12 @@ export default function DailyRegister() {
             </div>
           ))}
           {filteredEntries.length === 0 && !entriesLoading && (
-            <div className="p-10 text-center text-on-surface-variant italic">No records found matching your filters</div>
+            <div className="p-10 text-center text-on-surface-variant text-sm">No records found matching your filters</div>
           )}
           {entriesLoading && filteredEntries.length === 0 && (
             <div className="p-10 text-center flex flex-col items-center gap-2">
               <Loader2 className="animate-spin text-primary" size={32} />
-              <p className="text-sm text-on-surface-variant italic">Loading registry data...</p>
+              <p className="text-sm text-on-surface-variant">Loading registry data...</p>
             </div>
           )}
         </div>

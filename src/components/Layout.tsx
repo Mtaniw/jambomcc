@@ -194,7 +194,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const userInitial = userDisplayName.charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-dvh bg-surface flex flex-col md:flex-row font-sans">
+    <div className="min-h-dvh bg-white flex flex-col md:flex-row font-sans">
       {/* Mobile More Drawer Backdrop */}
       {isMobileMenuOpen && (
         <div
@@ -205,29 +205,30 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar - Desktop Sticky Rail & Mobile Secondary Drawer */}
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-[55] w-72 max-w-[85vw] md:w-64 lg:w-72 bg-primary text-white transform transition-transform duration-300 ease-in-out md:sticky md:top-0 md:z-30 md:h-dvh md:translate-x-0 overflow-hidden shadow-2xl print:hidden shrink-0",
+        "fixed inset-y-0 left-0 z-[55] w-72 max-w-[85vw] md:w-64 lg:w-72 bg-gradient-to-b from-[#C0171A] to-[#98000b] text-white border-r border-primary-container transform transition-transform duration-300 ease-in-out md:sticky md:top-0 md:z-30 md:h-dvh md:translate-x-0 overflow-hidden shadow-xl md:shadow-none print:hidden shrink-0",
         isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="flex flex-col h-full overflow-hidden">
           {/* Sidebar Header */}
-          <div className="p-5 pb-4 border-b border-white/10 flex-shrink-0">
-            <div className="mb-4 flex items-center justify-between">
-              <Logo variant="white" className="h-10 w-auto" />
+          <div className="p-5 pb-4 border-b border-white/15 flex-shrink-0">
+            <div className="mb-3 flex items-center justify-between">
+              <Logo variant="white" className="h-9 w-auto" />
               <button 
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="md:hidden p-2 hover:bg-white/10 rounded-full transition-colors"
+                className="md:hidden p-2 text-white/85 hover:bg-white/15 hover:text-white rounded-lg transition-colors"
+                aria-label="Close navigation menu"
               >
                 <X size={20} />
               </button>
             </div>
-            <p className="text-[11px] font-black uppercase tracking-tighter leading-none mb-1">{globalSettings?.systemName || 'MCC Management System'}</p>
-            <p className="text-[9px] font-bold uppercase tracking-widest opacity-60 text-secondary-container">
+            <p className="text-xs font-bold text-white leading-snug">{globalSettings?.systemName || 'MCC Management System'}</p>
+            <p className="text-[11px] font-medium text-white/80 mt-0.5">
               {globalSettings?.companyName || 'Jambo Food Products Ltd'}
             </p>
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 space-y-1.5 overflow-y-auto custom-scrollbar p-5 pr-3 min-h-0">
+          <nav className="flex-1 space-y-1 overflow-y-auto custom-scrollbar p-4 min-h-0">
             {filteredNavItems.map((item) => {
               const isActive = isNavItemActive(item.path);
               return (
@@ -236,122 +237,108 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   to={item.path}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={cn(
-                    "flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-200 group relative",
+                    "flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition-colors duration-150",
                     isActive
-                      ? "bg-white text-primary shadow-lg shadow-black/20" 
-                      : "text-white/70 hover:bg-white/10 hover:text-white"
+                      ? "bg-white text-primary shadow-sm font-bold" 
+                      : "text-white/90 hover:bg-white/15 hover:text-white font-medium"
                   )}
                 >
-                  <item.icon size={20} className={cn(
-                    "shrink-0 transition-transform duration-300",
-                    isActive ? "scale-110" : "group-hover:scale-110"
-                  )} />
-                  <span className="font-black text-sm tracking-tight">{item.name}</span>
-                  {isActive && (
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-l-full"></div>
-                  )}
+                  <item.icon size={18} className="shrink-0" />
+                  <span className="text-sm whitespace-nowrap truncate">{item.name}</span>
                 </Link>
               );
             })}
           </nav>
-
-{/* Sidebar Footer - Removed as requested */}
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-surface pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
-        {/* Modern Header */}
-        <header className="bg-white/85 backdrop-blur-md border-b border-outline-variant/10 px-3 sm:px-4 md:px-6 h-12 md:h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden">
-          <div className="flex items-center gap-2 sm:gap-4 md:gap-6 min-w-0">
-            <div className="md:hidden p-1 bg-surface-container-low rounded-lg border border-outline-variant/10 shadow-sm shrink-0">
+      <div className="flex-1 flex flex-col min-w-0 bg-white pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
+        {/* Clean Top Bar */}
+        <header className="bg-white border-b border-primary/15 px-3 sm:px-4 md:px-6 h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden shadow-[0_1px_2px_rgba(192,23,26,0.04)]">
+          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+            <div className="md:hidden p-1 bg-primary/[0.04] rounded-md border border-primary/20 shrink-0">
               <img
                 src={LOGO_RED}
                 alt="Logo"
-                className="h-5 w-auto object-contain opacity-90"
+                className="h-5 w-auto object-contain"
                 referrerPolicy="no-referrer"
               />
             </div>
-            <div className="hidden md:flex items-center gap-4 min-w-0">
-              <div className="p-1 bg-surface-container-low rounded-lg border border-outline-variant/10 shadow-sm shrink-0">
+            <div className="hidden md:flex items-center gap-3 min-w-0">
+              <div className="p-1 bg-primary/[0.04] rounded-md border border-primary/20 shrink-0">
                 <img 
                   src={LOGO_RED} 
                   alt="Logo" 
-                  className="h-6 w-auto object-contain opacity-80" 
+                  className="h-6 w-auto object-contain" 
                   referrerPolicy="no-referrer"
                 />
               </div>
-              <div className="h-5 w-px bg-outline-variant/20 mx-1 shrink-0"></div>
+              <div className="h-5 w-px bg-primary/15 mx-0.5 shrink-0"></div>
               <div className="flex items-center gap-2 text-on-surface min-w-0">
                 {currentPage && <currentPage.icon size={16} className="text-primary shrink-0" />}
-                <h1 className="text-base font-black tracking-tighter truncate">{currentPage?.name || 'Home'}</h1>
+                <h1 className="text-base font-bold tracking-tight truncate">{currentPage?.name || 'Home'}</h1>
               </div>
             </div>
-            <h1 className="text-sm font-black md:hidden truncate tracking-tight text-on-surface">{currentPage?.name || 'Home'}</h1>
+            <h1 className="text-sm font-bold md:hidden truncate tracking-tight text-on-surface">{currentPage?.name || 'Home'}</h1>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
             <div className="hidden sm:flex flex-col items-end">
-              <span className="text-[9px] font-black tracking-tighter text-on-surface leading-none">
+              <span className="text-xs font-semibold text-on-surface leading-none tabular-nums">
                 {new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
               </span>
-              <span className="text-[7px] font-bold uppercase tracking-[0.2em] text-primary mt-0.5 opacity-80">Jambo Network</span>
+              <span className="text-[11px] font-medium text-on-surface-variant mt-0.5">Jambo Network</span>
             </div>
 
-            <div className="h-6 w-px bg-outline-variant/20 hidden sm:block"></div>
+            <div className="h-6 w-px bg-primary/15 hidden sm:block"></div>
 
             {/* Online Users */}
             <div className="relative" ref={dropdownRef}>
               <button 
                 onClick={() => setShowOnlineUsers(!showOnlineUsers)}
-                className="flex items-center gap-1.5 sm:gap-2 bg-white px-2 py-1 rounded-lg border border-outline-variant/20 shadow-sm hover:shadow-md hover:border-primary/20 transition-all text-left group"
+                className="flex items-center gap-2 bg-primary/[0.04] px-2.5 py-1.5 rounded-lg border border-primary/20 hover:border-primary/40 transition-colors text-left group"
               >
-                <div className="relative">
-                  <div className="p-1 bg-primary/5 rounded text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                    <Users size={14} />
-                  </div>
-                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full border border-white"></span>
+                <div className="text-primary">
+                  <Users size={15} />
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-[8px] font-black text-on-surface uppercase tracking-widest leading-none">
-                    {filteredOnlineUsers.length} <span className="hidden sm:inline">Online</span>
-                  </span>
-                </div>
+                <span className="text-xs font-semibold text-on-surface leading-none tabular-nums">
+                  {filteredOnlineUsers.length} <span className="hidden sm:inline">Online</span>
+                </span>
               </button>
 
               {showOnlineUsers && (
-                <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] border border-outline-variant/10 overflow-hidden z-[60]">
-                  <div className="px-4 py-3 bg-surface-container-lowest border-b border-outline-variant/10 flex items-center justify-between">
+                <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white rounded-xl shadow-lg border border-primary/20 overflow-hidden z-[60]">
+                  <div className="px-4 py-3 bg-gradient-to-r from-[#C0171A] to-[#98000b] text-white border-b border-primary-container flex items-center justify-between">
                     <div>
-                      <h3 className="text-xs font-bold text-on-surface">Online Users</h3>
-                      <p className="text-[9px] text-on-surface-variant uppercase tracking-widest font-bold">Active Sessions</p>
+                      <h3 className="text-xs font-bold text-white">Online Users</h3>
+                      <p className="text-[11px] text-white/80 font-medium">Active Sessions</p>
                     </div>
-                    <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                      {filteredOnlineUsers.length} Active
+                    <span className="text-xs font-bold text-white bg-white/15 px-2 py-0.5 rounded-md tabular-nums">
+                      {filteredOnlineUsers.length} active
                     </span>
                   </div>
                   
-                  <div className="max-h-[320px] overflow-y-auto custom-scrollbar p-1">
+                  <div className="max-h-[320px] overflow-y-auto custom-scrollbar-light p-1.5">
                     {filteredOnlineUsers.length > 0 ? (
-                      <div className="space-y-0.5">
+                      <div className="divide-y divide-neutral-100">
                         {filteredOnlineUsers.sort((a, b) => (a.fullName || '').localeCompare(b.fullName || '')).map((user, idx) => (
-                          <div key={user.uid || idx} className="flex items-center gap-2.5 p-2 hover:bg-surface-container-low rounded-xl transition-colors">
-                            <div className="relative flex-shrink-0">
-                              <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                          <div key={user.uid || idx} className="flex items-center gap-2.5 p-2 hover:bg-primary/[0.03] rounded-lg transition-colors">
+                            <div className="flex-shrink-0">
+                              <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
                                 {(user.fullName || user.username || '?').charAt(0).toUpperCase()}
                               </div>
-                              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-white"></span>
                             </div>
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between">
-                                <p className="text-[11px] font-bold text-on-surface truncate">
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-xs font-semibold text-on-surface truncate">
                                   {user.fullName || user.username}
                                 </p>
                                 {user.uid === profile?.uid && (
-                                  <span className="text-[8px] bg-primary text-white px-1 py-0.5 rounded font-bold uppercase tracking-tighter">You</span>
+                                  <span className="text-[11px] text-primary font-semibold shrink-0">You</span>
                                 )}
                               </div>
-                              <p className="text-[9px] text-green-600 font-medium leading-tight">
+                              <p className="text-[11px] text-green-700 font-medium leading-tight">
                                 Online now
                               </p>
                             </div>
@@ -360,15 +347,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                       </div>
                     ) : (
                       <div className="py-8 text-center">
-                        <Users size={20} className="mx-auto text-on-surface-variant opacity-20 mb-2" />
-                        <p className="text-[11px] text-on-surface-variant italic">No users online</p>
+                        <Users size={20} className="mx-auto text-neutral-300 mb-2" />
+                        <p className="text-xs text-on-surface-variant">No users online</p>
                       </div>
                     )}
                   </div>
-                  <div className="p-2 border-t border-outline-variant/10 bg-surface-container-lowest">
+                  <div className="p-2 border-t border-neutral-200 bg-surface-container-low">
                     <button 
                       onClick={() => setShowOnlineUsers(false)}
-                      className="w-full py-2 text-[10px] font-bold text-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-lg transition-colors"
+                      className="w-full py-1.5 text-xs font-semibold text-center text-on-surface-variant hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"
                     >
                       Close List
                     </button>
@@ -377,35 +364,35 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               )}
             </div>
 
-            {/* User Profile Dropdown/Section */}
-            <div className="flex items-center gap-2 pl-2 md:pl-4 border-l border-outline-variant/20">
+            {/* User Profile Section */}
+            <div className="flex items-center gap-2.5 pl-2 md:pl-4 border-l border-primary/15">
               <div className="text-right hidden sm:block">
-                <p className="text-[11px] font-bold text-on-surface truncate max-w-[120px] leading-none">{userDisplayName}</p>
-                <p className="text-[8px] font-bold text-primary uppercase tracking-widest leading-none mt-0.5">{effectiveRole || profile?.role}</p>
+                <p className="text-xs font-semibold text-on-surface truncate max-w-[140px] leading-tight">{userDisplayName}</p>
+                <p className="text-[11px] font-medium text-primary leading-tight">{effectiveRole || profile?.role}</p>
               </div>
-              <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold shadow-md ring-2 ring-surface flex-shrink-0">
+              <div className="h-8 w-8 rounded-lg bg-primary text-white flex items-center justify-center text-xs font-bold flex-shrink-0 shadow-sm">
                 {userInitial}
               </div>
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-1.5 px-2 py-1.5 text-on-surface-variant hover:text-error hover:bg-red-50 rounded-lg transition-all group"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-neutral-600 hover:text-error hover:bg-red-50 rounded-lg border border-transparent hover:border-red-200 transition-colors"
                 title="Logout"
               >
-                <LogOut size={16} className="group-hover:scale-110 transition-transform" />
-                <span className="text-[10px] font-bold hidden xl:block">Logout</span>
+                <LogOut size={16} />
+                <span className="text-xs font-semibold hidden xl:block">Logout</span>
               </button>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 p-2.5 sm:p-3 md:p-4 overflow-x-clip overflow-y-auto custom-scrollbar-light">
+        <main className="flex-1 min-w-0 bg-white p-3 sm:p-4 md:p-5 overflow-x-clip overflow-y-auto custom-scrollbar-light">
           {children}
         </main>
 
         {/* Footer */}
-        <footer className="bg-surface-dim/20 py-2 px-4 sm:px-6 border-t border-outline-variant/10 print:hidden">
-          <div className="text-center text-[9px] text-on-surface-variant font-medium">
-            © 2026 Jambo Group | MCC System Developed by Mtani Malima
+        <footer className="bg-white py-2.5 px-4 sm:px-6 border-t border-primary/15 print:hidden">
+          <div className="text-center text-xs text-on-surface-variant font-medium">
+            © 2026 Jambo Group · MCC Management System
           </div>
         </footer>
       </div>

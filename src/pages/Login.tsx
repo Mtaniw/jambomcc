@@ -242,46 +242,33 @@ export default function Login() {
   }
 
   return (
-    <div ref={loginRootRef} className="min-h-dvh bg-surface flex items-center justify-center relative overflow-hidden p-2 sm:p-4">
-      {/* Background Split */}
-      <div className="absolute inset-0 z-0 flex flex-col md:flex-row">
-        <div className="w-full md:w-1/2 bg-gradient-to-br from-primary via-primary-container to-primary-fixed-dim">
-          {settings.loginBgUrl && !settings.loginBgUrl.includes('picsum.photos') && (
-            <div 
-              className="h-full w-full opacity-20 bg-cover bg-center" 
-              style={{ backgroundImage: `url('${settings.loginBgUrl}')` }}
-            ></div>
-          )}
-        </div>
-        <div className="hidden md:block md:w-1/2 bg-surface-container-low"></div>
-      </div>
-
+    <div ref={loginRootRef} className="min-h-dvh bg-white flex items-center justify-center relative overflow-hidden p-3 sm:p-6">
       {/* Login Card */}
-      <div className="gsap-login-card relative z-10 w-full max-w-4xl flex flex-col md:flex-row items-stretch gap-0 md:shadow-2xl rounded-[1.5rem] md:rounded-[2rem] overflow-hidden bg-white">
+      <div className="gsap-login-card relative z-10 w-full max-w-4xl flex flex-col md:flex-row items-stretch gap-0 shadow-xl border border-primary/20 rounded-2xl overflow-hidden bg-white">
         {/* Sidebar Branding */}
-        <div className="md:w-5/12 bg-gradient-to-br from-primary to-primary-container p-6 sm:p-7 md:p-8 flex flex-col justify-between gap-6 text-white border-b md:border-b-0 md:border-r border-white/15 shrink-0 relative overflow-hidden">
-          <div className="gsap-login-stagger relative z-10 flex-1 flex items-center justify-center py-2 md:py-4">
+        <div className="md:w-5/12 bg-primary p-6 sm:p-7 md:p-8 flex flex-col justify-between gap-6 text-white border-b md:border-b-0 md:border-r border-primary-container shrink-0">
+          <div className="gsap-login-stagger flex-1 flex items-center justify-center py-2 md:py-4">
             <Logo
               variant="white"
               className="w-full max-w-[260px] md:max-w-full h-24 sm:h-28 md:h-40 object-contain mx-auto"
             />
           </div>
 
-          <div className="gsap-login-stagger relative z-10 shrink-0">
-            <div className="flex items-center gap-3 bg-white/12 p-3.5 rounded-xl border border-white/20">
-              <div className="p-2 bg-secondary-container rounded-lg text-primary shadow-inner shrink-0">
+          <div className="gsap-login-stagger shrink-0">
+            <div className="flex items-center gap-3 bg-primary-container/60 p-3.5 rounded-xl border border-white/15">
+              <div className="p-2 bg-secondary-container rounded-lg text-primary shrink-0">
                 <ShieldCheck size={18} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-black leading-tight text-white">Secure Cold-Chain Portal</p>
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/80 mt-0.5">Authenticated Operations</p>
+                <p className="text-xs font-bold leading-tight text-white">Secure Cold-Chain Portal</p>
+                <p className="text-[11px] font-medium text-white/85 mt-0.5">Authenticated Operations</p>
               </div>
             </div>
           </div>
         </div>
 
         {/* Form area */}
-        <div className="md:flex-1 bg-white p-5 md:p-8 gsap-login-form-panel">
+        <div className="md:flex-1 bg-white p-5 sm:p-7 md:p-8 gsap-login-form-panel">
           <div className="mb-6 gsap-login-stagger text-center">
             <h2 className="text-2xl sm:text-3xl md:text-[2rem] font-black text-primary leading-[1.12] tracking-tight text-balance">
               {showForgotPassword
@@ -295,41 +282,39 @@ export default function Login() {
                 Enter your email to receive a reset link
               </p>
             )}
-            <div className="h-1 w-16 bg-secondary-container mx-auto mt-3 rounded-full" aria-hidden="true" />
+            <div className="h-1 w-16 bg-secondary-container mx-auto mt-3 rounded-sm" aria-hidden="true" />
           </div>
 
           {error && (
-            <div className="mb-4 p-2 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-center gap-2 text-xs">
-              <AlertCircle size={14} /> {error}
+            <div className="mb-4 p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-center gap-2 text-xs font-medium">
+              <AlertCircle size={14} className="shrink-0" /> {error}
             </div>
           )}
 
           {success && (
-            <div className="mb-4 p-2 bg-green-50 border border-green-200 text-green-700 rounded-lg flex items-center gap-2 text-xs">
-              <CheckCircle2 size={14} /> {success}
+            <div className="mb-4 p-2.5 bg-green-50 border border-green-200 text-green-700 rounded-lg flex items-center gap-2 text-xs font-medium">
+              <CheckCircle2 size={14} className="shrink-0" /> {success}
             </div>
           )}
 
           {showForgotPassword ? (
-            <form onSubmit={handleForgotPassword} className="space-y-3">
+            <form onSubmit={handleForgotPassword} className="space-y-3.5">
               <div className="space-y-1">
                 <label
                   htmlFor="login-reset-email"
                   className={cn(
-                    'block text-[9px] font-black uppercase tracking-widest ml-1 transition-all duration-200',
-                    focusedField === 'reset-email'
-                      ? 'text-primary opacity-100 translate-x-0.5'
-                      : 'text-on-surface opacity-60'
+                    'block text-xs font-semibold ml-0.5 transition-colors duration-150',
+                    focusedField === 'reset-email' ? 'text-primary' : 'text-on-surface-variant'
                   )}
                 >
                   Email Address
                 </label>
                 <div
                   className={cn(
-                    'relative rounded-lg overflow-hidden transition-all duration-200',
+                    'relative rounded-lg border transition-colors duration-150',
                     focusedField === 'reset-email'
-                      ? 'bg-white ring-2 ring-primary/20 shadow-[0_8px_20px_-8px_rgba(192,23,26,0.28)] -translate-y-[1px]'
-                      : 'bg-surface-container-low ring-1 ring-transparent'
+                      ? 'bg-white border-primary ring-2 ring-primary/15'
+                      : 'bg-surface-container-low border-neutral-200'
                   )}
                 >
                   <input
@@ -340,22 +325,15 @@ export default function Login() {
                     onChange={(e) => setEmail(e.target.value)}
                     onFocus={() => setFocusedField('reset-email')}
                     onBlur={() => setFocusedField(null)}
-                    className="w-full px-3 py-2.5 bg-transparent border-none focus:outline-none font-bold text-xs text-on-surface"
+                    className="w-full px-3 py-2.5 bg-transparent border-none focus:outline-none font-semibold text-sm text-on-surface"
                     placeholder="email@example.com"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-primary to-secondary-container origin-left transition-transform duration-200 ease-out',
-                      focusedField === 'reset-email' ? 'scale-x-100' : 'scale-x-0'
-                    )}
                   />
                 </div>
               </div>
               <button
                 disabled={loading}
                 type="submit"
-                className="w-full bg-primary text-white font-black py-3 rounded-xl shadow-lg hover:shadow-primary/40 transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2 disabled:transform-none cursor-pointer"
+                className="w-full bg-primary text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2 cursor-pointer"
               >
                 {loading ? 'Processing...' : 'Send Reset Link'}
                 <LogIn size={18} />
@@ -363,34 +341,32 @@ export default function Login() {
               <button 
                 type="button"
                 onClick={() => setShowForgotPassword(false)}
-                className="w-full text-[9px] font-black uppercase tracking-widest text-on-surface-variant hover:text-primary py-1.5 transition-colors mt-1 cursor-pointer"
+                className="w-full text-xs font-semibold text-on-surface-variant hover:text-primary py-1.5 transition-colors mt-1 cursor-pointer"
               >
                 Back to Login
               </button>
             </form>
           ) : (
-            <form onSubmit={handleEmailAuth} className="space-y-2.5">
+            <form onSubmit={handleEmailAuth} className="space-y-3">
               {isRegistering && (
                 <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label
                         htmlFor="login-fullname"
                         className={cn(
-                          'block text-[9px] font-black uppercase tracking-widest ml-1 transition-all duration-200',
-                          focusedField === 'fullName'
-                            ? 'text-primary opacity-100 translate-x-0.5'
-                            : 'text-on-surface opacity-60'
+                          'block text-xs font-semibold ml-0.5 transition-colors duration-150',
+                          focusedField === 'fullName' ? 'text-primary' : 'text-on-surface-variant'
                         )}
                       >
                         Full Name
                       </label>
                       <div
                         className={cn(
-                          'relative rounded-lg overflow-hidden transition-all duration-200',
+                          'relative rounded-lg border transition-colors duration-150',
                           focusedField === 'fullName'
-                            ? 'bg-white ring-2 ring-primary/20 shadow-[0_8px_20px_-8px_rgba(192,23,26,0.28)] -translate-y-[1px]'
-                            : 'bg-surface-container-low ring-1 ring-transparent'
+                            ? 'bg-white border-primary ring-2 ring-primary/15'
+                            : 'bg-surface-container-low border-neutral-200'
                         )}
                       >
                         <input
@@ -401,15 +377,8 @@ export default function Login() {
                           onChange={(e) => setFullName(e.target.value)}
                           onFocus={() => setFocusedField('fullName')}
                           onBlur={() => setFocusedField(null)}
-                          className="w-full px-3 py-2.5 bg-transparent border-none focus:outline-none font-bold text-xs text-on-surface"
+                          className="w-full px-3 py-2.5 bg-transparent border-none focus:outline-none font-semibold text-sm text-on-surface"
                           placeholder="John Doe"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            'pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-primary to-secondary-container origin-left transition-transform duration-200 ease-out',
-                            focusedField === 'fullName' ? 'scale-x-100' : 'scale-x-0'
-                          )}
                         />
                       </div>
                     </div>
@@ -417,20 +386,18 @@ export default function Login() {
                       <label
                         htmlFor="login-username"
                         className={cn(
-                          'block text-[9px] font-black uppercase tracking-widest ml-1 transition-all duration-200',
-                          focusedField === 'username'
-                            ? 'text-primary opacity-100 translate-x-0.5'
-                            : 'text-on-surface opacity-60'
+                          'block text-xs font-semibold ml-0.5 transition-colors duration-150',
+                          focusedField === 'username' ? 'text-primary' : 'text-on-surface-variant'
                         )}
                       >
                         Username
                       </label>
                       <div
                         className={cn(
-                          'relative rounded-lg overflow-hidden transition-all duration-200',
+                          'relative rounded-lg border transition-colors duration-150',
                           focusedField === 'username'
-                            ? 'bg-white ring-2 ring-primary/20 shadow-[0_8px_20px_-8px_rgba(192,23,26,0.28)] -translate-y-[1px]'
-                            : 'bg-surface-container-low ring-1 ring-transparent'
+                            ? 'bg-white border-primary ring-2 ring-primary/15'
+                            : 'bg-surface-container-low border-neutral-200'
                         )}
                       >
                         <input
@@ -441,15 +408,8 @@ export default function Login() {
                           onChange={(e) => setUsername(e.target.value)}
                           onFocus={() => setFocusedField('username')}
                           onBlur={() => setFocusedField(null)}
-                          className="w-full px-3 py-2.5 bg-transparent border-none focus:outline-none font-bold text-xs text-on-surface"
+                          className="w-full px-3 py-2.5 bg-transparent border-none focus:outline-none font-semibold text-sm text-on-surface"
                           placeholder="johndoe"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            'pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-primary to-secondary-container origin-left transition-transform duration-200 ease-out',
-                            focusedField === 'username' ? 'scale-x-100' : 'scale-x-0'
-                          )}
                         />
                       </div>
                     </div>
@@ -458,20 +418,18 @@ export default function Login() {
                     <label
                       htmlFor="login-role"
                       className={cn(
-                        'block text-[9px] font-black uppercase tracking-widest ml-1 transition-all duration-200',
-                        focusedField === 'role'
-                          ? 'text-primary opacity-100 translate-x-0.5'
-                          : 'text-on-surface opacity-60'
+                        'block text-xs font-semibold ml-0.5 transition-colors duration-150',
+                        focusedField === 'role' ? 'text-primary' : 'text-on-surface-variant'
                       )}
                     >
                       Role
                     </label>
                     <div
                       className={cn(
-                        'relative rounded-lg overflow-hidden transition-all duration-200',
+                        'relative rounded-lg border transition-colors duration-150',
                         focusedField === 'role'
-                          ? 'bg-white ring-2 ring-primary/20 shadow-[0_8px_20px_-8px_rgba(192,23,26,0.28)] -translate-y-[1px]'
-                          : 'bg-surface-container-low ring-1 ring-transparent'
+                          ? 'bg-white border-primary ring-2 ring-primary/15'
+                          : 'bg-surface-container-low border-neutral-200'
                       )}
                     >
                       <select
@@ -480,7 +438,7 @@ export default function Login() {
                         onChange={(e) => setRole(e.target.value)}
                         onFocus={() => setFocusedField('role')}
                         onBlur={() => setFocusedField(null)}
-                        className="w-full px-3 py-2.5 bg-transparent border-none focus:outline-none font-bold text-xs text-on-surface appearance-none"
+                        className="w-full px-3 py-2.5 bg-transparent border-none focus:outline-none font-semibold text-sm text-on-surface appearance-none"
                       >
                         <option value="Cashier">Cashier</option>
                         <option value="Quality Controller">Quality Controller</option>
@@ -491,13 +449,6 @@ export default function Login() {
                         <option value="Field Extension Officer">Field Extension Officer</option>
                         <option value="Viewer">Viewer</option>
                       </select>
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-primary to-secondary-container origin-left transition-transform duration-200 ease-out',
-                          focusedField === 'role' ? 'scale-x-100' : 'scale-x-0'
-                        )}
-                      />
                     </div>
                   </div>
                 </>
@@ -507,20 +458,18 @@ export default function Login() {
                 <label
                   htmlFor="login-email"
                   className={cn(
-                    'block text-[9px] font-black uppercase tracking-widest ml-1 transition-all duration-200',
-                    focusedField === 'email'
-                      ? 'text-primary opacity-100 translate-x-0.5'
-                      : 'text-on-surface opacity-60'
+                    'block text-xs font-semibold ml-0.5 transition-colors duration-150',
+                    focusedField === 'email' ? 'text-primary' : 'text-on-surface-variant'
                   )}
                 >
                   Email
                 </label>
                 <div
                   className={cn(
-                    'relative rounded-lg overflow-hidden transition-all duration-200',
+                    'relative rounded-lg border transition-colors duration-150',
                     focusedField === 'email'
-                      ? 'bg-white ring-2 ring-primary/20 shadow-[0_8px_20px_-8px_rgba(192,23,26,0.28)] -translate-y-[1px]'
-                      : 'bg-surface-container-low ring-1 ring-transparent'
+                      ? 'bg-white border-primary ring-2 ring-primary/15'
+                      : 'bg-surface-container-low border-neutral-200'
                   )}
                 >
                   <input
@@ -531,15 +480,8 @@ export default function Login() {
                     onChange={(e) => setEmail(e.target.value)}
                     onFocus={() => setFocusedField('email')}
                     onBlur={() => setFocusedField(null)}
-                    className="w-full px-3 py-2.5 bg-transparent border-none focus:outline-none font-bold text-xs text-on-surface"
+                    className="w-full px-3 py-2.5 bg-transparent border-none focus:outline-none font-semibold text-sm text-on-surface"
                     placeholder="email@example.com"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-primary to-secondary-container origin-left transition-transform duration-200 ease-out',
-                      focusedField === 'email' ? 'scale-x-100' : 'scale-x-0'
-                    )}
                   />
                 </div>
               </div>
@@ -549,10 +491,8 @@ export default function Login() {
                   <label
                     htmlFor="login-password"
                     className={cn(
-                      'block text-[9px] font-black uppercase tracking-widest ml-1 transition-all duration-200',
-                      focusedField === 'password'
-                        ? 'text-primary opacity-100 translate-x-0.5'
-                        : 'text-on-surface opacity-60'
+                      'block text-xs font-semibold ml-0.5 transition-colors duration-150',
+                      focusedField === 'password' ? 'text-primary' : 'text-on-surface-variant'
                     )}
                   >
                     Password
@@ -561,18 +501,18 @@ export default function Login() {
                     <button 
                       type="button"
                       onClick={() => setShowForgotPassword(true)}
-                      className="text-[8px] font-black text-primary uppercase tracking-widest hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-primary hover:underline cursor-pointer"
                     >
-                      Forgot?
+                      Forgot password?
                     </button>
                   )}
                 </div>
                 <div
                   className={cn(
-                    'relative rounded-lg overflow-hidden transition-all duration-200',
+                    'relative rounded-lg border transition-colors duration-150',
                     focusedField === 'password'
-                      ? 'bg-white ring-2 ring-primary/20 shadow-[0_8px_20px_-8px_rgba(192,23,26,0.28)] -translate-y-[1px]'
-                      : 'bg-surface-container-low ring-1 ring-transparent'
+                      ? 'bg-white border-primary ring-2 ring-primary/15'
+                      : 'bg-surface-container-low border-neutral-200'
                   )}
                 >
                   <input
@@ -583,7 +523,7 @@ export default function Login() {
                     onChange={(e) => setPassword(e.target.value)}
                     onFocus={() => setFocusedField('password')}
                     onBlur={() => setFocusedField(null)}
-                    className="w-full px-3 py-2.5 pr-9 bg-transparent border-none focus:outline-none font-bold text-xs text-on-surface"
+                    className="w-full px-3 py-2.5 pr-9 bg-transparent border-none focus:outline-none font-semibold text-sm text-on-surface"
                     placeholder="••••••••"
                   />
                   <button 
@@ -597,28 +537,21 @@ export default function Login() {
                         : 'text-on-surface-variant hover:text-on-surface'
                     )}
                   >
-                    {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-primary to-secondary-container origin-left transition-transform duration-200 ease-out',
-                      focusedField === 'password' ? 'scale-x-100' : 'scale-x-0'
-                    )}
-                  />
                 </div>
                 
                 {isRegistering && password && (
-                  <div className="space-y-1 mt-1 px-1">
-                    <div className="flex justify-between items-center text-[7px] font-black uppercase tracking-widest opacity-60">
+                  <div className="space-y-1 mt-1 px-0.5">
+                    <div className="flex justify-between items-center text-[11px] font-semibold text-on-surface-variant">
                       <span>Strength: {strengthLabel}</span>
                     </div>
-                    <div className="h-0.5 w-full bg-surface-container-low rounded-full overflow-hidden flex gap-0.5">
+                    <div className="h-1 w-full bg-neutral-200 rounded-full overflow-hidden flex gap-0.5">
                       {[1, 2, 3, 4].map((i) => (
                         <div 
                           key={i} 
                           className={cn(
-                            "h-full flex-1 transition-all duration-500",
+                            "h-full flex-1 transition-colors duration-300",
                             i <= passwordStrength ? strengthColor : "bg-transparent"
                           )}
                         />
@@ -631,35 +564,35 @@ export default function Login() {
               <button
                 disabled={loading}
                 type="submit"
-                className="w-full bg-primary text-white font-black py-3 rounded-xl shadow-lg hover:shadow-primary/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2 disabled:transform-none"
+                className="w-full bg-primary text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2 cursor-pointer"
               >
-                {loading ? 'Processing...' : isRegistering ? 'Complete Sign Up' : 'Sign In Now'}
+                {loading ? 'Processing...' : isRegistering ? 'Complete Sign Up' : 'Sign In'}
                 <LogIn size={16} />
               </button>
             </form>
           )}
 
           {!showForgotPassword && (
-            <div className="mt-4 flex flex-col gap-2.5">
+            <div className="mt-5 flex flex-col gap-2.5">
               <div className="relative py-1">
-                <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-outline-variant/15"></span></div>
-                <div className="relative flex justify-center text-[8px] font-black uppercase tracking-[0.3em]"><span className="bg-white px-3 text-on-surface-variant">Social Login</span></div>
+                <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-neutral-200"></span></div>
+                <div className="relative flex justify-center text-xs font-medium"><span className="bg-white px-3 text-on-surface-variant">Or continue with</span></div>
               </div>
 
               <button
                 onClick={handleGoogleLogin}
                 disabled={loading}
-                className="w-full bg-white border border-outline-variant/30 text-on-surface font-black py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-surface-container-low hover:border-primary/20 transition-all text-[10px] shadow-sm uppercase tracking-wider"
+                className="w-full bg-white border border-neutral-300 text-on-surface font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-neutral-50 transition-colors text-xs shadow-sm cursor-pointer"
               >
-                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-3.5 h-3.5" />
-                Google Sign In
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-4 h-4" />
+                Sign in with Google
               </button>
 
               <button
                 onClick={() => { setIsRegistering(!isRegistering); setError(''); setSuccess(''); }}
-                className="text-[9px] text-primary font-black uppercase tracking-widest text-center hover:bg-primary/5 py-1.5 rounded-lg transition-all"
+                className="text-xs text-primary font-semibold text-center hover:bg-primary/5 py-2 rounded-lg transition-colors cursor-pointer"
               >
-                {isRegistering ? 'Known User? Sign In' : "No Account? Request Access"}
+                {isRegistering ? 'Already have an account? Sign In' : 'Need access? Request an Account'}
               </button>
             </div>
           )}

@@ -29,6 +29,19 @@ const TankerWeeklyReport = lazyWithRetry(() => import('./pages/TankerWeeklyRepor
 const Reports = lazyWithRetry(() => import('./pages/Reports'));
 const RejectReport = lazyWithRetry(() => import('./pages/RejectReport'));
 const MilkCansIssuedReport = lazyWithRetry(() => import('./pages/MilkCansIssuedReport'));
+const NotFound = lazyWithRetry(() => import('./pages/NotFound'));
+
+if (
+  typeof window !== 'undefined' &&
+  !window.location.hostname.endsWith('github.io') &&
+  window.location.pathname !== '/' &&
+  !window.location.pathname.endsWith('/index.html') &&
+  !window.location.pathname.startsWith('/__/') &&
+  !window.location.hash
+) {
+  const targetHash = `#${window.location.pathname}${window.location.search || ''}`;
+  window.history.replaceState(null, '', `/${targetHash}`);
+}
 
 function LoadingScreen() {
   return (
@@ -120,7 +133,8 @@ export default function App() {
               <Route path="/reports/tanker-weekly" element={<PrivateRoute pageName="Reports" roles={['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director', 'Milk Receiving Unit (MRU)']}><TankerWeeklyReport /></PrivateRoute>} />
               <Route path="/admin" element={<PrivateRoute pageName="Admin" roles={['Super User', 'Admin']}><Admin /></PrivateRoute>} />
               <Route path="/sellers" element={<PrivateRoute pageName="Sellers" roles={['Super User', 'Admin', 'Manager', 'Director', 'Field Extension Officer']}><Sellers /></PrivateRoute>} />
-              <Route path="*" element={<Navigate to="/" />} />
+              <Route path="/404" element={<NotFound />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </Router>
