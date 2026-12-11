@@ -94,10 +94,10 @@ export function ReceiptUploadField({
       />
 
       {pendingReceipt ? (
-        <div className="space-y-2 bg-primary/5 border border-primary/20 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3 animate-micro-pop">
+        <div className="space-y-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3 animate-micro-pop">
           <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
+              <div className="p-2 rounded-lg bg-white border border-neutral-200 text-primary shrink-0">
                 {isPdf(pendingReceipt.mimeType, pendingReceipt.fileName) ? (
                   <FileText size={18} />
                 ) : (
@@ -116,7 +116,7 @@ export function ReceiptUploadField({
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
-                className="px-3 py-1.5 text-xs font-semibold bg-white border border-primary/20 rounded-lg hover:bg-primary/5 transition-colors"
+                className="px-3 py-1.5 text-xs font-semibold bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors"
               >
                 Change
               </button>
@@ -163,7 +163,7 @@ export function ReceiptUploadField({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="px-3 py-1.5 text-xs font-semibold bg-white border border-primary/20 rounded-lg hover:bg-primary/5 transition-colors"
+              className="px-3 py-1.5 text-xs font-semibold bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors"
             >
               Replace
             </button>
@@ -182,7 +182,7 @@ export function ReceiptUploadField({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={preparing}
-          className="w-full flex flex-col items-center justify-center gap-2 bg-white hover:bg-primary/[0.03] border border-dashed border-primary/30 rounded-xl px-4 py-3 text-xs font-semibold text-on-surface-variant transition-colors cursor-pointer disabled:opacity-70"
+          className="w-full flex flex-col items-center justify-center gap-2 bg-white hover:bg-neutral-50 border border-dashed border-neutral-300 rounded-xl px-4 py-3 text-xs font-semibold text-on-surface-variant transition-colors cursor-pointer disabled:opacity-70"
         >
           {preparing ? (
             <div className="w-full space-y-2">

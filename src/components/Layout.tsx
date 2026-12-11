@@ -257,9 +257,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 bg-white pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
         {/* Clean Frosted Glass Top Bar */}
-        <header className="glass-bar border-b border-primary/15 px-3 sm:px-4 md:px-6 h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden shadow-[0_1px_6px_rgba(192,23,26,0.06)]">
+        <header className="glass-bar border-b border-neutral-200 px-3 sm:px-4 md:px-6 h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden shadow-[0_1px_6px_rgba(15,23,42,0.05)]">
           <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
-            <div className="md:hidden p-1 bg-primary/[0.04] rounded-md border border-primary/20 shrink-0">
+            <div className="md:hidden p-1 bg-white rounded-md border border-neutral-200 shrink-0">
               <img
                 src={LOGO_RED}
                 alt="Logo"
@@ -268,7 +268,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               />
             </div>
             <div className="hidden md:flex items-center gap-3 min-w-0">
-              <div className="p-1 bg-primary/[0.04] rounded-md border border-primary/20 shrink-0">
+              <div className="p-1 bg-white rounded-md border border-neutral-200 shrink-0">
                 <img 
                   src={LOGO_RED} 
                   alt="Logo" 
@@ -276,7 +276,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   referrerPolicy="no-referrer"
                 />
               </div>
-              <div className="h-5 w-px bg-primary/15 mx-0.5 shrink-0"></div>
+              <div className="h-5 w-px bg-neutral-200 mx-0.5 shrink-0"></div>
               <div className="flex items-center gap-2 text-on-surface min-w-0">
                 {currentPage && <currentPage.icon size={16} className="text-primary shrink-0" />}
                 <h1 className="text-base font-bold tracking-tight truncate">{currentPage?.name || 'Home'}</h1>
@@ -300,11 +300,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 className={cn(
                   'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border animate-micro-pop',
                   !isOnline
-                    ? 'bg-amber-50/90 border-amber-300 text-amber-800'
-                    : 'bg-primary/[0.06] border-primary/25 text-primary'
+                    ? 'bg-amber-50 border-amber-300 text-amber-800'
+                    : 'bg-neutral-50 border-neutral-200 text-neutral-800'
                 )}
               >
-                {!isOnline ? <WifiOff size={12} /> : <CloudUpload size={12} />}
+                {!isOnline ? <WifiOff size={12} /> : <CloudUpload size={12} className="text-primary" />}
                 <span className="tabular-nums">
                   {!isOnline
                     ? `Offline${pendingCount > 0 ? ` · ${pendingCount} queued` : ''}`
@@ -347,7 +347,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     {filteredOnlineUsers.length > 0 ? (
                       <div className="divide-y divide-primary/10">
                         {filteredOnlineUsers.sort((a, b) => (a.fullName || '').localeCompare(b.fullName || '')).map((user, idx) => (
-                          <div key={user.uid || idx} className="flex items-center gap-2.5 p-2 hover:bg-primary/[0.04] rounded-lg transition-colors">
+                          <div key={user.uid || idx} className="flex items-center gap-2.5 p-2 hover:bg-neutral-50 rounded-lg transition-colors">
                             <div className="flex-shrink-0">
                               <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
                                 {(user.fullName || user.username || '?').charAt(0).toUpperCase()}
@@ -376,10 +376,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                       </div>
                     )}
                   </div>
-                  <div className="p-2 border-t border-primary/15 bg-primary/[0.03]">
+                  <div className="p-2 border-t border-neutral-200 bg-white">
                     <button 
                       onClick={() => setShowOnlineUsers(false)}
-                      className="w-full py-1.5 text-xs font-semibold text-center text-on-surface-variant hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"
+                      className="w-full py-1.5 text-xs font-semibold text-center text-on-surface-variant hover:text-primary hover:bg-neutral-50 rounded-lg transition-colors"
                     >
                       Close List
                     </button>
@@ -414,7 +414,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </main>
 
         {/* Footer */}
-        <footer className="glass-bar py-2.5 px-4 sm:px-6 border-t border-primary/15 print:hidden">
+        <footer className="glass-bar py-2.5 px-4 sm:px-6 border-t border-neutral-200 print:hidden">
           <div className="text-center text-xs text-on-surface-variant font-medium">
             {getResolvedFooterText(globalSettings)}
           </div>
@@ -425,7 +425,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       {(visibleMobileTabs.length > 0 || secondaryMobileTabs.length > 0) && (
         <nav
           aria-label="Mobile navigation"
-          className="fixed bottom-0 inset-x-0 z-40 glass-bar border-t border-primary/15 shadow-[0_-4px_20px_-4px_rgba(192,23,26,0.12)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+          className="fixed bottom-0 inset-x-0 z-40 glass-bar border-t border-neutral-200 shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
         >
           <div className="flex items-center gap-1.5 h-14 px-2">
             {visibleMobileTabs.map((item) => {

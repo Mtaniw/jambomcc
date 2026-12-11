@@ -31,6 +31,20 @@ export default function MilkCans() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
+  const handleStartDateChange = (val: string) => {
+    setStartDate(val);
+    if (val && endDate && val > endDate) {
+      setEndDate(val);
+    }
+  };
+
+  const handleEndDateChange = (val: string) => {
+    setEndDate(val);
+    if (val && startDate && val < startDate) {
+      setStartDate(val);
+    }
+  };
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingRecord, setIsSavingRecord] = useState(false);
   const [inventoryMessage, setInventoryMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
@@ -115,8 +129,10 @@ export default function MilkCans() {
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'milk_can_inventory'));
 
     let constraints: any[] = [];
-    if (startDate) constraints.push(where('dateIssued', '>=', startDate));
-    if (endDate) constraints.push(where('dateIssued', '<=', endDate));
+    const effectiveStart = startDate && endDate && startDate > endDate ? endDate : startDate;
+    const effectiveEnd = startDate && endDate && endDate < startDate ? startDate : endDate;
+    if (effectiveStart) constraints.push(where('dateIssued', '>=', effectiveStart));
+    if (effectiveEnd) constraints.push(where('dateIssued', '<=', effectiveEnd));
 
     if (!isGlobalViewer) {
       if (profile.mccIds.length > 0) {
@@ -691,14 +707,14 @@ export default function MilkCans() {
         })}
       </div>
 
-      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-center print:hidden">
+      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
           <input 
             placeholder="Search seller..." 
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-10 h-10 bg-white border border-primary/15 rounded-lg text-sm"
+            className="w-full pl-10 h-10 bg-white border border-neutral-200 rounded-lg text-sm"
           />
         </div>
         {isGlobalViewer && (
@@ -707,7 +723,7 @@ export default function MilkCans() {
             <select 
               value={mccFilter} 
               onChange={e => setMccFilter(e.target.value)}
-              className="flex-1 sm:flex-none bg-white border border-primary/15 rounded-lg text-sm h-10 px-3"
+              className="flex-1 sm:flex-none bg-white border border-neutral-200 rounded-lg text-sm h-10 px-3"
             >
               <option value="all">All MCCs</option>
               {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -719,12 +735,40 @@ export default function MilkCans() {
           <select 
             value={statusFilter} 
             onChange={e => setStatusFilter(e.target.value)}
-            className="flex-1 sm:flex-none bg-white border border-primary/15 rounded-lg text-sm h-10 px-3"
+            className="flex-1 sm:flex-none bg-white border border-neutral-200 rounded-lg text-sm h-10 px-3"
           >
             <option value="all">All Status</option>
             <option value="Taken">Taken</option>
             <option value="Returned">Returned</option>
           </select>
+        </div>
+        <div className="flex flex-wrap sm:flex-nowrap items-end gap-2 w-full lg:w-auto">
+          <DateInput
+            value={startDate}
+            onChange={handleStartDateChange}
+            max={endDate || undefined}
+            label="From"
+            className="flex-1 min-w-[144px] sm:w-40 sm:flex-none"
+          />
+          <DateInput
+            value={endDate}
+            onChange={handleEndDateChange}
+            min={startDate || undefined}
+            label="To"
+            className="flex-1 min-w-[144px] sm:w-40 sm:flex-none"
+          />
+          {(startDate || endDate) && (
+            <button
+              type="button"
+              onClick={() => {
+                setStartDate('');
+                setEndDate('');
+              }}
+              className="h-10 sm:h-11 px-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-bold text-on-surface-variant cursor-pointer shrink-0"
+            >
+              Clear
+            </button>
+          )}
         </div>
       </div>
       </>
@@ -854,10 +898,10 @@ export default function MilkCans() {
       </Modal>
 
       {canRead && (
-      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left min-w-[680px]">
-          <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
+          <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] uppercase tracking-wider text-neutral-700 font-bold">
             <tr>
               <th className="px-6 py-3">#</th>
               <th className="px-6 py-3">Date</th>
@@ -869,9 +913,9 @@ export default function MilkCans() {
               <th className="px-6 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-primary/10">
+          <tbody className="divide-y divide-neutral-200/80">
             {filteredRecords.sort((a, b) => new Date(b.dateIssued).getTime() - new Date(a.dateIssued).getTime()).map((rec, index) => (
-              <tr key={rec.id} className={cn("hover:bg-primary/[0.03] transition-colors", lastUpdatedId === rec.id && "animate-row-updated")}>
+              <tr key={rec.id} className={cn("hover:bg-neutral-50 transition-colors", lastUpdatedId === rec.id && "animate-row-updated")}>
                 <td className="px-6 py-3.5 text-xs font-semibold text-on-surface-variant tabular-nums">{index + 1}</td>
                 <td className="px-6 py-3.5 text-sm tabular-nums">
                   <div className="flex items-center gap-1.5">

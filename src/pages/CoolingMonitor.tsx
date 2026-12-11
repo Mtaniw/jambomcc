@@ -37,7 +37,8 @@ import {
   PenTool,
 } from 'lucide-react';
 import { cn, formatNumber, parseDecimal } from '../lib/utils';
-import { getTanzaniaTodayStr, safeFormat } from '../lib/dateUtils';
+import { format, startOfWeek, startOfMonth } from 'date-fns';
+import { getTanzaniaTodayStr, getTanzaniaDate, safeFormat } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
 import { Modal } from '../components/Modal';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
@@ -45,6 +46,7 @@ import { DownloadProgressButton, ToggleSwitch, UndoToastBanner } from '../compon
 import {
   ResponsiveContainer,
   ComposedChart,
+  Area,
   Line,
   XAxis,
   YAxis,
@@ -54,7 +56,7 @@ import {
   Legend,
 } from 'recharts';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
 interface CoolingLog {
@@ -76,11 +78,58 @@ interface CoolingLog {
   _pendingSync?: boolean;
 }
 
+function normalize24Time(timeStr: string): string {
+  const raw = (timeStr || '').trim();
+  const amPmMatch = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(raw);
+  if (amPmMatch) {
+    let h = Math.min(12, Math.max(1, Number(amPmMatch[1])));
+    const m = Math.min(59, Math.max(0, Number(amPmMatch[2])));
+    const period = amPmMatch[3].toUpperCase();
+    if (period === 'AM' && h === 12) h = 0;
+    else if (period === 'PM' && h < 12) h += 12;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+  const match = /^(\d{1,2}):(\d{2})$/.exec(raw);
+  if (!match) return '06:00';
+  const hh = Math.min(23, Math.max(0, Number(match[1])));
+  const mm = Math.min(59, Math.max(0, Number(match[2])));
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+function formatTimeAmPm(timeStr: string): string {
+  const norm = normalize24Time(timeStr);
+  const [hhStr, mmStr] = norm.split(':');
+  const hh24 = Number(hhStr);
+  const period = hh24 >= 12 ? 'PM' : 'AM';
+  const hh12 = hh24 % 12 === 0 ? 12 : hh24 % 12;
+  return `${hh12}:${mmStr} ${period}`;
+}
+
+function parse24To12Parts(timeStr: string): { hour12: string; minute: string; period: 'AM' | 'PM' } {
+  const norm = normalize24Time(timeStr);
+  const [hhStr, mmStr] = norm.split(':');
+  const hh24 = Number(hhStr);
+  const period: 'AM' | 'PM' = hh24 >= 12 ? 'PM' : 'AM';
+  const hh12 = hh24 % 12 === 0 ? 12 : hh24 % 12;
+  return {
+    hour12: String(hh12).padStart(2, '0'),
+    minute: mmStr,
+    period,
+  };
+}
+
+function parts12To24(hour12: string, minute: string, period: 'AM' | 'PM'): string {
+  let h = Math.min(12, Math.max(1, Number(hour12) || 12));
+  const m = Math.min(59, Math.max(0, Number(minute) || 0));
+  if (period === 'AM' && h === 12) h = 0;
+  else if (period === 'PM' && h < 12) h += 12;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
 function parseLogTimestampMs(dateStr: string, timeStr: string): number {
   const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getTanzaniaTodayStr();
-  const match = /^(\d{1,2}):(\d{2})$/.exec((timeStr || '').trim());
-  const hh = match ? String(Math.min(23, Math.max(0, Number(match[1])))).padStart(2, '0') : '00';
-  const mm = match ? String(Math.min(59, Math.max(0, Number(match[2])))).padStart(2, '0') : '00';
+  const norm = normalize24Time(timeStr);
+  const [hh, mm] = norm.split(':');
   return new Date(`${safeDate}T${hh}:${mm}:00`).getTime();
 }
 
@@ -94,10 +143,10 @@ function formatDurationMinutes(totalMins: number): string {
 }
 
 function addOneHour24(timeStr: string): string {
-  const match = /^(\d{1,2}):(\d{2})$/.exec((timeStr || '').trim());
-  if (!match) return '07:00';
-  const nextHour = (Number(match[1]) + 1) % 24;
-  return `${String(nextHour).padStart(2, '0')}:${match[2]}`;
+  const norm = normalize24Time(timeStr);
+  const [hh, mm] = norm.split(':');
+  const nextHour = (Number(hh) + 1) % 24;
+  return `${String(nextHour).padStart(2, '0')}:${mm}`;
 }
 
 interface TankSummary {
@@ -136,13 +185,56 @@ function computeSummary(label: 'Tank 1' | 'Tank 2' | 'All Filtered', logs: Cooli
   );
   const firstLog = sorted[0];
   const lastLog = sorted[sorted.length - 1];
-  const diffMs = Math.max(
-    0,
-    parseLogTimestampMs(lastLog.date, lastLog.time) - parseLogTimestampMs(firstLog.date, firstLog.time)
-  );
-  const durationMins = Math.round(diffMs / 60000);
   const breakdownLogs = sorted.filter((l) => Boolean(l.systemBreakdown));
   const avgAmpere = sorted.reduce((acc, item) => acc + (Number(item.ampere) || 0), 0) / sorted.length;
+
+  // Group by (mccId, date, tank) to sum per-day active chilling durations accurately across multi-day ranges
+  const byStationDateTank = new Map<string, CoolingLog[]>();
+  const byStationTank = new Map<string, CoolingLog[]>();
+  sorted.forEach((item) => {
+    const dayKey = `${item.mccId}__${item.date}__${item.tank}`;
+    const dayList = byStationDateTank.get(dayKey);
+    if (dayList) dayList.push(item);
+    else byStationDateTank.set(dayKey, [item]);
+
+    const key = `${item.mccId}__${item.tank}`;
+    const list = byStationTank.get(key);
+    if (list) list.push(item);
+    else byStationTank.set(key, [item]);
+  });
+
+  let durationMins = 0;
+  let sessionCountWithSpan = 0;
+  byStationDateTank.forEach((group) => {
+    if (group.length >= 2) {
+      sessionCountWithSpan += 1;
+      const start = group[0];
+      const end = group[group.length - 1];
+      durationMins += Math.max(
+        0,
+        Math.round((parseLogTimestampMs(end.date, end.time) - parseLogTimestampMs(start.date, start.time)) / 60000)
+      );
+    }
+  });
+
+  let latestQuantitySum = 0;
+  const drops: number[] = [];
+  byStationTank.forEach((group) => {
+    const latest = group[group.length - 1];
+    latestQuantitySum += Number(latest.quantity) || 0;
+    if (group.length >= 2) {
+      const latestDay = latest.date;
+      const latestDayLogs = group.filter((g) => g.date === latestDay);
+      const startForDrop = latestDayLogs.length >= 2 ? latestDayLogs[0] : group[0];
+      const drop = (Number(startForDrop.temperature) || 0) - (Number(latest.temperature) || 0);
+      drops.push(drop);
+    }
+  });
+
+  const avgDrop =
+    drops.length > 0
+      ? Number((drops.reduce((a, b) => a + b, 0) / drops.length).toFixed(1))
+      : null;
 
   return {
     tank: label,
@@ -150,13 +242,10 @@ function computeSummary(label: 'Tank 1' | 'Tank 2' | 'All Filtered', logs: Cooli
     firstLog,
     lastLog,
     durationMins,
-    durationLabel: sorted.length >= 2 ? formatDurationMinutes(durationMins) : 'Awaiting next 1h input',
-    tempDrop:
-      sorted.length >= 2
-        ? Number((Number(firstLog.temperature) - Number(lastLog.temperature)).toFixed(1))
-        : null,
+    durationLabel: sessionCountWithSpan > 0 ? formatDurationMinutes(durationMins) : 'Awaiting next 1h input',
+    tempDrop: avgDrop,
     avgAmpere: Number(avgAmpere.toFixed(1)),
-    latestQuantity: Number(lastLog.quantity) || 0,
+    latestQuantity: Number(latestQuantitySum.toFixed(3)),
     breakdownLogs,
     hasBreakdown: breakdownLogs.length > 0,
   };
@@ -184,12 +273,42 @@ export default function CoolingMonitor() {
   };
 
   // Filters
-  const [startDate, setStartDate] = useState(() => getTanzaniaTodayStr());
+  const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'custom'>('month');
+  const [startDate, setStartDate] = useState(() => format(startOfMonth(getTanzaniaDate()), 'yyyy-MM-dd'));
   const [endDate, setEndDate] = useState(() => getTanzaniaTodayStr());
   const [mccFilter, setMccFilter] = useState('all');
   const [tankFilter, setTankFilter] = useState<'all' | 'Tank 1' | 'Tank 2'>('all');
+  const [chartMetric, setChartMetric] = useState<'both' | 'temp' | 'amp'>('both');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null);
+
+  const handlePeriodSelect = (next: 'day' | 'week' | 'month' | 'custom') => {
+    setPeriod(next);
+    const today = getTanzaniaDate();
+    if (next === 'day') {
+      const t = getTanzaniaTodayStr();
+      setStartDate(t);
+      setEndDate(t);
+    } else if (next === 'week') {
+      setStartDate(format(startOfWeek(today, { weekStartsOn: 1 }), 'yyyy-MM-dd'));
+      setEndDate(getTanzaniaTodayStr());
+    } else if (next === 'month') {
+      setStartDate(format(startOfMonth(today), 'yyyy-MM-dd'));
+      setEndDate(getTanzaniaTodayStr());
+    }
+  };
+
+  const handleStartDateChange = (val: string) => {
+    setPeriod('custom');
+    setStartDate(val);
+    if (val && endDate && val > endDate) setEndDate(val);
+  };
+
+  const handleEndDateChange = (val: string) => {
+    setPeriod('custom');
+    setEndDate(val);
+    if (val && startDate && val < startDate) setStartDate(val);
+  };
 
   const isActualAdmin = Boolean(profile && ['Admin', 'Super User'].includes(profile.role));
   const isGlobalViewer = Boolean(
@@ -259,11 +378,14 @@ export default function CoolingMonitor() {
       return () => unsubMccs();
     }
 
+    const qStart = !endDate || startDate <= endDate ? startDate : endDate;
+    const qEnd = !startDate || endDate >= startDate ? endDate : startDate;
+
     const q = query(
       collection(db, 'cooling_logs'),
-      where('date', '>=', startDate),
-      where('date', '<=', endDate),
-      limit(500)
+      where('date', '>=', qStart),
+      where('date', '<=', qEnd),
+      limit(1500)
     );
 
     const assignedSet = new Set(profile.mccIds || []);
@@ -309,10 +431,12 @@ export default function CoolingMonitor() {
       .filter((log) => {
         const matchesMcc = mccFilter === 'all' || log.mccId === mccFilter;
         const matchesTank = tankFilter === 'all' || log.tank === tankFilter;
+        const amPm = formatTimeAmPm(log.time).toLowerCase();
         const matchesSearch =
           !q ||
           log.tank.toLowerCase().includes(q) ||
           log.time.toLowerCase().includes(q) ||
+          amPm.includes(q) ||
           getMccName(log.mccId).toLowerCase().includes(q) ||
           (log.breakdownNotes || '').toLowerCase().includes(q) ||
           (log.remarks || '').toLowerCase().includes(q);
@@ -344,18 +468,26 @@ export default function CoolingMonitor() {
     [filteredLogs, tankFilter]
   );
 
-  // Per-tank chronological interval calculation
+  // Per-(MCC, Date, Tank) chronological interval calculation
   const intervalMap = useMemo(() => {
     const map = new Map<string, number | null>();
-    (['Tank 1', 'Tank 2'] as const).forEach((tName) => {
-      const tankRows = filteredLogs
-        .filter((l) => l.tank === tName)
-        .sort((a, b) => parseLogTimestampMs(a.date, a.time) - parseLogTimestampMs(b.date, b.time));
-      tankRows.forEach((row, idx) => {
+    const scopedGroups = new Map<string, CoolingLog[]>();
+    filteredLogs.forEach((l) => {
+      const k = `${l.mccId}__${l.date}__${l.tank}`;
+      const list = scopedGroups.get(k);
+      if (list) list.push(l);
+      else scopedGroups.set(k, [l]);
+    });
+
+    scopedGroups.forEach((tankRows) => {
+      const sortedRows = [...tankRows].sort(
+        (a, b) => parseLogTimestampMs(a.date, a.time) - parseLogTimestampMs(b.date, b.time)
+      );
+      sortedRows.forEach((row, idx) => {
         if (idx === 0) {
           map.set(row.id, null);
         } else {
-          const prev = tankRows[idx - 1];
+          const prev = sortedRows[idx - 1];
           const mins = Math.round(
             (parseLogTimestampMs(row.date, row.time) - parseLogTimestampMs(prev.date, prev.time)) / 60000
           );
@@ -416,11 +548,13 @@ export default function CoolingMonitor() {
           breakdownCount,
         };
       })
-      .sort(
-        (a, b) =>
+      .sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return (
           parseLogTimestampMs(a.firstLog.date, a.firstLog.time) -
           parseLogTimestampMs(b.firstLog.date, b.firstLog.time)
-      );
+        );
+      });
   }, [filteredLogs]);
 
   const selectedGroup = useMemo(
@@ -428,32 +562,37 @@ export default function CoolingMonitor() {
     [groupedLogs, selectedGroupKey]
   );
 
+  // Align station colors with Dashboard MCC Performance
   const STATION_CURVE_COLORS = [
     '#C0171A',
-    '#0284c7',
-    '#1E7E34',
     '#D97706',
+    '#98000b',
+    '#F4B400',
+    '#1E7E34',
+    '#0284c7',
     '#7C3AED',
-    '#DB2777',
     '#0F766E',
-    '#374151',
   ];
 
   const STATION_TANK_PALETTE = [
-    { tank1Temp: '#C0171A', tank1Amp: '#F59E0B', tank2Temp: '#0284c7', tank2Amp: '#7C3AED' },
-    { tank1Temp: '#1E7E34', tank1Amp: '#10B981', tank2Temp: '#EA580C', tank2Amp: '#F97316' },
-    { tank1Temp: '#6D28D9', tank1Amp: '#A855F7', tank2Temp: '#0F766E', tank2Amp: '#14B8A6' },
-    { tank1Temp: '#BE185D', tank1Amp: '#EC4899', tank2Temp: '#1D4ED8', tank2Amp: '#3B82F6' },
-    { tank1Temp: '#B45309', tank1Amp: '#D97706', tank2Temp: '#334155', tank2Amp: '#64748B' },
+    { tank1Temp: '#C0171A', tank1Amp: '#EF4444', tank2Temp: '#DC2626', tank2Amp: '#F87171' },
+    { tank1Temp: '#D97706', tank1Amp: '#F59E0B', tank2Temp: '#B45309', tank2Amp: '#FBBF24' },
+    { tank1Temp: '#98000b', tank1Amp: '#E11D48', tank2Temp: '#7C3AED', tank2Amp: '#A855F7' },
+    { tank1Temp: '#F4B400', tank1Amp: '#CA8A04', tank2Temp: '#0284c7', tank2Amp: '#38BDF8' },
+    { tank1Temp: '#1E7E34', tank1Amp: '#10B981', tank2Temp: '#0F766E', tank2Amp: '#14B8A6' },
+    { tank1Temp: '#0284c7', tank1Amp: '#38BDF8', tank2Temp: '#1D4ED8', tank2Amp: '#60A5FA' },
+    { tank1Temp: '#7C3AED', tank1Amp: '#A855F7', tank2Temp: '#DB2777', tank2Amp: '#F472B6' },
   ];
 
-  // Chart data merged by 24h timestamp (date + time when multi-day)
+  // Chart data merged by canonical timestamp (AM/PM display label)
   const chartData = useMemo(() => {
     const multiDay = startDate !== endDate;
     const bucket = new Map<
       string,
       {
+        key: string;
         label: string;
+        fullLabel: string;
         ts: number;
         tank1Temp?: number;
         tank2Temp?: number;
@@ -463,10 +602,18 @@ export default function CoolingMonitor() {
     >();
 
     filteredLogs.forEach((log) => {
-      const label = multiDay ? `${log.date.slice(5)} ${log.time}` : log.time;
-      const existing = bucket.get(label) || {
+      const normTime = normalize24Time(log.time);
+      const bucketKey = `${log.date}__${normTime}`;
+      const amPmLabel = formatTimeAmPm(normTime);
+      const shortDate = /^\d{4}-\d{2}-\d{2}$/.test(log.date)
+        ? `${log.date.slice(8, 10)}/${log.date.slice(5, 7)}`
+        : log.date;
+      const label = multiDay ? `${shortDate} ${amPmLabel}` : amPmLabel;
+      const existing = bucket.get(bucketKey) || {
+        key: bucketKey,
         label,
-        ts: parseLogTimestampMs(log.date, log.time),
+        fullLabel: `${safeFormat(log.date, 'dd MMM yyyy')} · ${amPmLabel}`,
+        ts: parseLogTimestampMs(log.date, normTime),
       };
       if (log.tank === 'Tank 1') {
         existing.tank1Temp = Number(log.temperature);
@@ -475,7 +622,7 @@ export default function CoolingMonitor() {
         existing.tank2Temp = Number(log.temperature);
         existing.tank2Amp = Number(log.ampere);
       }
-      bucket.set(label, existing);
+      bucket.set(bucketKey, existing);
     });
 
     return Array.from(bucket.values()).sort((a, b) => a.ts - b.ts);
@@ -496,12 +643,16 @@ export default function CoolingMonitor() {
       }
     });
 
-    const built = baseList.map((station, idx) => {
+    baseList.sort((a, b) => a.name.localeCompare(b.name));
+
+    return baseList.map((station, idx) => {
       const stationLogs = filteredLogs.filter((l) => l.mccId === station.id);
       const bucket = new Map<
         string,
         {
+          key: string;
           label: string;
+          fullLabel: string;
           ts: number;
           tank1Temp?: number;
           tank2Temp?: number;
@@ -516,10 +667,18 @@ export default function CoolingMonitor() {
       let latestTank2: CoolingLog | null = null;
 
       stationLogs.forEach((log) => {
-        const label = multiDay ? `${log.date.slice(5)} ${log.time}` : log.time;
-        const existing = bucket.get(label) || {
+        const normTime = normalize24Time(log.time);
+        const bucketKey = `${log.date}__${normTime}`;
+        const amPmLabel = formatTimeAmPm(normTime);
+        const shortDate = /^\d{4}-\d{2}-\d{2}$/.test(log.date)
+          ? `${log.date.slice(8, 10)}/${log.date.slice(5, 7)}`
+          : log.date;
+        const label = multiDay ? `${shortDate} ${amPmLabel}` : amPmLabel;
+        const existing = bucket.get(bucketKey) || {
+          key: bucketKey,
           label,
-          ts: parseLogTimestampMs(log.date, log.time),
+          fullLabel: `${safeFormat(log.date, 'dd MMM yyyy')} · ${amPmLabel}`,
+          ts: parseLogTimestampMs(log.date, normTime),
         };
         const tempNum = Number(log.temperature);
         const ampNum = Number(log.ampere);
@@ -534,7 +693,7 @@ export default function CoolingMonitor() {
           existing.tank2Amp = ampNum;
           latestTank2 = log;
         }
-        bucket.set(label, existing);
+        bucket.set(bucketKey, existing);
       });
 
       const data = Array.from(bucket.values()).sort((a, b) => a.ts - b.ts);
@@ -553,13 +712,6 @@ export default function CoolingMonitor() {
         data,
       };
     });
-
-    // Show active stations first, then idle stations
-    return built.sort((a, b) => {
-      if (a.count > 0 && b.count === 0) return -1;
-      if (a.count === 0 && b.count > 0) return 1;
-      return 0;
-    });
   }, [availableMccs, filteredLogs, startDate, endDate, mccs]);
 
   const activeStationCharts = useMemo(
@@ -567,17 +719,17 @@ export default function CoolingMonitor() {
     [stationCharts]
   );
 
-  // Single-chart series separating Tank 1 and Tank 2 per MCC station
+  // Single-chart series separating Tank 1 and Tank 2 across all MCC stations
   const allStationsChartData = useMemo(() => {
     const bucket = new Map<string, Record<string, any>>();
     activeStationCharts.forEach((station) => {
       station.data.forEach((pt) => {
-        const row = bucket.get(pt.label) || { label: pt.label, ts: pt.ts };
+        const row = bucket.get(pt.key) || { label: pt.label, fullLabel: pt.fullLabel, ts: pt.ts };
         if (pt.tank1Temp !== undefined) row[`t1Temp_${station.id}`] = pt.tank1Temp;
         if (pt.tank1Amp !== undefined) row[`t1Amp_${station.id}`] = pt.tank1Amp;
         if (pt.tank2Temp !== undefined) row[`t2Temp_${station.id}`] = pt.tank2Temp;
         if (pt.tank2Amp !== undefined) row[`t2Amp_${station.id}`] = pt.tank2Amp;
-        bucket.set(pt.label, row);
+        bucket.set(pt.key, row);
       });
     });
     return Array.from(bucket.values()).sort((a, b) => a.ts - b.ts);
@@ -614,6 +766,7 @@ export default function CoolingMonitor() {
     const targetDate = batchPreset?.date || endDate || getTanzaniaTodayStr();
     const suggestion = suggestNextReadingDefaults(defaultTank, targetDate, defaultMcc);
 
+    setSelectedGroupKey(null);
     setEditingLog(null);
     setErrorMessage('');
     setFormData({
@@ -632,10 +785,8 @@ export default function CoolingMonitor() {
   };
 
   const openEditModal = (log: CoolingLog) => {
-    const match = /^(\d{1,2}):(\d{2})$/.exec((log.time || '06:00').trim());
-    const normalizedTime = match
-      ? `${String(Math.min(23, Math.max(0, Number(match[1])))).padStart(2, '0')}:${match[2]}`
-      : '06:00';
+    const normalizedTime = normalize24Time(log.time);
+    setSelectedGroupKey(null);
     setEditingLog(log);
     setErrorMessage('');
     setFormData({
@@ -662,6 +813,34 @@ export default function CoolingMonitor() {
     setFormData((prev) => ({
       ...prev,
       tank: nextTank,
+      time: suggestion.time,
+      quantity: suggestion.quantity || prev.quantity,
+    }));
+  };
+
+  const handleMccChangeInForm = (nextMccId: string) => {
+    if (editingLog) {
+      setFormData((prev) => ({ ...prev, mccId: nextMccId }));
+      return;
+    }
+    const suggestion = suggestNextReadingDefaults(formData.tank, formData.date, nextMccId);
+    setFormData((prev) => ({
+      ...prev,
+      mccId: nextMccId,
+      time: suggestion.time,
+      quantity: suggestion.quantity || prev.quantity,
+    }));
+  };
+
+  const handleDateChangeInForm = (nextDate: string) => {
+    if (editingLog) {
+      setFormData((prev) => ({ ...prev, date: nextDate }));
+      return;
+    }
+    const suggestion = suggestNextReadingDefaults(formData.tank, nextDate, formData.mccId);
+    setFormData((prev) => ({
+      ...prev,
+      date: nextDate,
       time: suggestion.time,
       quantity: suggestion.quantity || prev.quantity,
     }));
@@ -702,7 +881,8 @@ export default function CoolingMonitor() {
       return;
     }
 
-    const formattedTime = `${String(Math.min(23, Math.max(0, Number(timeMatch[1])))).padStart(2, '0')}:${timeMatch[2]}`;
+    const formattedTime = normalize24Time(formData.time);
+    const displayTime = formatTimeAmPm(formattedTime);
     const payload = {
       mccId: formData.mccId,
       date: formData.date,
@@ -731,7 +911,7 @@ export default function CoolingMonitor() {
         setSuccessMessage(
           res.queuedOffline
             ? `${formData.tank} reading updated offline — queued for automatic sync.`
-            : `${formData.tank} reading at ${formattedTime} updated.`
+            : `${formData.tank} reading at ${displayTime} updated.`
         );
       } else {
         const ref = doc(collection(db, 'cooling_logs'));
@@ -747,7 +927,7 @@ export default function CoolingMonitor() {
         setSuccessMessage(
           res.queuedOffline
             ? `${formData.tank} reading saved offline — queued for automatic sync.`
-            : `${formData.tank} reading at ${formattedTime} recorded.`
+            : `${formData.tank} reading at ${displayTime} recorded.`
         );
       }
       setIsModalOpen(false);
@@ -777,7 +957,7 @@ export default function CoolingMonitor() {
       setUndoDeleted({
         id: deletedId,
         payload: restorePayload,
-        label: `${deletedSnapshot.tank} (${deletedSnapshot.time})`,
+        label: `${deletedSnapshot.tank} (${formatTimeAmPm(deletedSnapshot.time)})`,
       });
       setSuccessMessage(
         res.queuedOffline ? 'Cooling reading deleted offline — queued for sync.' : 'Cooling reading removed.'
@@ -810,7 +990,7 @@ export default function CoolingMonitor() {
       Date: log.date,
       MCC: getMccName(log.mccId),
       Tank: log.tank,
-      'Time (24h)': log.time,
+      'Time (AM/PM)': formatTimeAmPm(log.time),
       'Milk Temp (°C)': log.temperature,
       'Ampere (Amp)': log.ampere,
       'Quantity (Lts)': log.quantity,
@@ -845,7 +1025,7 @@ export default function CoolingMonitor() {
       log.date,
       getMccName(log.mccId),
       log.tank,
-      log.time,
+      formatTimeAmPm(log.time),
       `${Number(log.temperature).toFixed(1)} °C`,
       `${Number(log.ampere).toFixed(1)} A`,
       `${formatNumber(log.quantity, 3)} L`,
@@ -853,8 +1033,8 @@ export default function CoolingMonitor() {
       log.remarks || '-',
     ]);
 
-    (docPdf as any).autoTable({
-      head: [['Date', 'MCC', 'Tank', 'Time (24h)', 'Temp (°C)', 'Ampere', 'Quantity (Lts)', 'Breakdown Status', 'Remarks']],
+    autoTable(docPdf, {
+      head: [['Date', 'MCC', 'Tank', 'Time (AM/PM)', 'Temp (°C)', 'Ampere', 'Quantity (Lts)', 'Breakdown Status', 'Remarks']],
       body: tableRows,
       startY: 29,
       styles: { fontSize: 8 },
@@ -912,10 +1092,10 @@ export default function CoolingMonitor() {
       {(!offlineSync.isOnline || offlineSync.hasPendingWrites) && (
         <div
           className={cn(
-            'p-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 animate-micro-pop glass-surface',
+            'p-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 animate-micro-pop bg-white',
             !offlineSync.isOnline
               ? 'bg-amber-50/90 border-amber-300 text-amber-900'
-              : 'bg-primary/[0.06] border-primary/25 text-primary'
+              : 'border-primary/25 text-primary'
           )}
         >
           <span className="flex items-center gap-2">
@@ -928,7 +1108,7 @@ export default function CoolingMonitor() {
       )}
 
       {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
-        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface">
+        <div className="p-3 rounded-xl border border-neutral-200 bg-white text-xs font-bold text-on-surface flex items-center gap-2">
           {pageAccess.isReadOnly ? (
             <>
               <Eye size={15} className="text-primary shrink-0" />
@@ -971,24 +1151,24 @@ export default function CoolingMonitor() {
           </div>
 
           {overallSummary.firstLog && overallSummary.lastLog ? (
-            <div className="grid grid-cols-2 gap-3 pt-3 border-t border-primary/15 text-xs">
+            <div className="grid grid-cols-2 gap-3 pt-3 border-t border-neutral-200 text-xs">
               <div>
                 <p className="text-[10px] font-bold uppercase text-on-surface-variant">First Input</p>
                 <p className="font-black text-on-surface tabular-nums mt-0.5">
-                  {overallSummary.firstLog.time} · {Number(overallSummary.firstLog.temperature).toFixed(1)} °C
+                  {formatTimeAmPm(overallSummary.firstLog.time)} · {Number(overallSummary.firstLog.temperature).toFixed(1)} °C
                 </p>
                 <p className="text-[11px] text-on-surface-variant">{overallSummary.firstLog.tank} ({overallSummary.firstLog.date})</p>
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase text-on-surface-variant">Last Input</p>
                 <p className="font-black text-on-surface tabular-nums mt-0.5">
-                  {overallSummary.lastLog.time} · {Number(overallSummary.lastLog.temperature).toFixed(1)} °C
+                  {formatTimeAmPm(overallSummary.lastLog.time)} · {Number(overallSummary.lastLog.temperature).toFixed(1)} °C
                 </p>
                 <p className="text-[11px] text-on-surface-variant">{overallSummary.lastLog.tank} ({overallSummary.lastLog.date})</p>
               </div>
             </div>
           ) : (
-            <p className="text-xs text-on-surface-variant pt-3 border-t border-primary/15">
+            <p className="text-xs text-on-surface-variant pt-3 border-t border-neutral-200">
               Log Tank 1 or Tank 2 readings at 1-hour intervals to compute cooling duration.
             </p>
           )}
@@ -999,7 +1179,7 @@ export default function CoolingMonitor() {
           className={cn(
             'lg:col-span-4 rounded-2xl border p-5 shadow-sm flex flex-col justify-between gap-3',
             overallSummary.count === 0
-              ? 'bg-white border-primary/20'
+              ? 'bg-white border-neutral-200'
               : overallSummary.hasBreakdown
               ? 'bg-red-50 border-red-300'
               : 'bg-emerald-50 border-emerald-200'
@@ -1031,7 +1211,7 @@ export default function CoolingMonitor() {
               className={cn(
                 'p-2.5 rounded-xl shrink-0',
                 overallSummary.count === 0
-                  ? 'bg-white text-on-surface-variant'
+                  ? 'bg-neutral-100 text-on-surface-variant'
                   : overallSummary.hasBreakdown
                   ? 'bg-red-100 text-red-700'
                   : 'bg-emerald-100 text-emerald-700'
@@ -1046,7 +1226,7 @@ export default function CoolingMonitor() {
               {overallSummary.breakdownLogs.map((b) => (
                 <p key={b.id} className="leading-snug tabular-nums">
                   <span className="font-black">
-                    {b.tank} @ {b.time}:
+                    {b.tank} @ {formatTimeAmPm(b.time)}:
                   </span>{' '}
                   {b.breakdownNotes || 'System interruption reported'}
                 </p>
@@ -1113,7 +1293,7 @@ export default function CoolingMonitor() {
                   className={cn(
                     'text-[10px] font-black uppercase px-2 py-0.5 rounded-md',
                     tSum.count === 0
-                      ? 'bg-primary/[0.06] text-on-surface-variant'
+                      ? 'bg-neutral-100 text-on-surface-variant'
                       : tSum.hasBreakdown
                       ? 'bg-red-100 text-red-700'
                       : 'bg-emerald-100 text-emerald-700'
@@ -1128,7 +1308,7 @@ export default function CoolingMonitor() {
                   <p className="text-lg font-black text-primary tabular-nums">{tSum.durationLabel}</p>
                   {tSum.firstLog && tSum.lastLog && (
                     <p className="text-xs text-on-surface-variant tabular-nums">
-                      {tSum.firstLog.time} ({Number(tSum.firstLog.temperature).toFixed(1)} °C) → {tSum.lastLog.time} ({Number(tSum.lastLog.temperature).toFixed(1)} °C) · {formatNumber(tSum.latestQuantity, 3)} Lts
+                      {formatTimeAmPm(tSum.firstLog.time)} ({Number(tSum.firstLog.temperature).toFixed(1)} °C) → {formatTimeAmPm(tSum.lastLog.time)} ({Number(tSum.lastLog.temperature).toFixed(1)} °C) · {formatNumber(tSum.latestQuantity, 3)} Lts
                     </p>
                   )}
                 </>
@@ -1141,7 +1321,7 @@ export default function CoolingMonitor() {
               <button
                 type="button"
                 onClick={() => openAddModal(tSum.tank as 'Tank 1' | 'Tank 2')}
-                className="px-3.5 py-2 bg-primary/10 hover:bg-primary hover:text-white text-primary font-bold text-xs rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+                className="px-3.5 py-2 bg-white border border-primary/25 hover:bg-primary hover:text-white text-primary font-bold text-xs rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
               >
                 + Log {tSum.tank}
               </button>
@@ -1153,88 +1333,146 @@ export default function CoolingMonitor() {
       {/* Filters & Charts & Readings (shown when canRead) */}
       {canRead && (
       <>
-      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="space-y-1 min-w-0">
-          <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-1">
-            <Calendar size={12} /> Start Date
-          </label>
-          <DateInput value={startDate} onChange={setStartDate} />
-        </div>
-        <div className="space-y-1 min-w-0">
-          <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-1">
-            <Calendar size={12} /> End Date
-          </label>
-          <DateInput value={endDate} onChange={setEndDate} />
-        </div>
-        <div className="space-y-1 min-w-0">
-          <label className="text-xs font-semibold text-on-surface-variant">MCC Station</label>
-          <select
-            value={mccFilter}
-            onChange={(e) => setMccFilter(e.target.value)}
-            className="w-full h-10 px-3 bg-white border border-primary/15 rounded-lg text-xs font-semibold"
-          >
-            <option value="all">All Stations</option>
-            {availableMccs.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
+      {/* Filters */}
+      <div className="bg-white rounded-xl border border-neutral-200 p-4 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center">
+            {[
+              { id: 'day', label: 'Today' },
+              { id: 'week', label: 'Week' },
+              { id: 'month', label: 'Month' },
+              { id: 'custom', label: 'Custom' },
+            ].map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => handlePeriodSelect(p.id as any)}
+                className={cn(
+                  'px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer',
+                  period === p.id
+                    ? 'bg-primary text-white shadow-xs'
+                    : 'text-on-surface-variant hover:bg-neutral-100'
+                )}
+              >
+                {p.label}
+              </button>
             ))}
-          </select>
+          </div>
+          <span className="text-xs font-semibold text-on-surface-variant tabular-nums">
+            Showing {safeFormat(startDate, 'dd MMM')} – {safeFormat(endDate, 'dd MMM yyyy')}
+          </span>
         </div>
-        <div className="space-y-1 min-w-0">
-          <label className="text-xs font-semibold text-on-surface-variant">Tank</label>
-          <select
-            value={tankFilter}
-            onChange={(e) => setTankFilter(e.target.value as any)}
-            className="w-full h-10 px-3 bg-white border border-primary/15 rounded-lg text-xs font-semibold"
-          >
-            <option value="all">All Tanks (Tank 1 &amp; 2)</option>
-            <option value="Tank 1">Tank 1</option>
-            <option value="Tank 2">Tank 2</option>
-          </select>
-        </div>
-        <div className="space-y-1 min-w-0">
-          <label className="text-xs font-semibold text-on-surface-variant">Search</label>
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Time, breakdown, remarks..."
-              className="w-full h-10 pl-8 pr-3 bg-white border border-primary/15 rounded-lg text-xs font-semibold"
-            />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="space-y-1 min-w-0">
+            <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-1">
+              <Calendar size={12} /> From Date
+            </label>
+            <DateInput value={startDate} onChange={handleStartDateChange} max={endDate || undefined} />
+          </div>
+          <div className="space-y-1 min-w-0">
+            <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-1">
+              <Calendar size={12} /> To Date
+            </label>
+            <DateInput value={endDate} onChange={handleEndDateChange} min={startDate || undefined} />
+          </div>
+          <div className="space-y-1 min-w-0">
+            <label className="text-xs font-semibold text-on-surface-variant">MCC Station</label>
+            <select
+              value={mccFilter}
+              onChange={(e) => setMccFilter(e.target.value)}
+              className="w-full h-10 px-3 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
+            >
+              <option value="all">All Stations</option>
+              {availableMccs.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1 min-w-0">
+            <label className="text-xs font-semibold text-on-surface-variant">Tank</label>
+            <select
+              value={tankFilter}
+              onChange={(e) => setTankFilter(e.target.value as any)}
+              className="w-full h-10 px-3 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
+            >
+              <option value="all">All Tanks (Tank 1 &amp; 2)</option>
+              <option value="Tank 1">Tank 1</option>
+              <option value="Tank 2">Tank 2</option>
+            </select>
+          </div>
+          <div className="space-y-1 min-w-0">
+            <label className="text-xs font-semibold text-on-surface-variant">Search</label>
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Time, breakdown, remarks..."
+                className="w-full h-10 pl-8 pr-3 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
+              />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Cooling Temperature & Ampere Trend Chart (Single Unified Graph for All Stations & Tanks) */}
+      {/* Cooling Temperature & Ampere Trend Chart (Styled like Dashboard MCC Performance) */}
       {(chartData.length > 0 || (mccFilter === 'all' && stationCharts.length > 0)) && (
-        <div className="glass-surface bg-white/95 rounded-2xl border border-primary/15 p-4 sm:p-6 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-on-surface tracking-tight">
-                Hourly Cooling Curve (Temp °C &amp; Ampere)
-              </h2>
-              <p className="text-xs text-on-surface-variant">
-                Target raw milk storage threshold: ≤ 4.0 °C
-                {mccFilter === 'all'
-                  ? ` · Showing all ${stationCharts.length} MCC Station${stationCharts.length === 1 ? '' : 's'} (${activeStationCharts.length} active) · Tank 1 & Tank 2 separated`
-                  : ` · ${getMccName(mccFilter)}`}
-              </p>
+        <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 shadow-sm space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-xl text-primary shrink-0">
+                <ThermometerSnowflake size={20} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold tracking-tight text-on-surface">
+                  Hourly Cooling Curve (Temp °C &amp; Ampere)
+                </h2>
+                <p className="text-xs font-medium text-on-surface-variant">
+                  Target raw milk storage threshold: ≤ 4.0 °C
+                  {mccFilter === 'all'
+                    ? ` · Showing all ${stationCharts.length} MCC Station${stationCharts.length === 1 ? '' : 's'} (${activeStationCharts.length} active) · Tank 1 & Tank 2 separated`
+                    : ` · ${getMccName(mccFilter)}`}
+                </p>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="inline-flex items-center bg-neutral-50 border border-neutral-200 p-1 rounded-lg">
+                {([
+                  { id: 'both', label: 'Temp & Amp' },
+                  { id: 'temp', label: 'Temp °C' },
+                  { id: 'amp', label: 'Ampere (A)' },
+                ] as const).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setChartMetric(m.id)}
+                    className={cn(
+                      'px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer',
+                      chartMetric === m.id
+                        ? 'bg-primary text-white shadow-xs'
+                        : 'text-on-surface-variant hover:text-primary hover:bg-white'
+                    )}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
               {mccFilter !== 'all' && (
                 <button
                   type="button"
                   onClick={() => setMccFilter('all')}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-white hover:bg-primary hover:text-white border border-primary/25 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-white hover:bg-primary hover:text-white border border-primary/25 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                 >
                   Show All {stationCharts.length} MCC Stations
                 </button>
               )}
               {mccFilter === 'all' && stationCharts.length > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/[0.06] border border-primary/20 px-2.5 py-1 rounded-lg tabular-nums">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-white border border-neutral-200 px-2.5 py-1.5 rounded-lg tabular-nums">
                   All MCC Stations ({activeStationCharts.length}/{stationCharts.length} Active)
                 </span>
               )}
@@ -1255,8 +1493,8 @@ export default function CoolingMonitor() {
                       className={cn(
                         'inline-flex flex-wrap items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-xs transition-all cursor-pointer',
                         station.count > 0
-                          ? 'bg-white border-primary/20 hover:border-primary shadow-xs'
-                          : 'bg-white/70 border-primary/10 text-on-surface-variant hover:border-primary/30'
+                          ? 'bg-white border-neutral-200 hover:border-primary shadow-xs'
+                          : 'bg-white border-neutral-200/70 text-on-surface-variant hover:border-primary/30'
                       )}
                     >
                       <span
@@ -1269,7 +1507,7 @@ export default function CoolingMonitor() {
                         <span className="flex flex-wrap items-center gap-1.5 tabular-nums text-[11px] font-bold">
                           {station.latestTank1 && tankFilter !== 'Tank 2' && (
                             <span
-                              className="px-1.5 py-0.5 rounded bg-primary/[0.06] border border-primary/15"
+                              className="px-1.5 py-0.5 rounded bg-neutral-50 border border-neutral-200"
                               style={{ color: station.palette.tank1Temp }}
                             >
                               T1: {Number(station.latestTank1.temperature).toFixed(1)}°C · {Number(station.latestTank1.ampere).toFixed(1)}A
@@ -1277,7 +1515,7 @@ export default function CoolingMonitor() {
                           )}
                           {station.latestTank2 && tankFilter !== 'Tank 1' && (
                             <span
-                              className="px-1.5 py-0.5 rounded bg-primary/[0.06] border border-primary/15"
+                              className="px-1.5 py-0.5 rounded bg-neutral-50 border border-neutral-200"
                               style={{ color: station.palette.tank2Temp }}
                             >
                               T2: {Number(station.latestTank2.temperature).toFixed(1)}°C · {Number(station.latestTank2.ampere).toFixed(1)}A
@@ -1294,161 +1532,319 @@ export default function CoolingMonitor() {
                 </div>
               )}
 
-              {/* Single Unified Multi-Station, Tank-Separated Graph */}
+              {/* Single Unified Multi-Station, Tank-Separated Graph (Styled like Dashboard MCC Performance) */}
               {allStationsChartData.length > 0 ? (
-                <div className="h-72 sm:h-88 min-h-[288px] w-full min-w-0">
+                <div className="h-[280px] sm:h-[340px] min-h-[280px] w-full min-w-0">
                   <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={270}>
-                    <ComposedChart data={allStationsChartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="label" tick={{ fontSize: 11, fontWeight: 700 }} />
-                      <YAxis yAxisId="temp" tick={{ fontSize: 11, fontWeight: 700 }} unit="°C" />
-                      <YAxis yAxisId="amp" orientation="right" tick={{ fontSize: 11, fontWeight: 700 }} unit="A" />
-                      <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 700 }} />
-                      <ReferenceLine
-                        yAxisId="temp"
-                        y={4}
-                        stroke="#1E7E34"
-                        strokeDasharray="4 4"
-                        label={{ value: '4°C Target', position: 'insideTopRight', fill: '#1E7E34', fontSize: 11 }}
+                    <ComposedChart data={allStationsChartData} margin={{ top: 12, right: 16, left: 8, bottom: 16 }}>
+                      <defs>
+                        {stationCharts.map((station) => (
+                          <React.Fragment key={`grad-${station.id}`}>
+                            <linearGradient id={`t1Area-${station.id}`} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor={station.palette.tank1Temp} stopOpacity={0.14} />
+                              <stop offset="95%" stopColor={station.palette.tank1Temp} stopOpacity={0} />
+                            </linearGradient>
+                            <linearGradient id={`t2Area-${station.id}`} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor={station.palette.tank2Temp} stopOpacity={0.12} />
+                              <stop offset="95%" stopColor={station.palette.tank2Temp} stopOpacity={0} />
+                            </linearGradient>
+                          </React.Fragment>
+                        ))}
+                      </defs>
+                      <CartesianGrid
+                        yAxisId={chartMetric === 'amp' ? 'amp' : 'temp'}
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke="rgba(192,23,26,0.12)"
                       />
-                      {activeStationCharts.map((station) => (
-                        <React.Fragment key={station.id}>
-                          {station.hasTank1 && tankFilter !== 'Tank 2' && (
-                            <>
-                              <Line
-                                yAxisId="temp"
-                                type="monotone"
-                                dataKey={`t1Temp_${station.id}`}
-                                name={`${station.name} · Tank 1 Temp (°C)`}
-                                stroke={station.palette.tank1Temp}
-                                strokeWidth={2.5}
-                                dot={{ r: 3.5 }}
-                                connectNulls
-                              />
-                              <Line
-                                yAxisId="amp"
-                                type="monotone"
-                                dataKey={`t1Amp_${station.id}`}
-                                name={`${station.name} · Tank 1 Amp (A)`}
-                                stroke={station.palette.tank1Amp}
-                                strokeDasharray="5 3"
-                                strokeWidth={1.75}
-                                dot={{ r: 2.5 }}
-                                connectNulls
-                              />
-                            </>
-                          )}
-                          {station.hasTank2 && tankFilter !== 'Tank 1' && (
-                            <>
-                              <Line
-                                yAxisId="temp"
-                                type="monotone"
-                                dataKey={`t2Temp_${station.id}`}
-                                name={`${station.name} · Tank 2 Temp (°C)`}
-                                stroke={station.palette.tank2Temp}
-                                strokeWidth={2.5}
-                                dot={{ r: 3.5 }}
-                                connectNulls
-                              />
-                              <Line
-                                yAxisId="amp"
-                                type="monotone"
-                                dataKey={`t2Amp_${station.id}`}
-                                name={`${station.name} · Tank 2 Amp (A)`}
-                                stroke={station.palette.tank2Amp}
-                                strokeDasharray="2 3"
-                                strokeWidth={1.75}
-                                dot={{ r: 2.5 }}
-                                connectNulls
-                              />
-                            </>
-                          )}
-                        </React.Fragment>
-                      ))}
+                      <XAxis
+                        dataKey="label"
+                        axisLine={false}
+                        tickLine={false}
+                        minTickGap={18}
+                        tick={{ fontSize: 10, fill: '#525252', fontWeight: 600 }}
+                        dy={10}
+                      />
+                      {chartMetric !== 'amp' && (
+                        <YAxis
+                          yAxisId="temp"
+                          axisLine={false}
+                          tickLine={false}
+                          width={46}
+                          tickCount={5}
+                          domain={[0, 'auto']}
+                          tick={{ fontSize: 10, fill: '#525252', fontWeight: 600 }}
+                          tickFormatter={(v) => `${Math.round(Number(v))}°C`}
+                        />
+                      )}
+                      {chartMetric !== 'temp' && (
+                        <YAxis
+                          yAxisId="amp"
+                          orientation={chartMetric === 'amp' ? 'left' : 'right'}
+                          axisLine={false}
+                          tickLine={false}
+                          width={42}
+                          tickCount={5}
+                          domain={[0, 'auto']}
+                          tick={{ fontSize: 10, fill: '#525252', fontWeight: 600 }}
+                          tickFormatter={(v) => `${Math.round(Number(v))}A`}
+                        />
+                      )}
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#FFFFFF',
+                          borderRadius: '12px',
+                          border: '1px solid rgba(192,23,26,0.2)',
+                          boxShadow: '0 8px 20px -6px rgba(15,23,42,0.12)',
+                          fontSize: '12px',
+                          padding: '8px 12px',
+                        }}
+                        formatter={(value: any, name: string) => [
+                          name.includes('Temp') ? `${Number(value).toFixed(1)} °C` : `${Number(value).toFixed(1)} A`,
+                          name,
+                        ]}
+                        labelFormatter={(label, payload) => payload?.[0]?.payload?.fullLabel || label}
+                        cursor={{ stroke: '#C0171A', strokeWidth: 1, strokeDasharray: '4 4' }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 600, paddingTop: '12px' }} />
+                      {chartMetric !== 'amp' && (
+                        <ReferenceLine
+                          yAxisId="temp"
+                          y={4}
+                          stroke="#1E7E34"
+                          strokeDasharray="4 4"
+                          label={{ value: '≤ 4.0°C Target', position: 'insideTopRight', fill: '#1E7E34', fontSize: 11, fontWeight: 700 }}
+                        />
+                      )}
+                      {stationCharts.map((station) => {
+                        const showPlaceholderSeries = !station.hasTank1 && !station.hasTank2;
+                        return (
+                          <React.Fragment key={station.id}>
+                            {(station.hasTank1 || showPlaceholderSeries) && tankFilter !== 'Tank 2' && (
+                              <>
+                                {chartMetric !== 'amp' && (
+                                  <Area
+                                    yAxisId="temp"
+                                    type="monotone"
+                                    dataKey={`t1Temp_${station.id}`}
+                                    name={`${station.name} · Tank 1 Temp (°C)`}
+                                    stroke={station.palette.tank1Temp}
+                                    strokeWidth={2}
+                                    fillOpacity={1}
+                                    fill={`url(#t1Area-${station.id})`}
+                                    dot={station.hasTank1 ? { r: 3 } : false}
+                                    activeDot={{ r: 5 }}
+                                    connectNulls
+                                    animationDuration={400}
+                                  />
+                                )}
+                                {chartMetric !== 'temp' && (
+                                  <Line
+                                    yAxisId="amp"
+                                    type="monotone"
+                                    dataKey={`t1Amp_${station.id}`}
+                                    name={`${station.name} · Tank 1 Amp (A)`}
+                                    stroke={station.palette.tank1Amp}
+                                    strokeDasharray="5 3"
+                                    strokeWidth={1.75}
+                                    dot={station.hasTank1 ? { r: 2.5 } : false}
+                                    connectNulls
+                                    animationDuration={400}
+                                  />
+                                )}
+                              </>
+                            )}
+                            {station.hasTank2 && tankFilter !== 'Tank 1' && (
+                              <>
+                                {chartMetric !== 'amp' && (
+                                  <Area
+                                    yAxisId="temp"
+                                    type="monotone"
+                                    dataKey={`t2Temp_${station.id}`}
+                                    name={`${station.name} · Tank 2 Temp (°C)`}
+                                    stroke={station.palette.tank2Temp}
+                                    strokeWidth={2}
+                                    fillOpacity={1}
+                                    fill={`url(#t2Area-${station.id})`}
+                                    dot={{ r: 3 }}
+                                    activeDot={{ r: 5 }}
+                                    connectNulls
+                                    animationDuration={400}
+                                  />
+                                )}
+                                {chartMetric !== 'temp' && (
+                                  <Line
+                                    yAxisId="amp"
+                                    type="monotone"
+                                    dataKey={`t2Amp_${station.id}`}
+                                    name={`${station.name} · Tank 2 Amp (A)`}
+                                    stroke={station.palette.tank2Amp}
+                                    strokeDasharray="2 3"
+                                    strokeWidth={1.75}
+                                    dot={{ r: 2.5 }}
+                                    connectNulls
+                                    animationDuration={400}
+                                  />
+                                )}
+                              </>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
                     </ComposedChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <div className="py-8 text-center text-xs font-medium text-on-surface-variant border border-dashed border-primary/15 rounded-xl">
+                <div className="py-8 text-center text-xs font-medium text-on-surface-variant border border-dashed border-neutral-200 rounded-xl">
                   No cooling readings logged for the selected date range and filters yet.
                 </div>
               )}
             </div>
           ) : (
-            <div className="h-64 sm:h-72 min-h-[256px] w-full min-w-0">
+            <div className="h-[260px] sm:h-[310px] min-h-[256px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
-                <ComposedChart data={chartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fontWeight: 700 }} />
-                  <YAxis
-                    yAxisId="temp"
-                    tick={{ fontSize: 11, fontWeight: 700 }}
-                    unit="°C"
+                <ComposedChart data={chartData} margin={{ top: 12, right: 16, left: 8, bottom: 16 }}>
+                  <defs>
+                    <linearGradient id="singleTank1Temp" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#C0171A" stopOpacity={0.16} />
+                      <stop offset="95%" stopColor="#C0171A" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="singleTank2Temp" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#0284c7" stopOpacity={0.14} />
+                      <stop offset="95%" stopColor="#0284c7" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    yAxisId={chartMetric === 'amp' ? 'amp' : 'temp'}
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="rgba(192,23,26,0.12)"
                   />
-                  <YAxis
-                    yAxisId="amp"
-                    orientation="right"
-                    tick={{ fontSize: 11, fontWeight: 700 }}
-                    unit="A"
+                  <XAxis
+                    dataKey="label"
+                    axisLine={false}
+                    tickLine={false}
+                    minTickGap={18}
+                    tick={{ fontSize: 10, fill: '#525252', fontWeight: 600 }}
+                    dy={10}
                   />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: '12px', fontWeight: 700 }} />
-                  <ReferenceLine
-                    yAxisId="temp"
-                    y={4}
-                    stroke="#1E7E34"
-                    strokeDasharray="4 4"
-                    label={{ value: '4°C Target', position: 'insideTopRight', fill: '#1E7E34', fontSize: 11 }}
+                  {chartMetric !== 'amp' && (
+                    <YAxis
+                      yAxisId="temp"
+                      axisLine={false}
+                      tickLine={false}
+                      width={46}
+                      tickCount={5}
+                      domain={[0, 'auto']}
+                      tick={{ fontSize: 10, fill: '#525252', fontWeight: 600 }}
+                      tickFormatter={(v) => `${Math.round(Number(v))}°C`}
+                    />
+                  )}
+                  {chartMetric !== 'temp' && (
+                    <YAxis
+                      yAxisId="amp"
+                      orientation={chartMetric === 'amp' ? 'left' : 'right'}
+                      axisLine={false}
+                      tickLine={false}
+                      width={42}
+                      tickCount={5}
+                      domain={[0, 'auto']}
+                      tick={{ fontSize: 10, fill: '#525252', fontWeight: 600 }}
+                      tickFormatter={(v) => `${Math.round(Number(v))}A`}
+                    />
+                  )}
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: '12px',
+                      border: '1px solid rgba(192,23,26,0.2)',
+                      boxShadow: '0 8px 20px -6px rgba(15,23,42,0.12)',
+                      fontSize: '12px',
+                      padding: '8px 12px',
+                    }}
+                    formatter={(value: any, name: string) => [
+                      name.includes('Temp') ? `${Number(value).toFixed(1)} °C` : `${Number(value).toFixed(1)} A`,
+                      name,
+                    ]}
+                    labelFormatter={(label, payload) => payload?.[0]?.payload?.fullLabel || label}
+                    cursor={{ stroke: '#C0171A', strokeWidth: 1, strokeDasharray: '4 4' }}
                   />
+                  <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 600, paddingTop: '12px' }} />
+                  {chartMetric !== 'amp' && (
+                    <ReferenceLine
+                      yAxisId="temp"
+                      y={4}
+                      stroke="#1E7E34"
+                      strokeDasharray="4 4"
+                      label={{ value: '≤ 4.0°C Target', position: 'insideTopRight', fill: '#1E7E34', fontSize: 11, fontWeight: 700 }}
+                    />
+                  )}
                   {tankFilter !== 'Tank 2' && (
                     <>
-                      <Line
-                        yAxisId="temp"
-                        type="monotone"
-                        dataKey="tank1Temp"
-                        name="Tank 1 Temp (°C)"
-                        stroke="#C0171A"
-                        strokeWidth={2.5}
-                        dot={{ r: 4 }}
-                        connectNulls
-                      />
-                      <Line
-                        yAxisId="amp"
-                        type="monotone"
-                        dataKey="tank1Amp"
-                        name="Tank 1 Amp"
-                        stroke="#F59E0B"
-                        strokeDasharray="4 2"
-                        strokeWidth={2}
-                        dot={{ r: 3 }}
-                        connectNulls
-                      />
+                      {chartMetric !== 'amp' && (
+                        <Area
+                          yAxisId="temp"
+                          type="monotone"
+                          dataKey="tank1Temp"
+                          name="Tank 1 Temp (°C)"
+                          stroke="#C0171A"
+                          strokeWidth={2.5}
+                          fillOpacity={1}
+                          fill="url(#singleTank1Temp)"
+                          dot={{ r: 3.5 }}
+                          activeDot={{ r: 5.5 }}
+                          connectNulls
+                          animationDuration={400}
+                        />
+                      )}
+                      {chartMetric !== 'temp' && (
+                        <Line
+                          yAxisId="amp"
+                          type="monotone"
+                          dataKey="tank1Amp"
+                          name="Tank 1 Amp (A)"
+                          stroke="#F59E0B"
+                          strokeDasharray="4 2"
+                          strokeWidth={2}
+                          dot={{ r: 3 }}
+                          connectNulls
+                          animationDuration={400}
+                        />
+                      )}
                     </>
                   )}
                   {tankFilter !== 'Tank 1' && (
                     <>
-                      <Line
-                        yAxisId="temp"
-                        type="monotone"
-                        dataKey="tank2Temp"
-                        name="Tank 2 Temp (°C)"
-                        stroke="#0284c7"
-                        strokeWidth={2.5}
-                        dot={{ r: 4 }}
-                        connectNulls
-                      />
-                      <Line
-                        yAxisId="amp"
-                        type="monotone"
-                        dataKey="tank2Amp"
-                        name="Tank 2 Amp"
-                        stroke="#7C3AED"
-                        strokeDasharray="4 2"
-                        strokeWidth={2}
-                        dot={{ r: 3 }}
-                        connectNulls
-                      />
+                      {chartMetric !== 'amp' && (
+                        <Area
+                          yAxisId="temp"
+                          type="monotone"
+                          dataKey="tank2Temp"
+                          name="Tank 2 Temp (°C)"
+                          stroke="#0284c7"
+                          strokeWidth={2.5}
+                          fillOpacity={1}
+                          fill="url(#singleTank2Temp)"
+                          dot={{ r: 3.5 }}
+                          activeDot={{ r: 5.5 }}
+                          connectNulls
+                          animationDuration={400}
+                        />
+                      )}
+                      {chartMetric !== 'temp' && (
+                        <Line
+                          yAxisId="amp"
+                          type="monotone"
+                          dataKey="tank2Amp"
+                          name="Tank 2 Amp (A)"
+                          stroke="#7C3AED"
+                          strokeDasharray="4 2"
+                          strokeWidth={2}
+                          dot={{ r: 3 }}
+                          connectNulls
+                          animationDuration={400}
+                        />
+                      )}
                     </>
                   )}
                 </ComposedChart>
@@ -1459,8 +1855,8 @@ export default function CoolingMonitor() {
       )}
 
       {/* Readings Table (Desktop) & Cards (Mobile) */}
-      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-primary/15 bg-primary/[0.03] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm sm:text-base font-black text-on-surface uppercase tracking-tight">
             Hourly Cooling Readings ({filteredLogs.length})
           </h2>
@@ -1504,8 +1900,8 @@ export default function CoolingMonitor() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-black text-primary tabular-nums">{log.time}</span>
-                            <span className="text-xs font-bold text-on-surface bg-primary/[0.06] border border-primary/15 px-2 py-0.5 rounded-md">
+                            <span className="text-sm font-black text-primary tabular-nums">{formatTimeAmPm(log.time)}</span>
+                            <span className="text-xs font-bold text-on-surface bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded-md">
                               {log.tank}
                             </span>
                             {gapMins !== null && gapMins !== undefined && (
@@ -1524,7 +1920,7 @@ export default function CoolingMonitor() {
                             <button
                               type="button"
                               onClick={() => openEditModal(log)}
-                              className="p-2 text-on-surface-variant hover:text-primary hover:bg-primary/[0.06] rounded-lg"
+                              className="p-2 text-on-surface-variant hover:text-primary hover:bg-neutral-100 rounded-lg"
                               aria-label="Edit reading"
                             >
                               <Edit2 size={16} />
@@ -1543,7 +1939,7 @@ export default function CoolingMonitor() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 text-xs bg-primary/[0.03] border border-primary/15 rounded-lg p-2.5">
+                      <div className="grid grid-cols-3 gap-2 text-xs bg-neutral-50 border border-neutral-200 rounded-lg p-2.5">
                         <div>
                           <span className="text-[11px] font-semibold text-on-surface-variant block">Milk Temp</span>
                           <span
@@ -1588,36 +1984,36 @@ export default function CoolingMonitor() {
                     key={group.key}
                     type="button"
                     onClick={() => setSelectedGroupKey(group.key)}
-                    className={cn(
-                      'w-full text-left p-4 space-y-3 transition-colors cursor-pointer hover:bg-primary/[0.04]',
-                      group.hasBreakdown && 'bg-red-50/30'
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1 text-sm font-black text-primary tabular-nums">
-                            {group.firstLog.time} → {group.lastLog.time}
-                          </span>
-                          <span className="text-xs font-bold text-on-surface bg-primary/[0.06] border border-primary/15 px-2 py-0.5 rounded-md">
-                            {group.tank}
-                          </span>
-                          <span className="text-[11px] font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-md tabular-nums">
-                            {group.items.length} readings
-                          </span>
+                      className={cn(
+                        'w-full text-left p-4 space-y-3 transition-colors cursor-pointer hover:bg-neutral-50',
+                        group.hasBreakdown && 'bg-red-50/30'
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1 text-sm font-black text-primary tabular-nums">
+                              {formatTimeAmPm(group.firstLog.time)} → {formatTimeAmPm(group.lastLog.time)}
+                            </span>
+                            <span className="text-xs font-bold text-on-surface bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded-md">
+                              {group.tank}
+                            </span>
+                            <span className="text-[11px] font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-md tabular-nums">
+                              {group.items.length} readings
+                            </span>
+                          </div>
+                          <p className="text-xs text-on-surface-variant mt-1">
+                            {safeFormat(group.date, 'dd MMM yyyy')} · {getMccName(group.mccId)} · {group.durationLabel}
+                          </p>
                         </div>
-                        <p className="text-xs text-on-surface-variant mt-1">
-                          {safeFormat(group.date, 'dd MMM yyyy')} · {getMccName(group.mccId)} · {group.durationLabel}
-                        </p>
+
+                        <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-primary shrink-0 mt-0.5">
+                          View All
+                          <ChevronRight size={14} />
+                        </span>
                       </div>
 
-                      <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-primary shrink-0 mt-0.5">
-                        View All
-                        <ChevronRight size={14} />
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 text-xs bg-primary/[0.03] border border-primary/15 rounded-lg p-2.5">
+                      <div className="grid grid-cols-3 gap-2 text-xs bg-neutral-50 border border-neutral-200 rounded-lg p-2.5">
                       <div>
                         <span className="text-[11px] font-semibold text-on-surface-variant block">Temp Range</span>
                         <span
@@ -1660,7 +2056,7 @@ export default function CoolingMonitor() {
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto custom-scrollbar-light">
               <table className="w-full text-left min-w-[780px]">
-                <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] font-bold uppercase tracking-wider text-[#98000b]">
+                <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] font-bold uppercase tracking-wider text-neutral-700">
                   <tr>
                     <th className="px-5 py-3">Date &amp; MCC</th>
                     <th className="px-5 py-3">Tank</th>
@@ -1673,7 +2069,7 @@ export default function CoolingMonitor() {
                     <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-primary/10 text-xs">
+                <tbody className="divide-y divide-neutral-200/80 text-xs">
                   {groupedLogs.map((group) => {
                     const isMulti = group.items.length > 1;
 
@@ -1684,7 +2080,7 @@ export default function CoolingMonitor() {
                         <tr
                           key={group.key}
                           className={cn(
-                            'hover:bg-primary/[0.04] transition-colors',
+                            'hover:bg-neutral-50 transition-colors',
                             log.systemBreakdown && 'bg-red-50/50',
                             lastUpdatedId === log.id && 'animate-row-updated'
                           )}
@@ -1701,8 +2097,8 @@ export default function CoolingMonitor() {
                             <p className="text-[11px] text-on-surface-variant">{getMccName(log.mccId)}</p>
                           </td>
                           <td className="px-5 py-3.5 font-black text-on-surface">{log.tank}</td>
-                          <td className="px-5 py-3.5 font-black text-primary tabular-nums text-sm">
-                            {log.time}
+                          <td className="px-5 py-3.5 font-black text-primary tabular-nums text-sm whitespace-nowrap">
+                            {formatTimeAmPm(log.time)}
                           </td>
                           <td className="px-5 py-3.5 text-on-surface-variant font-semibold tabular-nums">
                             {gapMins === null || gapMins === undefined
@@ -1748,7 +2144,7 @@ export default function CoolingMonitor() {
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(log)}
-                                  className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-primary/[0.06] rounded-lg transition-colors cursor-pointer"
+                                  className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-neutral-100 rounded-lg transition-colors cursor-pointer"
                                   title="Edit reading"
                                 >
                                   <Edit2 size={15} />
@@ -1775,7 +2171,7 @@ export default function CoolingMonitor() {
                         key={group.key}
                         onClick={() => setSelectedGroupKey(group.key)}
                         className={cn(
-                          'cursor-pointer transition-colors hover:bg-primary/[0.04]',
+                          'cursor-pointer transition-colors hover:bg-neutral-50',
                           group.hasBreakdown && 'bg-red-50/40 hover:bg-red-50/70'
                         )}
                       >
@@ -1793,8 +2189,8 @@ export default function CoolingMonitor() {
                           </div>
                         </td>
                         <td className="px-5 py-3.5 font-black text-on-surface">{group.tank}</td>
-                        <td className="px-5 py-3.5 font-black text-primary tabular-nums text-sm">
-                          {group.firstLog.time} → {group.lastLog.time}
+                        <td className="px-5 py-3.5 font-black text-primary tabular-nums text-sm whitespace-nowrap">
+                          {formatTimeAmPm(group.firstLog.time)} → {formatTimeAmPm(group.lastLog.time)}
                         </td>
                         <td className="px-5 py-3.5 text-on-surface-variant font-semibold tabular-nums">
                           {group.durationLabel}
@@ -1861,7 +2257,7 @@ export default function CoolingMonitor() {
       >
         {selectedGroup && (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-primary/[0.04] border border-primary/20 flex flex-wrap items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
                 <div>
                   <span className="text-[11px] font-semibold text-on-surface-variant block">Date &amp; MCC</span>
@@ -1878,7 +2274,7 @@ export default function CoolingMonitor() {
                 <div>
                   <span className="text-[11px] font-semibold text-on-surface-variant block">Cooling Span</span>
                   <span className="font-bold text-primary tabular-nums">
-                    {selectedGroup.firstLog.time} → {selectedGroup.lastLog.time} ({selectedGroup.durationLabel})
+                    {formatTimeAmPm(selectedGroup.firstLog.time)} → {formatTimeAmPm(selectedGroup.lastLog.time)} ({selectedGroup.durationLabel})
                   </span>
                 </div>
                 <div>
@@ -1910,7 +2306,7 @@ export default function CoolingMonitor() {
             </div>
 
             {/* Mobile View Inside Pop-Up */}
-            <div className="sm:hidden divide-y divide-primary/10 border border-primary/15 rounded-xl overflow-hidden bg-white">
+            <div className="sm:hidden divide-y divide-neutral-200 border border-neutral-200 rounded-xl overflow-hidden bg-white">
               {selectedGroup.items.map((log, idx) => {
                 const stepGap =
                   idx === 0
@@ -1927,7 +2323,7 @@ export default function CoolingMonitor() {
                         <span className="text-[11px] font-bold text-on-surface-variant tabular-nums">
                           #{idx + 1}
                         </span>
-                        <span className="text-sm font-black text-primary tabular-nums">{log.time}</span>
+                        <span className="text-sm font-black text-primary tabular-nums">{formatTimeAmPm(log.time)}</span>
                         <span className="text-[11px] font-semibold text-on-surface-variant tabular-nums">
                           {stepGap === null ? 'Start' : `+${formatDurationMinutes(stepGap)}`}
                         </span>
@@ -1938,7 +2334,7 @@ export default function CoolingMonitor() {
                           <button
                             type="button"
                             onClick={() => openEditModal(log)}
-                            className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-primary/[0.06] rounded-lg"
+                            className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-neutral-100 rounded-lg"
                             aria-label="Edit reading"
                           >
                             <Edit2 size={15} />
@@ -1957,7 +2353,7 @@ export default function CoolingMonitor() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 text-xs bg-primary/[0.03] border border-primary/15 rounded-lg p-2">
+                    <div className="grid grid-cols-3 gap-2 text-xs bg-neutral-50 border border-neutral-200 rounded-lg p-2">
                       <div>
                         <span className="text-[11px] font-semibold text-on-surface-variant block">Temp</span>
                         <span
@@ -2000,9 +2396,9 @@ export default function CoolingMonitor() {
             </div>
 
             {/* Desktop Table Inside Pop-Up */}
-            <div className="hidden sm:block overflow-x-auto border border-primary/15 rounded-xl">
+            <div className="hidden sm:block overflow-x-auto border border-neutral-200 rounded-xl">
               <table className="w-full text-left min-w-[660px]">
-                <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] font-bold uppercase tracking-wider text-[#98000b]">
+                <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] font-bold uppercase tracking-wider text-neutral-700">
                   <tr>
                     <th className="px-4 py-2.5">#</th>
                     <th className="px-4 py-2.5">Time</th>
@@ -2014,7 +2410,7 @@ export default function CoolingMonitor() {
                     <th className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-primary/10 text-xs">
+                <tbody className="divide-y divide-neutral-200/80 text-xs">
                   {selectedGroup.items.map((log, idx) => {
                     const stepGap =
                       idx === 0
@@ -2031,15 +2427,15 @@ export default function CoolingMonitor() {
                       <tr
                         key={log.id}
                         className={cn(
-                          'hover:bg-primary/[0.04] transition-colors',
+                          'hover:bg-neutral-50 transition-colors',
                           log.systemBreakdown && 'bg-red-50/50'
                         )}
                       >
                         <td className="px-4 py-3 font-bold text-on-surface-variant tabular-nums">
                           {idx + 1}
                         </td>
-                        <td className="px-4 py-3 font-black text-primary tabular-nums text-sm">
-                          {log.time}
+                        <td className="px-4 py-3 font-black text-primary tabular-nums text-sm whitespace-nowrap">
+                          {formatTimeAmPm(log.time)}
                         </td>
                         <td className="px-4 py-3 text-on-surface-variant font-semibold tabular-nums">
                           {stepGap === null ? 'Start' : `+${formatDurationMinutes(stepGap)}`}
@@ -2090,7 +2486,7 @@ export default function CoolingMonitor() {
                               <button
                                 type="button"
                                 onClick={() => openEditModal(log)}
-                                className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-primary/[0.06] rounded-lg transition-colors cursor-pointer"
+                                className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-neutral-100 rounded-lg transition-colors cursor-pointer"
                                 title="Edit reading"
                               >
                                 <Edit2 size={15} />
@@ -2115,11 +2511,11 @@ export default function CoolingMonitor() {
               </table>
             </div>
 
-            <div className="pt-2 border-t border-primary/15 flex justify-end">
+            <div className="pt-2 border-t border-neutral-200 flex justify-end">
               <button
                 type="button"
                 onClick={() => setSelectedGroupKey(null)}
-                className="px-5 py-2.5 rounded-lg border border-primary/15 bg-white hover:bg-primary/[0.04] text-xs font-bold text-on-surface cursor-pointer"
+                className="px-5 py-2.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-bold text-on-surface cursor-pointer"
               >
                 Close
               </button>
@@ -2155,8 +2551,8 @@ export default function CoolingMonitor() {
               <select
                 required
                 value={formData.mccId}
-                onChange={(e) => setFormData({ ...formData, mccId: e.target.value })}
-                className="w-full min-w-0 h-11 px-3 bg-white border border-primary/15 rounded-lg text-sm font-semibold"
+                onChange={(e) => handleMccChangeInForm(e.target.value)}
+                className="w-full min-w-0 h-11 px-3 bg-white border border-neutral-200 rounded-lg text-sm font-semibold"
               >
                 <option value="">Select MCC...</option>
                 {availableMccs.map((m) => (
@@ -2173,7 +2569,7 @@ export default function CoolingMonitor() {
               </label>
               <DateInput
                 value={formData.date}
-                onChange={(val) => setFormData({ ...formData, date: val })}
+                onChange={handleDateChangeInForm}
               />
             </div>
           </div>
@@ -2187,26 +2583,94 @@ export default function CoolingMonitor() {
                 required
                 value={formData.tank}
                 onChange={(e) => handleTankChangeInForm(e.target.value as 'Tank 1' | 'Tank 2')}
-                className="w-full min-w-0 h-11 px-3 bg-white border border-primary/15 rounded-lg text-sm font-semibold"
+                className="w-full min-w-0 h-11 px-3 bg-white border border-neutral-200 rounded-lg text-sm font-semibold"
               >
                 <option value="Tank 1">Tank 1</option>
                 <option value="Tank 2">Tank 2</option>
               </select>
             </div>
 
-            {/* Normal Time Recording with Automatic 1-Hour Interval */}
-            <div className="space-y-1 min-w-0">
-              <label className="text-xs font-semibold text-on-surface-variant">
-                Time (1-Hour Interval)
-              </label>
-              <input
-                required
-                type="time"
-                value={formData.time}
-                onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                className="w-full min-w-0 h-11 px-3 bg-white border border-primary/15 rounded-lg text-sm font-bold tabular-nums"
-              />
-            </div>
+            {/* 12-Hour AM/PM Time Selector with 1-Hour Interval Helper */}
+            {(() => {
+              const { hour12, minute, period } = parse24To12Parts(formData.time);
+              return (
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-on-surface-variant">
+                      Time (1-Hour Interval · AM/PM)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({ ...prev, time: addOneHour24(prev.time) }))
+                      }
+                      className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+                    >
+                      +1 Hr
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1.5 h-11">
+                    <select
+                      aria-label="Hour"
+                      value={hour12}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          time: parts12To24(e.target.value, minute, period),
+                        }))
+                      }
+                      className="flex-1 min-w-0 h-full px-2 bg-white border border-neutral-200 rounded-lg text-sm font-bold tabular-nums"
+                    >
+                      {['12', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="font-black text-on-surface-variant">:</span>
+                    <select
+                      aria-label="Minute"
+                      value={minute}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          time: parts12To24(hour12, e.target.value, period),
+                        }))
+                      }
+                      className="flex-1 min-w-0 h-full px-2 bg-white border border-neutral-200 rounded-lg text-sm font-bold tabular-nums"
+                    >
+                      {Array.from({ length: 60 }, (_, idx) => String(idx).padStart(2, '0')).map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="inline-flex h-full rounded-lg border border-neutral-200 bg-neutral-50 p-0.5 shrink-0">
+                      {(['AM', 'PM'] as const).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              time: parts12To24(hour12, minute, p),
+                            }))
+                          }
+                          className={cn(
+                            'px-2.5 h-full rounded-md text-xs font-black transition-all cursor-pointer',
+                            period === p
+                              ? 'bg-primary text-white shadow-xs'
+                              : 'text-on-surface-variant hover:text-on-surface'
+                          )}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -2263,7 +2727,7 @@ export default function CoolingMonitor() {
           </div>
 
           {/* System Breakdown Selector */}
-          <div className="p-3.5 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-2.5">
+          <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <span className="text-xs font-bold text-on-surface block">
@@ -2313,7 +2777,7 @@ export default function CoolingMonitor() {
               value={formData.remarks}
               onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
               placeholder="Optional cooling observations..."
-              className="w-full min-w-0 h-10 px-3 bg-white border border-primary/15 rounded-lg text-sm font-medium"
+              className="w-full min-w-0 h-10 px-3 bg-white border border-neutral-200 rounded-lg text-sm font-medium"
             />
           </div>
 
@@ -2324,7 +2788,7 @@ export default function CoolingMonitor() {
                 setIsModalOpen(false);
                 setEditingLog(null);
               }}
-              className="w-full sm:flex-1 py-3 rounded-xl font-bold text-sm text-on-surface-variant bg-white border border-primary/15 hover:bg-primary/[0.04] cursor-pointer"
+              className="w-full sm:flex-1 py-3 rounded-xl font-bold text-sm text-on-surface-variant bg-white border border-neutral-200 hover:bg-neutral-50 cursor-pointer"
             >
               Cancel
             </button>
@@ -2357,7 +2821,7 @@ export default function CoolingMonitor() {
         <div className="space-y-4">
           <p className="text-sm text-on-surface-variant">
             Remove <span className="font-bold text-on-surface">{logToDelete?.tank}</span> reading at{' '}
-            <span className="font-bold text-on-surface tabular-nums">{logToDelete?.time}</span> on{' '}
+            <span className="font-bold text-on-surface tabular-nums">{logToDelete ? formatTimeAmPm(logToDelete.time) : ''}</span> on{' '}
             <span className="font-bold text-on-surface tabular-nums">{logToDelete?.date}</span>?
           </p>
           <div className="flex flex-col-reverse sm:flex-row gap-2.5">

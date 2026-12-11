@@ -22,7 +22,7 @@ import {
   deleteReceiptFromFirestore,
 } from '../lib/receiptStorage';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
 export default function Expenses() {
@@ -36,6 +36,20 @@ export default function Expenses() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [startDate, setStartDate] = useState(getSystemStartDate());
   const [endDate, setEndDate] = useState(getTanzaniaTodayStr());
+
+  const handleStartDateChange = (val: string) => {
+    setStartDate(val);
+    if (val && endDate && val > endDate) {
+      setEndDate(val);
+    }
+  };
+
+  const handleEndDateChange = (val: string) => {
+    setEndDate(val);
+    if (val && startDate && val < startDate) {
+      setStartDate(val);
+    }
+  };
   const [pendingReceipt, setPendingReceipt] = useState<PreparedReceipt | null>(null);
   const [removeExistingReceipt, setRemoveExistingReceipt] = useState(false);
   const [existingReceiptMeta, setExistingReceiptMeta] = useState<any | null>(null);
@@ -80,11 +94,13 @@ export default function Expenses() {
       if (list.length > 0 && !formData.mccId) setFormData(prev => ({ ...prev, mccId: list[0].id, approvedBy: profile.fullName }));
     });
 
-    let q = query(collection(db, 'expenses'), where('date', '>=', startDate), where('date', '<=', endDate));
+    const qStart = !endDate || startDate <= endDate ? startDate : endDate;
+    const qEnd = !startDate || endDate >= startDate ? endDate : startDate;
+    let q = query(collection(db, 'expenses'), where('date', '>=', qStart), where('date', '<=', qEnd));
     let canQuery = true;
     if (!isGlobalViewer) {
       if (profile.mccIds.length > 0) {
-        q = query(collection(db, 'expenses'), where('mccId', 'in', profile.mccIds), where('date', '>=', startDate), where('date', '<=', endDate));
+        q = query(collection(db, 'expenses'), where('mccId', 'in', profile.mccIds), where('date', '>=', qStart), where('date', '<=', qEnd));
       } else {
         canQuery = false;
         setExpenses([]);
@@ -332,7 +348,7 @@ export default function Expenses() {
       `TSh ${formatNumber(exp.total, 2, true, true)}`
     ]);
 
-    (doc as any).autoTable({
+    autoTable(doc, {
       startY: 40,
       head: [['#', 'Date', 'MCC', 'Description', 'Receipt No.', 'Total']],
       body: tableData,
@@ -447,7 +463,7 @@ export default function Expenses() {
           `TSh ${formatNumber(exp.total, 2, true, true)}`
         ]);
 
-        (doc as any).autoTable({
+        autoTable(doc, {
           startY: 40,
           head: [['#', 'Date', 'MCC', 'Description', 'Receipt No.', 'Total']],
           body: tableData,
@@ -545,7 +561,7 @@ export default function Expenses() {
       )}
 
       {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
-        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+        <div className="p-3 rounded-xl border border-neutral-200 bg-white text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
           {pageAccess.isReadOnly ? (
             <>
               <Eye size={15} className="text-primary shrink-0" />
@@ -587,21 +603,22 @@ export default function Expenses() {
       </div>
 
       {/* Filters */}
-      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
+      <div className="glass-surface bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search</label>
           <input 
             placeholder="Description or receipt..." 
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full bg-white border border-primary/15 rounded-lg text-sm h-10 px-3"
+            className="w-full bg-white border border-neutral-200 rounded-lg text-sm h-10 px-3 focus:border-primary focus:outline-none"
           />
         </div>
 
         <div className="w-[calc(50%-0.375rem)] sm:w-44">
           <DateInput 
             value={startDate}
-            onChange={setStartDate}
+            onChange={handleStartDateChange}
+            max={endDate || undefined}
             label="From"
           />
         </div>
@@ -609,7 +626,8 @@ export default function Expenses() {
         <div className="w-[calc(50%-0.375rem)] sm:w-44">
           <DateInput 
             value={endDate}
-            onChange={setEndDate}
+            onChange={handleEndDateChange}
+            min={startDate || undefined}
             label="To"
           />
         </div>
@@ -620,7 +638,7 @@ export default function Expenses() {
             <select 
               value={selectedMccId} 
               onChange={e => setSelectedMccId(e.target.value)}
-              className="w-full bg-white border border-primary/15 rounded-lg text-sm font-semibold h-10 px-3"
+              className="w-full bg-white border border-neutral-200 rounded-lg text-sm font-semibold h-10 px-3"
             >
               <option value="all">All MCCs</option>
               {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -747,10 +765,10 @@ export default function Expenses() {
       </Modal>
 
       {canRead && (
-      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-hidden">
+      <div className="glass-surface bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
+            <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] uppercase tracking-wider text-neutral-700 font-bold">
               <tr>
                 <th className="px-6 py-3 w-10">#</th>
                 <th className="px-6 py-3">Date</th>
@@ -761,9 +779,9 @@ export default function Expenses() {
                 {canWrite && <th className="px-6 py-3 text-right print:hidden">Actions</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-primary/10">
+            <tbody className="divide-y divide-neutral-100">
               {filteredExpenses.map((exp, index) => (
-                <tr key={exp.id} className={cn("hover:bg-primary/[0.03] transition-colors", lastUpdatedId === exp.id && "animate-row-updated")}>
+                <tr key={exp.id} className={cn("hover:bg-neutral-50 transition-colors", lastUpdatedId === exp.id && "animate-row-updated")}>
                   <td className="px-6 py-3.5 text-xs font-semibold text-on-surface-variant tabular-nums">{index + 1}</td>
                   <td className="px-6 py-3.5 text-sm tabular-nums">
                     <div className="flex items-center gap-1.5">

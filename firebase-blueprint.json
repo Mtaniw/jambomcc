@@ -285,6 +285,25 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["mccId", "date", "tank", "time", "temperature", "ampere", "quantity", "systemBreakdown"]
+    },
+    "DailyClosure": {
+      "title": "DailyClosure",
+      "description": "Tracks whether daily milk collection has ended for an MCC on a given date",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "mccId": { "type": "string" },
+        "mccName": { "type": "string" },
+        "ended": { "type": "boolean" },
+        "endedAt": { "type": "string", "format": "date-time" },
+        "endedBy": { "type": "string" },
+        "endedByUid": { "type": "string" },
+        "reopenedAt": { "type": "string", "format": "date-time" },
+        "reopenedBy": { "type": "string" },
+        "totalLitersSnapshot": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "mccId", "ended", "updatedAt"]
     }
   },
   "firestore": {
@@ -303,6 +322,10 @@
     "/daily_register/{entryId}": {
       "schema": "DailyRegisterEntry",
       "description": "Collection of daily milk intake records"
+    },
+    "/daily_closures/{closureId}": {
+      "schema": "DailyClosure",
+      "description": "Daily collection completion status per MCC and date"
     },
     "/expenses/{expenseId}": {
       "schema": "Expense",

@@ -15,7 +15,7 @@ import { Modal } from '../components/Modal';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
 const REJECTION_REASONS = [
@@ -52,6 +52,20 @@ export default function Rejects() {
   const [mccFilter, setMccFilter] = useState(() => localStorage.getItem('rejects_mcc') || 'all');
   const [startDate, setStartDate] = useState(() => format(startOfMonth(getTanzaniaDate()), 'yyyy-MM-dd'));
   const [endDate, setEndDate] = useState(() => getTanzaniaTodayStr());
+
+  const handleStartDateChange = (val: string) => {
+    setStartDate(val);
+    if (val && endDate && val > endDate) {
+      setEndDate(val);
+    }
+  };
+
+  const handleEndDateChange = (val: string) => {
+    setEndDate(val);
+    if (val && startDate && val < startDate) {
+      setStartDate(val);
+    }
+  };
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sortField, setSortField] = useState<'date' | 'litersRejected'>('date');
@@ -124,10 +138,12 @@ export default function Rejects() {
     if (!profile || mccs.length === 0) return;
 
     // Simple single-field date query to bypass any custom composite index requirement
+    const qStart = !endDate || startDate <= endDate ? startDate : endDate;
+    const qEnd = !startDate || endDate >= startDate ? endDate : startDate;
     const q = query(
       collection(db, 'rejects'), 
-      where('date', '>=', startDate), 
-      where('date', '<=', endDate)
+      where('date', '>=', qStart), 
+      where('date', '<=', qEnd)
     );
 
     const unsubscribeRecords = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
@@ -297,7 +313,7 @@ export default function Rejects() {
       rec.actionTaken
     ]);
 
-    (doc as any).autoTable({
+    autoTable(doc, {
       startY: 42,
       head: [['#', 'Date', 'Time', 'MCC', 'Seller', 'Volume', 'Reason', 'Action']],
       body: tableData,
@@ -426,7 +442,7 @@ export default function Rejects() {
       )}
 
       {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
-        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+        <div className="p-3 rounded-xl border border-neutral-200 bg-white text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
           {pageAccess.isReadOnly ? (
             <>
               <Eye size={15} className="text-primary shrink-0" />
@@ -470,7 +486,7 @@ export default function Rejects() {
         </div>
       </div>
 
-      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
+      <div className="glass-surface bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
           <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">Search Sellers</label>
           <div className="relative">
@@ -479,20 +495,22 @@ export default function Rejects() {
               placeholder="Search seller name..." 
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-9 bg-white border border-primary/15 rounded-lg text-sm h-10"
+              className="w-full pl-9 bg-white border border-neutral-200 rounded-lg text-sm h-10 focus:border-primary focus:outline-none"
             />
           </div>
         </div>
 
         <DateInput 
           value={startDate} 
-          onChange={setStartDate} 
+          onChange={handleStartDateChange}
+          max={endDate || undefined}
           label="From"
           className="w-[calc(50%-0.375rem)] sm:w-44"
         />
         <DateInput 
           value={endDate} 
-          onChange={setEndDate} 
+          onChange={handleEndDateChange}
+          min={startDate || undefined}
           label="To"
           className="w-[calc(50%-0.375rem)] sm:w-44"
         />
@@ -505,7 +523,7 @@ export default function Rejects() {
               <select 
                 value={mccFilter} 
                 onChange={e => setMccFilter(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-white border border-primary/15 rounded-lg text-sm font-semibold h-10 appearance-none"
+                className="w-full pl-9 pr-3 py-2 bg-white border border-neutral-200 rounded-lg text-sm font-semibold h-10 appearance-none"
               >
                 <option value="all">All MCCs</option>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -683,14 +701,14 @@ export default function Rejects() {
       </Modal>
 
       {canRead && (
-      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-hidden">
+      <div className="glass-surface bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left min-w-[740px]">
-          <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
+          <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] uppercase tracking-wider text-neutral-700 font-bold">
             <tr>
               <th className="px-5 py-3">#</th>
               <th 
-                className="px-5 py-3 cursor-pointer hover:bg-primary/[0.06] transition-colors group"
+                className="px-5 py-3 cursor-pointer hover:bg-neutral-100 transition-colors group"
                 onClick={() => handleSort('date')}
               >
                 <div className="flex items-center gap-2">
@@ -701,7 +719,7 @@ export default function Rejects() {
               {isGlobalViewer && <th className="px-5 py-3">MCC</th>}
               <th className="px-5 py-3">Seller</th>
               <th 
-                className="px-5 py-3 cursor-pointer hover:bg-primary/[0.06] transition-colors group"
+                className="px-5 py-3 cursor-pointer hover:bg-neutral-100 transition-colors group"
                 onClick={() => handleSort('litersRejected')}
               >
                 <div className="flex items-center gap-2">
@@ -715,9 +733,9 @@ export default function Rejects() {
               <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-primary/10">
+          <tbody className="divide-y divide-neutral-100">
             {filteredRecords.map((rec, index) => (
-              <tr key={rec.id} className={cn("hover:bg-primary/[0.03] transition-colors whitespace-nowrap", lastUpdatedId === rec.id && "animate-row-updated")}>
+              <tr key={rec.id} className={cn("hover:bg-neutral-50 transition-colors whitespace-nowrap", lastUpdatedId === rec.id && "animate-row-updated")}>
                 <td className="px-5 py-3 text-xs font-semibold text-on-surface-variant text-center tabular-nums">{index + 1}</td>
                 <td className="px-5 py-3 text-xs tabular-nums">
                   <div className="font-bold flex items-center gap-1.5">

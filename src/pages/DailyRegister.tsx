@@ -7,7 +7,7 @@ import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
 import { syncPublicStatsToFirestore } from '../lib/syncPublicStats';
 import { offlineSafeWrite, cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
 import { useOfflineSync } from '../hooks/useOfflineSync';
-import { Plus, Search, Trash2, Edit2, Check, X, FileText, Table as TableIcon, FileDown, AlertCircle, History, Upload, ChevronDown, TrendingUp, TrendingDown, Phone, WifiOff, CloudUpload, Eye, PenTool } from 'lucide-react';
+import { Plus, Search, Trash2, Edit2, Check, X, FileText, Table as TableIcon, FileDown, AlertCircle, History, Upload, ChevronDown, TrendingUp, TrendingDown, Phone, WifiOff, CloudUpload, Eye, PenTool, BadgeCheck, Lock, RotateCcw } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
 import { format, startOfWeek, startOfMonth } from 'date-fns';
 import { getTanzaniaTodayStr, safeFormat, getTanzaniaDate, getSystemStartDate } from '../lib/dateUtils';
@@ -19,7 +19,7 @@ import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 
 interface MCC {
@@ -51,6 +51,28 @@ interface Entry {
   remarks?: string;
   _pendingSync?: boolean;
   [key: string]: any;
+}
+
+interface DailyClosure {
+  id: string;
+  date: string;
+  mccId: string;
+  mccName?: string;
+  ended: boolean;
+  endedAt?: string;
+  endedBy?: string;
+  endedByUid?: string;
+  reopenedAt?: string;
+  reopenedBy?: string;
+  totalLitersSnapshot?: number;
+  updatedAt: string;
+  _pendingSync?: boolean;
+}
+
+function buildClosureDocId(date: string, mccId: string): string {
+  const safeDate = String(date || '').replace(/[^a-zA-Z0-9_-]/g, '-');
+  const safeMcc = String(mccId || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+  return `${safeDate}_${safeMcc}`.slice(0, 128);
 }
 
 export default function DailyRegister() {
@@ -90,6 +112,26 @@ export default function DailyRegister() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' }>({ key: 'date', direction: 'desc' });
   const [sellerExistConfirm, setSellerExistConfirm] = useState<{ name: string, id: string } | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<Entry | null>(null);
+  const [closures, setClosures] = useState<DailyClosure[]>(() => readCachedCollection<DailyClosure>('daily_closures'));
+  const [showClosureModal, setShowClosureModal] = useState(false);
+  const [closureTargetMccId, setClosureTargetMccId] = useState<string>('all');
+  const [isUpdatingClosure, setIsUpdatingClosure] = useState(false);
+
+  const handleStartDateChange = (val: string) => {
+    setPeriod('custom');
+    setStartDate(val);
+    if (val && endDate && val > endDate) {
+      setEndDate(val);
+    }
+  };
+
+  const handleEndDateChange = (val: string) => {
+    setPeriod('custom');
+    setEndDate(val);
+    if (val && startDate && val < startDate) {
+      setStartDate(val);
+    }
+  };
 
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const isActualAdmin = Boolean(profile && ['Admin', 'Super User'].includes(profile.role));
@@ -225,6 +267,41 @@ export default function DailyRegister() {
 
     return unsubscribe;
   }, [queryClient, queryKey, profile, isGlobalViewer, startDate, endDate]);
+
+  // Listen to daily collection closure records so all users see live ended/active state
+  useEffect(() => {
+    if (!profile || !startDate || !endDate) return;
+    const targetDate = startDate === endDate ? startDate : (endDate || getTanzaniaTodayStr());
+    const qStart = startDate <= targetDate ? startDate : targetDate;
+    const qEnd = endDate >= targetDate ? endDate : targetDate;
+    const cacheKey = `daily_closures_${qStart}_${qEnd}`;
+    const cached = readCachedCollection<DailyClosure>(cacheKey);
+    if (cached.length > 0) {
+      setClosures(cached);
+    }
+
+    let qClosures = query(
+      collection(db, 'daily_closures'),
+      where('date', '>=', qStart),
+      where('date', '<=', qEnd)
+    );
+    if (!isGlobalViewer && profile.mccIds?.length > 0) {
+      qClosures = query(qClosures, where('mccId', 'in', profile.mccIds.slice(0, 10)));
+    }
+
+    const unsub = onSnapshot(qClosures, { includeMetadataChanges: true }, (snap) => {
+      const items = snap.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+        _pendingSync: d.metadata.hasPendingWrites,
+      })) as DailyClosure[];
+      setClosures(items);
+      cacheLocalCollection(cacheKey, items);
+      cacheLocalCollection('daily_closures', items);
+    }, (err) => handleFirestoreError(err, OperationType.LIST, 'daily_closures'));
+
+    return unsub;
+  }, [profile, isGlobalViewer, startDate, endDate]);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -589,6 +666,149 @@ export default function DailyRegister() {
     }, { liters: 0, paidAmount: 0, unpaidAmount: 0, totalAmount: 0 });
   }, [filteredEntries]);
 
+  const targetClosureDate = useMemo(
+    () => (startDate === endDate ? startDate : (endDate || getTanzaniaTodayStr())),
+    [startDate, endDate]
+  );
+
+  const closureMccs = useMemo(() => {
+    const activeMccs = mccs.filter((m) => !m.status || m.status === 'Active');
+    if (isGlobalViewer) return activeMccs.length > 0 ? activeMccs : mccs;
+    const assigned = mccs.filter((m) => profile?.mccIds?.includes(m.id));
+    return assigned.length > 0 ? assigned : activeMccs;
+  }, [mccs, isGlobalViewer, profile?.mccIds]);
+
+  const targetDayClosures = useMemo(
+    () => closures.filter((c) => c.date === targetClosureDate && c.ended === true),
+    [closures, targetClosureDate]
+  );
+
+  const selectedClosureInfo = useMemo(() => {
+    if (selectedMccId !== 'all') {
+      const match = targetDayClosures.find((c) => c.mccId === selectedMccId) || null;
+      return {
+        isEnded: Boolean(match),
+        isPartial: false,
+        endedCount: match ? 1 : 0,
+        totalMccsCount: 1,
+        primaryClosure: match,
+        endedMccNames: match ? [match.mccName || mccs.find((m) => m.id === match.mccId)?.name || 'MCC'] : [],
+      };
+    }
+
+    const totalScope = closureMccs.length;
+    const scopeIds = new Set(closureMccs.map((m) => m.id));
+    const endedInScope = targetDayClosures.filter((c) => scopeIds.size === 0 || scopeIds.has(c.mccId));
+    const endedCount = endedInScope.length;
+    const isAllEnded = totalScope > 0 ? endedCount >= totalScope : endedCount > 0;
+    const isPartial = !isAllEnded && endedCount > 0;
+    const endedMccNames = endedInScope.map(
+      (c) => c.mccName || mccs.find((m) => m.id === c.mccId)?.name || c.mccId
+    );
+    const primaryClosure = endedInScope
+      .slice()
+      .sort((a, b) => String(b.endedAt || '').localeCompare(String(a.endedAt || '')))[0] || null;
+
+    return {
+      isEnded: isAllEnded,
+      isPartial,
+      endedCount,
+      totalMccsCount: totalScope,
+      primaryClosure,
+      endedMccNames,
+    };
+  }, [selectedMccId, targetDayClosures, closureMccs, mccs]);
+
+  const handleOpenClosureModal = () => {
+    const defaultMcc =
+      selectedMccId !== 'all'
+        ? selectedMccId
+        : closureMccs.length === 1
+        ? closureMccs[0].id
+        : 'all';
+    setClosureTargetMccId(defaultMcc);
+    setShowClosureModal(true);
+  };
+
+  const handleSetCollectionEnded = async (targetEnded: boolean, explicitMccId?: string) => {
+    if (!canWrite || isUpdatingClosure) return;
+    const chosenMcc = explicitMccId ?? closureTargetMccId;
+    const targetList =
+      chosenMcc === 'all'
+        ? closureMccs
+        : mccs.filter((m) => m.id === chosenMcc);
+
+    if (targetList.length === 0) {
+      raiseError('No MCC station found to update collection status.');
+      return;
+    }
+
+    setIsUpdatingClosure(true);
+    setError(null);
+    try {
+      const nowIso = new Date().toISOString();
+      const actorName = String(profile?.fullName || profile?.username || profile?.email || 'Operator').slice(0, 150);
+      const actorUid = String(profile?.uid || '').slice(0, 128);
+
+      let queuedAny = false;
+      for (const mccItem of targetList) {
+        const docId = buildClosureDocId(targetClosureDate, mccItem.id);
+        const mccLiters = entries
+          .filter((e) => e.date === targetClosureDate && e.mccId === mccItem.id)
+          .reduce((sum, e) => sum + (Number(e.quantity) || 0), 0);
+
+        const payload = targetEnded
+          ? {
+              date: targetClosureDate,
+              mccId: mccItem.id,
+              mccName: String(mccItem.name || '').slice(0, 150),
+              ended: true,
+              endedAt: nowIso,
+              endedBy: actorName,
+              endedByUid: actorUid,
+              totalLitersSnapshot: Number(mccLiters.toFixed(2)),
+              updatedAt: nowIso,
+            }
+          : {
+              date: targetClosureDate,
+              mccId: mccItem.id,
+              mccName: String(mccItem.name || '').slice(0, 150),
+              ended: false,
+              reopenedAt: nowIso,
+              reopenedBy: actorName,
+              totalLitersSnapshot: Number(mccLiters.toFixed(2)),
+              updatedAt: nowIso,
+            };
+
+        const res = await offlineSafeWrite(
+          setDoc(doc(db, 'daily_closures', docId), payload, { merge: true }),
+          'daily_closure_toggle'
+        );
+        if (res.queuedOffline) queuedAny = true;
+      }
+
+      const scopeLabel =
+        chosenMcc === 'all'
+          ? `All ${targetList.length} MCC stations`
+          : targetList[0]?.name || 'MCC station';
+
+      setSuccess(
+        queuedAny
+          ? `${scopeLabel} collection status saved offline — queued for sync.`
+          : targetEnded
+          ? `Collection ended & verified for ${scopeLabel} (${safeFormat(targetClosureDate, 'dd/MM/yyyy')}).`
+          : `Collection reopened for ${scopeLabel} (${safeFormat(targetClosureDate, 'dd/MM/yyyy')}).`
+      );
+      setShowClosureModal(false);
+      window.setTimeout(() => setSuccess(null), 4000);
+    } catch (err: any) {
+      handleFirestoreError(err, OperationType.WRITE, 'daily_closures');
+      raiseError('Could not update collection status: ' + (err?.message || 'Permission error'));
+    } finally {
+      setIsUpdatingClosure(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent, skipSellerCheck = false) => {
     e.preventDefault();
     setError(null);
@@ -781,7 +1001,7 @@ export default function DailyRegister() {
       doc.setFontSize(10);
       doc.text(`Generated: ${format(new Date(), 'dd/MM/yyyy p')}`, 14, 28);
       
-      (doc as any).autoTable({
+      autoTable(doc, {
         startY: 35,
         head: [['Date', 'MCC', 'Seller', 'Quantity', 'Price', 'Total', 'Status']],
         body: dataToExport.map(row => [
@@ -794,7 +1014,7 @@ export default function DailyRegister() {
           row.Status
         ]),
         theme: 'grid',
-        headStyles: { fillColor: [0, 102, 204] }
+        headStyles: { fillColor: [192, 23, 26] }
       });
       doc.save(`Daily_Register_${new Date().toISOString().split('T')[0]}.pdf`);
     }
@@ -985,19 +1205,44 @@ export default function DailyRegister() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {pageAccess.isReadOnly && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg glass-card border border-amber-300 text-amber-800 text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-bold">
               <Eye size={13} /> Read Only
             </span>
           )}
           {pageAccess.isWriteOnly && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg glass-card border border-primary/25 text-primary text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-neutral-200 text-primary text-xs font-bold">
               <PenTool size={13} /> Write Only
             </span>
           )}
           {canWrite && (
+            <button
+              type="button"
+              onClick={handleOpenClosureModal}
+              className={cn(
+                'px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 border transition-all text-xs cursor-pointer',
+                selectedClosureInfo.isEnded
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                  : 'bg-white border-neutral-200 text-on-surface hover:border-emerald-400 hover:text-emerald-800'
+              )}
+              title="Mark collection ended or manage daily collection status"
+            >
+              {selectedClosureInfo.isEnded ? (
+                <>
+                  <BadgeCheck size={15} className="text-emerald-600 shrink-0" />
+                  <span>Collection Ended</span>
+                </>
+              ) : (
+                <>
+                  <Lock size={14} className="text-emerald-700 shrink-0" />
+                  <span>End Collection</span>
+                </>
+              )}
+            </button>
+          )}
+          {canWrite && (
             <button 
               onClick={() => setShowImportModal(true)}
-              className="glass-card border border-primary/15 text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 hover:border-primary/35 transition-all text-xs"
+              className="bg-white border border-neutral-200 text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 hover:border-primary/35 transition-all text-xs cursor-pointer"
             >
               <Upload size={16} />
               Import
@@ -1013,7 +1258,7 @@ export default function DailyRegister() {
                 setSellerSearch('');
               }}
               disabled={saveMutation.isPending}
-              className="bg-primary text-white px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-xs"
+              className="bg-primary text-white px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-xs cursor-pointer"
             >
               {saveMutation.isPending ? <LiquidPillLoader inline tone="white" size="xs" /> : (isAdding ? <X size={16} /> : <Plus size={16} />)}
               {isAdding ? 'Cancel' : 'Add Entry'}
@@ -1022,13 +1267,139 @@ export default function DailyRegister() {
         </div>
       </div>
 
+      {/* Collection Day Status Modal (End / Reopen Collection) */}
+      <Modal
+        isOpen={showClosureModal}
+        onClose={() => setShowClosureModal(false)}
+        title="Daily Collection Status"
+        icon={<BadgeCheck size={20} />}
+        maxWidth="max-w-lg"
+      >
+        <div className="space-y-4">
+          <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200">
+            <p className="text-xs font-bold text-on-surface">
+              Target Collection Date: <span className="text-primary tabular-nums">{safeFormat(targetClosureDate, 'dd MMM yyyy')}</span>
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-on-surface-variant block">
+              Select MCC Station
+            </label>
+            <select
+              value={closureTargetMccId}
+              onChange={(e) => setClosureTargetMccId(e.target.value)}
+              className="w-full h-11 px-3 bg-white border border-neutral-200 rounded-xl text-sm font-semibold"
+            >
+              {closureMccs.length > 1 && (
+                <option value="all">All MCC Stations ({closureMccs.length})</option>
+              )}
+              {closureMccs.map((mcc) => {
+                const isEnded = targetDayClosures.some((c) => c.mccId === mcc.id);
+                return (
+                  <option key={mcc.id} value={mcc.id}>
+                    {mcc.name} — {isEnded ? 'Ended (Verified)' : 'In Progress'}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          {/* Current Station Breakdown */}
+          <div className="divide-y divide-neutral-200 border border-neutral-200 rounded-xl overflow-hidden bg-white max-h-56 overflow-y-auto">
+            {(closureTargetMccId === 'all'
+              ? closureMccs
+              : closureMccs.filter((m) => m.id === closureTargetMccId)
+            ).map((mcc) => {
+              const rec = targetDayClosures.find((c) => c.mccId === mcc.id);
+              const mccDayLiters = entries
+                .filter((e) => e.date === targetClosureDate && e.mccId === mcc.id)
+                .reduce((sum, e) => sum + (Number(e.quantity) || 0), 0);
+              return (
+                <div key={mcc.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-bold text-on-surface truncate">{mcc.name}</p>
+                    <p className="text-[11px] text-on-surface-variant tabular-nums">
+                      {formatNumber(mccDayLiters, 2, false, true)} L recorded
+                      {rec?.endedBy ? ` · Ended by ${rec.endedBy}` : ''}
+                    </p>
+                  </div>
+                  {rec ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-bold shrink-0">
+                      <BadgeCheck size={12} className="text-emerald-600" />
+                      Ended
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold shrink-0">
+                      Active
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowClosureModal(false)}
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-neutral-200 bg-white text-xs font-bold text-on-surface-variant hover:bg-neutral-50 cursor-pointer"
+            >
+              Close
+            </button>
+            {(() => {
+              const scopedEnded =
+                closureTargetMccId === 'all'
+                  ? closureMccs.some((m) => targetDayClosures.some((c) => c.mccId === m.id))
+                  : targetDayClosures.some((c) => c.mccId === closureTargetMccId);
+              const allScopedEnded =
+                closureTargetMccId === 'all'
+                  ? closureMccs.length > 0 && closureMccs.every((m) => targetDayClosures.some((c) => c.mccId === m.id))
+                  : scopedEnded;
+              return (
+                <>
+                  {scopedEnded && (
+                    <button
+                      type="button"
+                      disabled={isUpdatingClosure}
+                      onClick={() => handleSetCollectionEnded(false)}
+                      className="w-full sm:flex-1 px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    >
+                      <RotateCcw size={14} />
+                      Reopen Collection
+                    </button>
+                  )}
+                  {!allScopedEnded && (
+                    <button
+                      type="button"
+                      disabled={isUpdatingClosure}
+                      onClick={() => handleSetCollectionEnded(true)}
+                      className="w-full sm:flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isUpdatingClosure ? (
+                        <LiquidPillLoader inline tone="white" size="xs" label="Updating..." />
+                      ) : (
+                        <>
+                          <BadgeCheck size={16} />
+                          Confirm Collection Ended
+                        </>
+                      )}
+                    </button>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        </div>
+      </Modal>
+
       {/* Offline / Pending Sync Banner */}
       {(!offlineSync.isOnline || offlineSync.hasPendingWrites || entries.some(e => e._pendingSync)) && (
         <div className={cn(
-          'px-4 py-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs font-bold glass-surface',
+          'px-4 py-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs font-bold bg-white',
           !offlineSync.isOnline
             ? 'border-amber-300 text-amber-900 bg-amber-50/90'
-            : 'border-primary/25 text-primary bg-red-50/85'
+            : 'border-neutral-200 text-primary'
         )}>
           <div className="flex items-center gap-2">
             {!offlineSync.isOnline ? <WifiOff size={15} /> : <CloudUpload size={15} />}
@@ -1265,19 +1636,57 @@ export default function DailyRegister() {
       {/* Totals Summary (hidden for pure Write Only access) */}
       {canRead && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="glass-surface p-4 rounded-xl border border-primary/15 shadow-sm">
-            <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Total Liters</p>
-            <p className="text-2xl font-black text-primary tracking-tight tabular-nums">{formatNumber(totals.liters, 2, false, true)} L</p>
+          <div className={cn(
+            'bg-white p-4 rounded-xl border shadow-sm transition-colors',
+            selectedClosureInfo.isEnded
+              ? 'border-emerald-300'
+              : 'border-neutral-200'
+          )}>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <p className="text-xs font-semibold text-on-surface-variant">Total Liters</p>
+              {selectedClosureInfo.isEnded ? null : selectedClosureInfo.isPartial ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold shrink-0 tabular-nums">
+                  <BadgeCheck size={12} className="text-emerald-600 shrink-0" />
+                  {selectedClosureInfo.endedCount}/{selectedClosureInfo.totalMccsCount} Ended
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-neutral-100 border border-neutral-200 text-neutral-600 text-[10px] font-bold shrink-0">
+                  Active Day
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-2xl font-black text-primary tracking-tight tabular-nums">{formatNumber(totals.liters, 2, false, true)} L</p>
+              {selectedClosureInfo.isEnded && (
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700"
+                  title={selectedClosureInfo.primaryClosure?.endedBy ? `Verified Collection Ended by ${selectedClosureInfo.primaryClosure.endedBy}` : 'Verified Collection Ended'}
+                >
+                  <BadgeCheck size={16} />
+                </span>
+              )}
+            </div>
+            {selectedClosureInfo.isEnded && selectedClosureInfo.primaryClosure && (
+              <p className="text-[11px] text-emerald-700 font-semibold mt-1 truncate">
+                Verified · {safeFormat(targetClosureDate, 'dd/MM/yyyy')}
+                {selectedClosureInfo.primaryClosure.endedBy ? ` by ${selectedClosureInfo.primaryClosure.endedBy}` : ''}
+              </p>
+            )}
+            {selectedClosureInfo.isPartial && selectedClosureInfo.endedMccNames.length > 0 && (
+              <p className="text-[11px] text-emerald-700 font-semibold mt-1 truncate">
+                Ended: {selectedClosureInfo.endedMccNames.join(', ')}
+              </p>
+            )}
           </div>
-          <div className="glass-surface p-4 rounded-xl border border-primary/15 shadow-sm">
+          <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
             <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Amount Paid</p>
             <p className="text-2xl font-black text-green-700 tracking-tight tabular-nums">TSh {formatNumber(totals.paidAmount, 2, true, true)}</p>
           </div>
-          <div className="glass-surface p-4 rounded-xl border border-primary/15 shadow-sm">
+          <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
             <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Amount Unpaid</p>
             <p className="text-2xl font-black text-amber-700 tracking-tight tabular-nums">TSh {formatNumber(totals.unpaidAmount, 2, true, true)}</p>
           </div>
-          <div className="glass-surface p-4 rounded-xl border border-primary/15 shadow-sm">
+          <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
             <p className="text-xs font-semibold text-on-surface-variant mb-1.5">Total Amount</p>
             <p className="text-2xl font-black text-on-surface tracking-tight tabular-nums">TSh {formatNumber(totals.totalAmount, 2, true, true)}</p>
           </div>
@@ -1285,16 +1694,16 @@ export default function DailyRegister() {
       )}
 
       {/* Filters & Actions */}
-      <div className="bg-white p-4 rounded-xl border border-primary/15 shadow-sm space-y-4">
+      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-col md:flex-row md:items-center gap-3 flex-1">
+          <div className="flex flex-col md:flex-row md:items-center gap-3 flex-1 min-w-0">
             <div className="relative w-full md:max-w-xs">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
               <input 
                 placeholder="Search..." 
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="w-full pl-9 bg-white border border-primary/15 rounded-lg text-xs h-9"
+                className="w-full pl-9 bg-white border border-neutral-200 rounded-lg text-xs h-9"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1302,7 +1711,7 @@ export default function DailyRegister() {
                 <select 
                   value={selectedMccId} 
                   onChange={e => setSelectedMccId(e.target.value)}
-                  className="bg-white border border-primary/15 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
+                  className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
                 >
                   <option value="all">All MCCs</option>
                   {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -1311,13 +1720,13 @@ export default function DailyRegister() {
               <select 
                 value={selectedStatus} 
                 onChange={e => setSelectedStatus(e.target.value)}
-                className="bg-white border border-primary/15 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
+                className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
               >
                 <option value="all">All Status</option>
                 <option value="PAID">PAID</option>
                 <option value="UNPAID">UNPAID</option>
               </select>
-              <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-primary/15 items-center min-h-9">
+              <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-9">
                 {[
                   { id: 'day', label: 'Day' },
                   { id: 'week', label: 'Week' },
@@ -1328,65 +1737,64 @@ export default function DailyRegister() {
                     key={p.id}
                     onClick={() => setPeriod(p.id as any)}
                     className={cn(
-                      "px-2.5 py-1 rounded-md text-xs font-semibold transition-all",
+                      "px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer",
                       period === p.id 
                         ? "bg-primary text-white shadow-sm" 
-                        : "text-on-surface-variant hover:bg-primary/10"
+                        : "text-on-surface-variant hover:bg-neutral-100"
                     )}
                   >
                     {p.label}
                   </button>
                 ))}
               </div>
-              <div className={cn(
-                "flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white rounded-lg p-1.5 sm:p-1 border border-primary/15 transition-all w-full sm:w-auto",
-                period !== 'custom' && "opacity-50 pointer-events-none"
-              )}>
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white rounded-lg p-1.5 sm:p-1 border border-neutral-200 transition-all w-full sm:w-auto">
                 <DateInput 
                   value={startDate} 
-                  onChange={setStartDate}
+                  onChange={handleStartDateChange}
+                  max={endDate || undefined}
                   label="From"
-                  className="flex-1 min-w-[125px]"
+                  className="flex-1 min-w-[144px]"
                 />
-                <div className="hidden sm:block w-px h-6 bg-primary/15 self-end mb-1.5"></div>
+                <div className="hidden sm:block w-px h-6 bg-neutral-200 self-end mb-1.5"></div>
                 <DateInput 
                   value={endDate} 
-                  onChange={setEndDate}
+                  onChange={handleEndDateChange}
+                  min={startDate || undefined}
                   label="To"
-                  className="flex-1 min-w-[125px]"
+                  className="flex-1 min-w-[144px]"
                 />
               </div>
             </div>
             </div>
             {canRead && (
-              <div className="flex flex-wrap gap-1.5 justify-end">
+              <div className="flex flex-wrap gap-1.5 justify-end shrink-0">
                 <DownloadProgressButton
                   onDownload={() => exportData('csv')}
                   icon={<FileDown size={16} />}
                   label="CSV"
                   title="Export CSV"
-                  className="px-2.5 py-1.5 glass-card border border-primary/15 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                  className="px-2.5 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
                 />
                 <DownloadProgressButton
                   onDownload={() => exportData('excel')}
                   icon={<TableIcon size={16} />}
                   label="Excel"
                   title="Export Excel"
-                  className="px-2.5 py-1.5 glass-card border border-primary/15 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                  className="px-2.5 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
                 />
                 <DownloadProgressButton
                   onDownload={() => exportData('pdf')}
                   icon={<FileText size={16} />}
                   label="PDF"
                   title="Export PDF"
-                  className="px-2.5 py-1.5 glass-card border border-primary/15 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                  className="px-2.5 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
                 />
               </div>
             )}
         </div>
 
         {selectedIds.length > 0 && canWrite && (
-          <div className="flex flex-wrap items-center gap-4 p-2.5 glass-card rounded-lg border border-primary/15">
+          <div className="flex flex-wrap items-center gap-4 p-2.5 bg-white rounded-lg border border-neutral-200">
             <span className="text-xs font-bold text-primary tabular-nums">{selectedIds.length} {selectedIds.length === 1 ? 'record' : 'records'} selected</span>
             <div className="h-4 w-px bg-primary/20"></div>
             {selectedIds.length === 1 && (
@@ -1427,11 +1835,11 @@ export default function DailyRegister() {
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-primary/15 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         {/* Desktop Table View */}
         <div className="hidden md:block overflow-x-auto custom-scrollbar-light">
           <table className="w-full text-left">
-            <thead className="bg-primary/[0.06] border-b border-primary/20 font-bold uppercase text-[11px] tracking-wider text-[#98000b]">
+            <thead className="bg-neutral-50 border-b border-neutral-200 font-bold uppercase text-[11px] tracking-wider text-neutral-700">
               <tr>
                 <th className="px-2 py-3 border-b border-primary/15">
                   {canWrite && (
@@ -1716,7 +2124,7 @@ export default function DailyRegister() {
 
         {/* Pagination Controls */}
         {filteredEntries.length > pageSize && (
-          <div className="bg-primary/[0.03] px-4 sm:px-6 py-4 border-t border-primary/15 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-white px-4 sm:px-6 py-4 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="text-xs text-on-surface-variant font-medium text-center sm:text-left">
               Showing <span className="font-bold text-on-surface">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(currentPage * pageSize, filteredEntries.length)}</span> of <span className="font-bold text-on-surface">{filteredEntries.length}</span> records
             </div>

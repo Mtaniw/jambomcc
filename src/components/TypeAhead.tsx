@@ -111,7 +111,7 @@ export function TypeAhead<T>({
               key={index}
               type="button"
               onClick={() => handleSelect(item)}
-              className="w-full text-left px-4 py-2.5 hover:bg-primary/[0.04] transition-colors border-b border-primary/10 last:border-none"
+              className="w-full text-left px-4 py-2.5 hover:bg-neutral-50 transition-colors border-b border-neutral-100 last:border-none"
             >
               <p className="font-semibold text-sm text-on-surface">{labelExtractor(item)}</p>
               {subLabelExtractor && (

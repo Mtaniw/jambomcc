@@ -127,7 +127,7 @@ export function ImportModal({
         <div className="p-3.5 sm:p-8 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0">
           {!success ? (
             <>
-              <div className="bg-primary/5 border border-primary/10 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <FileText className="text-primary shrink-0" size={24} />
                   <div className="min-w-0">
@@ -138,15 +138,15 @@ export function ImportModal({
                 <DownloadProgressButton
                   onDownload={downloadTemplate}
                   label="Download"
-                  className="px-3 py-1.5 rounded-lg border border-primary/20 text-xs font-bold text-primary bg-white shrink-0"
+                  className="px-3 py-1.5 rounded-lg border border-neutral-200 text-xs font-bold text-primary bg-white hover:bg-neutral-50 shrink-0"
                 />
               </div>
 
               <div 
                 onClick={() => fileInputRef.current?.click()}
                 className={cn(
-                  "border-2 border-dashed rounded-2xl p-6 sm:p-10 flex flex-col items-center justify-center gap-4 cursor-pointer transition-all",
-                  file ? "border-primary bg-primary/5" : "border-primary/25 hover:border-primary hover:bg-primary/[0.03]"
+                  "border-2 border-dashed rounded-2xl p-6 sm:p-10 flex flex-col items-center justify-center gap-4 cursor-pointer transition-all bg-white",
+                  file ? "border-primary bg-neutral-50" : "border-neutral-300 hover:border-primary hover:bg-neutral-50"
                 )}
               >
                 <input 
@@ -188,7 +188,7 @@ export function ImportModal({
               <div className="flex flex-col-reverse sm:flex-row gap-3 pt-4">
                 <button 
                   onClick={onClose}
-                  className="flex-1 py-3 font-bold text-on-surface-variant bg-white border border-primary/15 hover:bg-primary/5 rounded-xl transition-colors"
+                  className="flex-1 py-3 font-bold text-on-surface-variant bg-white border border-neutral-200 hover:bg-neutral-50 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>

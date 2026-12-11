@@ -1241,7 +1241,7 @@ export default function Admin() {
               "flex items-center gap-2 px-4 sm:px-5 py-2.5 font-bold text-xs transition-all rounded-lg whitespace-nowrap shrink-0 cursor-pointer",
               activeTab === tab.id 
                 ? "bg-primary text-white shadow-sm" 
-                : "text-on-surface-variant hover:bg-primary/5 hover:text-primary"
+                : "text-on-surface-variant hover:bg-neutral-100 hover:text-primary"
             )}
           >
             <tab.icon size={15} />
@@ -1321,7 +1321,7 @@ export default function Admin() {
           <div className="bg-white rounded-xl border border-primary/15 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar-light">
             <table className="w-full text-left min-w-[640px]">
-              <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
+              <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] uppercase tracking-wider text-neutral-700 font-bold">
                 <tr>
                   <th className="px-6 py-3">User</th>
                   <th className="px-6 py-3">Role</th>
@@ -1330,9 +1330,9 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-primary/10">
+              <tbody className="divide-y divide-neutral-100">
                 {paginatedUsers.map(user => (
-                  <tr key={user.id} className="hover:bg-primary/[0.03] transition-colors">
+                  <tr key={user.id} className="hover:bg-neutral-50 transition-colors">
                     <td className="px-6 py-4">
                       <p className="text-sm font-bold">{user.fullName}</p>
                       <p className="text-xs text-on-surface-variant">{user.email}</p>
@@ -1343,7 +1343,7 @@ export default function Admin() {
                     <td className="px-6 py-4">
                       <div className="flex flex-wrap gap-1">
                         {user.mccIds?.map((id: string) => (
-                          <span key={id} className="text-[11px] bg-primary/[0.06] border border-primary/15 text-on-surface px-2 py-0.5 rounded-md font-semibold">
+                          <span key={id} className="text-[11px] bg-neutral-50 border border-neutral-200 text-on-surface px-2 py-0.5 rounded-md font-semibold">
                             {mccs.find(m => m.id === id)?.name || id || 'Unknown'}
                           </span>
                         ))}
@@ -1360,7 +1360,7 @@ export default function Admin() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button onClick={() => setSelectedUser({ ...user, role: normalizeRoleName(user.role) || user.role })} className="p-1 text-primary hover:bg-primary/[0.06] rounded" title="Edit User"><Edit2 size={16} /></button>
+                        <button onClick={() => setSelectedUser({ ...user, role: normalizeRoleName(user.role) || user.role })} className="p-1 text-primary hover:bg-neutral-100 rounded" title="Edit User"><Edit2 size={16} /></button>
                         {user.status === 'pending' && (
                           <button onClick={() => handleUserStatus(user.id, 'active')} className="p-1 text-emerald-600 hover:bg-emerald-50 rounded" title="Approve & Activate"><Check size={16} /></button>
                         )}
@@ -1378,7 +1378,7 @@ export default function Admin() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-primary/[0.03] font-bold border-t border-primary/15">
+              <tfoot className="bg-neutral-50 font-bold border-t border-neutral-200">
                 <tr>
                   <td colSpan={2} className="px-6 py-4 text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
                   <td colSpan={3} className="px-6 py-4 text-right text-sm text-primary tabular-nums">
@@ -1392,7 +1392,7 @@ export default function Admin() {
           
           {/* User Pagination */}
           {filteredUsers.length > pageSize && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-primary/15 rounded-xl shadow-sm">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-neutral-200 rounded-xl shadow-sm">
               <p className="text-xs text-on-surface-variant text-center sm:text-left tabular-nums">
                 Showing <span className="font-bold text-on-surface">{(userPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(userPage * pageSize, filteredUsers.length)}</span> of <span className="font-bold text-on-surface">{filteredUsers.length}</span> users
               </p>
@@ -1400,7 +1400,7 @@ export default function Admin() {
                 <button 
                   disabled={userPage === 1}
                   onClick={() => setUserPage(p => p - 1)}
-                  className="p-2 rounded-lg border border-primary/15 disabled:opacity-30 hover:bg-primary/[0.04] transition-colors"
+                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -1411,7 +1411,7 @@ export default function Admin() {
                       onClick={() => setUserPage(i + 1)}
                       className={cn(
                         "w-8 h-8 rounded-lg text-xs font-bold tabular-nums transition-all",
-                        userPage === i + 1 ? "bg-primary text-white shadow-sm" : "hover:bg-primary/[0.06] text-on-surface-variant"
+                        userPage === i + 1 ? "bg-primary text-white shadow-sm" : "hover:bg-neutral-100 text-on-surface-variant"
                       )}
                     >
                       {i + 1}
@@ -1421,7 +1421,7 @@ export default function Admin() {
                 <button 
                   disabled={userPage * pageSize >= filteredUsers.length}
                   onClick={() => setUserPage(p => p + 1)}
-                  className="p-2 rounded-lg border border-primary/15 disabled:opacity-30 hover:bg-primary/[0.04] transition-colors"
+                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -1540,7 +1540,7 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3.5 sm:p-4 bg-primary/[0.03] border border-primary/15 rounded-xl">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3.5 sm:p-4 bg-neutral-50 border border-neutral-200 rounded-xl">
                 {[
                   { label: 'Manager', field: 'manager' },
                   { label: 'Cashier', field: 'cashier' },
@@ -1555,24 +1555,24 @@ export default function Admin() {
                     <input 
                       value={selectedMcc ? (selectedMcc as any)[role.field] || '' : (mccForm as any)[role.field] || ''} 
                       onChange={e => selectedMcc ? setSelectedMcc({...selectedMcc, [role.field]: e.target.value}) : setMccForm({...mccForm, [role.field]: e.target.value})}
-                      className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-xs font-semibold focus:ring-2 focus:ring-primary/10 transition-all"
+                      className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg p-2.5 text-xs font-semibold focus:ring-2 focus:ring-primary/10 transition-all"
                       placeholder={`Assign name...`}
                     />
                   </div>
                 ))}
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
+              <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
                 {selectedMcc && (
                   <button
                     type="button"
                     onClick={() => setMccToDelete(selectedMcc)}
-                    className="w-full sm:w-auto justify-center px-4 py-3 font-bold text-xs text-error bg-error/10 hover:bg-error/20 rounded-lg transition-all flex items-center gap-2"
+                    className="w-full sm:w-auto justify-center px-4 py-3 font-bold text-xs text-error bg-red-50 hover:bg-red-100 rounded-lg transition-all flex items-center gap-2"
                   >
                     <Trash2 size={16} /> Delete
                   </button>
                 )}
-                <button type="button" onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-primary/15 hover:bg-primary/[0.04] rounded-lg transition-all">Cancel</button>
+                <button type="button" onClick={() => { setIsAddingMcc(false); setSelectedMcc(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-all">Cancel</button>
                 <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3 rounded-lg font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
                   <Check size={16} /> {selectedMcc ? 'Update MCC' : 'Save MCC Center'}
                 </button>
@@ -1585,7 +1585,7 @@ export default function Admin() {
       {/* MCC Delete Confirmation Modal */}
       {mccToDelete && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-2 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-[120] overscroll-contain animate-in fade-in duration-200">
-          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-primary/15 w-full max-w-sm min-w-0 max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-sm min-w-0 max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-3 text-error">
               <AlertTriangle size={22} className="shrink-0" />
               <h3 className="text-lg font-black">Delete MCC Center</h3>
@@ -1593,12 +1593,12 @@ export default function Admin() {
             <p className="text-sm text-on-surface-variant mb-5">
               Are you sure you want to permanently delete <span className="font-bold text-on-surface">{mccToDelete.name}</span>? This action cannot be undone.
             </p>
-            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-3 border-t border-primary/15">
+            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-3 border-t border-neutral-200">
               <button
                 type="button"
                 onClick={() => setMccToDelete(null)}
                 disabled={isDeletingMcc}
-                className="w-full sm:flex-1 py-2.5 rounded-lg border border-primary/15 font-bold text-xs text-on-surface-variant hover:bg-primary/[0.04] transition-colors"
+                className="w-full sm:flex-1 py-2.5 rounded-lg border border-neutral-200 font-bold text-xs text-on-surface-variant hover:bg-neutral-50 transition-colors"
               >
                 Cancel
               </button>
@@ -1646,7 +1646,7 @@ export default function Admin() {
               </div>
 
               <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
-                <button type="button" onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-primary/15 rounded-lg hover:bg-primary/[0.04]">Cancel</button>
+                <button type="button" onClick={() => { setIsAddingDriver(false); setSelectedDriver(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
                 <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3 rounded-lg font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
                   <Check size={16} /> {selectedDriver ? 'Update Driver' : 'Save Driver'}
                 </button>
@@ -1661,7 +1661,7 @@ export default function Admin() {
               <div
                 key={mcc.id}
                 onClick={() => setSelectedMcc(mcc)}
-                className="bg-white p-6 rounded-xl border border-primary/15 shadow-sm space-y-4 group relative cursor-pointer hover:border-primary/40 hover:shadow-md transition-all"
+                className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm space-y-4 group relative cursor-pointer hover:border-primary/40 hover:shadow-md transition-all"
               >
                 <div className="flex justify-between items-start gap-2">
                   <div className="min-w-0">
@@ -1683,7 +1683,7 @@ export default function Admin() {
                           setSelectedMcc(mcc);
                         }}
                         title="Edit MCC"
-                        className="p-1.5 bg-primary/[0.06] text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                        className="p-1.5 bg-neutral-100 text-primary hover:bg-neutral-200 rounded-lg transition-colors"
                       >
                         <Edit2 size={14} />
                       </button>
@@ -1694,7 +1694,7 @@ export default function Admin() {
                           setMccToDelete(mcc);
                         }}
                         title="Delete MCC"
-                        className="p-1.5 bg-primary/[0.06] text-error hover:bg-red-50 rounded-lg transition-colors"
+                        className="p-1.5 bg-neutral-100 text-error hover:bg-red-50 rounded-lg transition-colors"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1702,7 +1702,7 @@ export default function Admin() {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-primary/15 text-xs">
+                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-neutral-200 text-xs">
                   <div className="space-y-0.5">
                     <p className="text-on-surface-variant font-semibold text-[11px]">Manager</p>
                     <p className="font-medium truncate">{mcc.manager || '---'}</p>
@@ -1723,7 +1723,7 @@ export default function Admin() {
               </div>
             ))}
             {filteredMccs.length === 0 && (
-              <div className="lg:col-span-3 py-20 text-center bg-primary/[0.03] rounded-xl border border-primary/15">
+              <div className="lg:col-span-3 py-20 text-center bg-white rounded-xl border border-neutral-200">
                 <Search size={40} className="mx-auto mb-4 text-on-surface-variant opacity-30" />
                 <p className="text-on-surface-variant font-medium">No MCCs found matching your search.</p>
               </div>
@@ -1741,20 +1741,20 @@ export default function Admin() {
             </button>
           </div>
           {isAddingDriver && (
-            <form onSubmit={handleAddDriver} className="bg-white p-6 rounded-xl border border-primary/15 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4">
-              <input placeholder="Driver Name" value={driverForm.name} onChange={e => setDriverForm({...driverForm, name: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
-              <input placeholder="Phone" value={driverForm.phone} onChange={e => setDriverForm({...driverForm, phone: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
-              <input placeholder="Tanker Reg No" value={driverForm.tankerReg} onChange={e => setDriverForm({...driverForm, tankerReg: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
+            <form onSubmit={handleAddDriver} className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4">
+              <input placeholder="Driver Name" value={driverForm.name} onChange={e => setDriverForm({...driverForm, name: e.target.value})} className="bg-white border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Phone" value={driverForm.phone} onChange={e => setDriverForm({...driverForm, phone: e.target.value})} className="bg-white border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Tanker Reg No" value={driverForm.tankerReg} onChange={e => setDriverForm({...driverForm, tankerReg: e.target.value})} className="bg-white border border-neutral-200 rounded-lg p-2.5 text-sm" required />
               <div className="flex gap-2 md:col-span-3 justify-end">
-                <button type="button" onClick={() => setIsAddingDriver(false)} className="px-4 py-2 rounded-lg border border-primary/15 text-xs font-bold">Cancel</button>
+                <button type="button" onClick={() => setIsAddingDriver(false)} className="px-4 py-2 rounded-lg border border-neutral-200 text-xs font-bold">Cancel</button>
                 <button type="submit" className="bg-primary text-white px-6 py-2 rounded-lg font-bold text-xs">Save Driver</button>
               </div>
             </form>
           )}
-          <div className="bg-white rounded-xl border border-primary/15 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar-light">
             <table className="w-full text-left min-w-[540px]">
-              <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
+              <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] uppercase tracking-wider text-neutral-700 font-bold">
                 <tr>
                   <th className="px-6 py-3">Driver Name</th>
                   <th className="px-6 py-3">Phone</th>
@@ -1762,15 +1762,15 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-primary/10">
+              <tbody className="divide-y divide-neutral-100">
                 {drivers.map(driver => (
-                  <tr key={driver.id} className="hover:bg-primary/[0.03] transition-colors">
+                  <tr key={driver.id} className="hover:bg-neutral-50 transition-colors">
                     <td className="px-6 py-4 text-sm font-bold">{driver.name}</td>
                     <td className="px-6 py-4 text-sm tabular-nums">{driver.phone}</td>
                     <td className="px-6 py-4 text-sm font-medium text-primary">{driver.tankerReg}</td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => setSelectedDriver(driver)} className="p-1 text-primary hover:bg-primary/[0.06] rounded"><Edit2 size={16} /></button>
+                        <button onClick={() => setSelectedDriver(driver)} className="p-1 text-primary hover:bg-neutral-100 rounded"><Edit2 size={16} /></button>
                         <button onClick={() => handleDeleteDriver(driver.id)} className="p-1 text-error hover:bg-red-50 rounded"><Trash2 size={16} /></button>
                       </div>
                     </td>
@@ -1859,7 +1859,7 @@ export default function Admin() {
                 <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                   {mccs.map(mcc => (
-                    <label key={mcc.id} className="flex items-center gap-2 p-2.5 bg-primary/[0.03] rounded-lg cursor-pointer hover:bg-primary/[0.06] transition-all border border-primary/15 min-w-0">
+                    <label key={mcc.id} className="flex items-center gap-2 p-2.5 bg-neutral-50 rounded-lg cursor-pointer hover:bg-neutral-100 transition-all border border-neutral-200 min-w-0">
                       <input 
                         type="checkbox" 
                         checked={selectedSeller ? (selectedSeller.mccIds || []).includes(mcc.id) : (sellerForm.mccIds || []).includes(mcc.id)}
@@ -1877,7 +1877,7 @@ export default function Admin() {
                             setSellerForm({...sellerForm, mccIds: ids});
                           }
                         }}
-                        className="rounded border-primary/25 text-primary shrink-0"
+                        className="rounded border-neutral-300 text-primary shrink-0"
                       />
                       <span className="text-xs font-bold truncate">{mcc.name}</span>
                     </label>
@@ -1885,8 +1885,8 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
-                <button type="button" onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-primary/15 hover:bg-primary/[0.04] rounded-lg transition-all">Cancel</button>
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
+                <button type="button" onClick={() => { setIsAddingSeller(false); setSelectedSeller(null); }} className="w-full sm:flex-1 py-3 font-bold text-xs text-on-surface-variant border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-all">Cancel</button>
                 <button type="submit" className="w-full sm:flex-[2] bg-primary text-white py-3 rounded-lg font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2">
                   <Check size={16} /> {selectedSeller ? 'Update Supplier' : 'Save Supplier'}
                 </button>
@@ -1903,25 +1903,25 @@ export default function Admin() {
                     handleMergeSellers(norahs[0].id, norahs[1].id);
                   }
                 }}
-                className="bg-white border border-primary/15 hover:border-primary/40 text-primary px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
+                className="bg-white border border-neutral-200 hover:border-primary/40 text-primary px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
               >
                 <Users size={14} /> Merge Norah Alfred (Sellers)
               </button>
             )}
           </div>
           {isAddingSeller && (
-            <form onSubmit={handleAddSeller} className="bg-white p-6 rounded-xl border border-primary/15 shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <input placeholder="Seller Name" value={sellerForm.name} onChange={e => setSellerForm({...sellerForm, name: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
-              <input placeholder="Phone" value={sellerForm.phone} onChange={e => setSellerForm({...sellerForm, phone: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
-              <input placeholder="Location" value={sellerForm.location} onChange={e => setSellerForm({...sellerForm, location: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm" required />
-              <select value={sellerForm.category} onChange={e => setSellerForm({...sellerForm, category: e.target.value})} className="bg-white border border-primary/15 rounded-lg p-2.5 text-sm">
+            <form onSubmit={handleAddSeller} className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <input placeholder="Seller Name" value={sellerForm.name} onChange={e => setSellerForm({...sellerForm, name: e.target.value})} className="bg-white border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Phone" value={sellerForm.phone} onChange={e => setSellerForm({...sellerForm, phone: e.target.value})} className="bg-white border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+              <input placeholder="Location" value={sellerForm.location} onChange={e => setSellerForm({...sellerForm, location: e.target.value})} className="bg-white border border-neutral-200 rounded-lg p-2.5 text-sm" required />
+              <select value={sellerForm.category} onChange={e => setSellerForm({...sellerForm, category: e.target.value})} className="bg-white border border-neutral-200 rounded-lg p-2.5 text-sm">
                 <option value="Farmer">Farmer</option>
                 <option value="Group">Group</option>
                 <option value="Agent">Agent</option>
               </select>
               <div className="space-y-1 lg:col-span-3">
                 <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 p-3 bg-primary/[0.03] rounded-lg border border-primary/15">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 p-3 bg-neutral-50 rounded-lg border border-neutral-200">
                   {mccs.map(mcc => (
                     <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1 rounded">
                       <input 
@@ -1941,15 +1941,15 @@ export default function Admin() {
                 </div>
               </div>
               <div className="flex gap-2 lg:col-span-3 justify-end">
-                <button type="button" onClick={() => setIsAddingSeller(false)} className="px-4 py-2 rounded-lg border border-primary/15 text-xs font-bold">Cancel</button>
+                <button type="button" onClick={() => setIsAddingSeller(false)} className="px-4 py-2 rounded-lg border border-neutral-200 text-xs font-bold">Cancel</button>
                 <button type="submit" className="bg-primary text-white px-6 py-2 rounded-lg font-bold text-xs">Save Seller</button>
               </div>
             </form>
           )}
-          <div className="bg-white rounded-xl border border-primary/15 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar-light">
             <table className="w-full text-left min-w-[640px]">
-              <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
+              <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] uppercase tracking-wider text-neutral-700 font-bold">
                 <tr>
                   <th className="px-6 py-3 w-16">S/N</th>
                   <th className="px-6 py-3">Seller Name</th>
@@ -1959,12 +1959,12 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-primary/10">
+              <tbody className="divide-y divide-neutral-100">
                 {paginatedSellers.map((seller, index) => (
                   <tr 
                     key={seller.id} 
                     onClick={() => setSelectedSeller(seller)}
-                    className="hover:bg-primary/[0.03] transition-colors cursor-pointer group"
+                    className="hover:bg-neutral-50 transition-colors cursor-pointer group"
                   >
                     <td className="px-6 py-4 text-xs font-medium text-on-surface-variant tabular-nums">
                       {(sellerPage - 1) * pageSize + index + 1}
@@ -1974,7 +1974,7 @@ export default function Admin() {
                     <td className="px-6 py-4 text-sm">
                       <div className="flex flex-wrap gap-1">
                         {seller.mccIds?.map((id: string) => (
-                          <span key={id} className="text-[11px] bg-primary/[0.06] border border-primary/15 text-on-surface px-2 py-0.5 rounded-md font-semibold">
+                          <span key={id} className="text-[11px] bg-neutral-50 border border-neutral-200 text-on-surface px-2 py-0.5 rounded-md font-semibold">
                             {mccs.find(m => m.id === id)?.name || id}
                           </span>
                         ))}
@@ -1996,7 +1996,7 @@ export default function Admin() {
                             e.stopPropagation();
                             setSelectedSeller(seller);
                           }} 
-                          className="p-1 text-primary hover:bg-primary/[0.06] rounded"
+                          className="p-1 text-primary hover:bg-neutral-100 rounded"
                         >
                           <Edit2 size={16} />
                         </button>
@@ -2014,7 +2014,7 @@ export default function Admin() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-primary/[0.03] font-bold border-t border-primary/15">
+              <tfoot className="bg-neutral-50 font-bold border-t border-neutral-200">
                 <tr>
                   <td colSpan={3} className="px-6 py-4 text-xs uppercase tracking-wider text-on-surface-variant">Grand Totals</td>
                   <td colSpan={3} className="px-6 py-4 text-right text-sm text-primary tabular-nums">
@@ -2028,7 +2028,7 @@ export default function Admin() {
 
           {/* Seller Pagination */}
           {filteredSellers.length > pageSize && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-primary/15 rounded-xl shadow-sm">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-white border border-neutral-200 rounded-xl shadow-sm">
               <p className="text-xs text-on-surface-variant text-center sm:text-left tabular-nums">
                 Showing <span className="font-bold text-on-surface">{(sellerPage - 1) * pageSize + 1}</span> to <span className="font-bold text-on-surface">{Math.min(sellerPage * pageSize, filteredSellers.length)}</span> of <span className="font-bold text-on-surface">{filteredSellers.length}</span> sellers
               </p>
@@ -2036,7 +2036,7 @@ export default function Admin() {
                 <button 
                   disabled={sellerPage === 1}
                   onClick={() => setSellerPage(p => p - 1)}
-                  className="p-2 rounded-lg border border-primary/15 disabled:opacity-30 hover:bg-primary/[0.04] transition-colors"
+                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -2047,7 +2047,7 @@ export default function Admin() {
                       onClick={() => setSellerPage(i + 1)}
                       className={cn(
                         "w-8 h-8 rounded-lg text-xs font-bold tabular-nums transition-all",
-                        sellerPage === i + 1 ? "bg-primary text-white shadow-sm" : "hover:bg-primary/[0.06] text-on-surface-variant"
+                        sellerPage === i + 1 ? "bg-primary text-white shadow-sm" : "hover:bg-neutral-100 text-on-surface-variant"
                       )}
                     >
                       {i + 1}
@@ -2057,7 +2057,7 @@ export default function Admin() {
                 <button 
                   disabled={sellerPage * pageSize >= filteredSellers.length}
                   onClick={() => setSellerPage(p => p + 1)}
-                  className="p-2 rounded-lg border border-primary/15 disabled:opacity-30 hover:bg-primary/[0.04] transition-colors"
+                  className="p-2 rounded-lg border border-neutral-200 disabled:opacity-30 hover:bg-neutral-50 transition-colors"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -2070,10 +2070,10 @@ export default function Admin() {
       {/* User Edit Modal */}
       {selectedUser && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="glass-surface rounded-t-2xl sm:rounded-xl border border-primary/20 w-full max-w-lg min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-primary/15 shrink-0">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-lg min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
               <h2 className="text-base sm:text-lg font-bold break-words">Edit User Details</h2>
-              <button onClick={() => setSelectedUser(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-primary/5 rounded-lg shrink-0"><X size={20} /></button>
+              <button onClick={() => setSelectedUser(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdateUser} className="space-y-3.5 sm:space-y-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pr-0.5 sm:pr-2 custom-scrollbar">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
@@ -2123,7 +2123,7 @@ export default function Admin() {
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-primary/[0.03] border border-primary/15 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
                   {mccs.map(mcc => (
                     <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
                       <input 
@@ -2228,7 +2228,7 @@ export default function Admin() {
                 <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-2">
                   <BarChart3 size={14} /> Custom Dashboard Widgets
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-primary/[0.03] border border-primary/15 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
                   {widgets.map(widget => (
                     <label key={widget} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
                       <input 
@@ -2255,8 +2255,8 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div className="pt-3 sm:pt-4 border-t border-primary/15 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 sticky bottom-0 bg-white pb-2">
-                <button type="button" onClick={() => setSelectedUser(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-primary/15 rounded-lg hover:bg-primary/[0.04]">Cancel</button>
+              <div className="pt-3 sm:pt-4 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 sticky bottom-0 bg-white pb-2">
+                <button type="button" onClick={() => setSelectedUser(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
                 <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">Save Changes</button>
               </div>
             </form>
@@ -2269,10 +2269,10 @@ export default function Admin() {
       {/* Driver Edit Modal */}
       {selectedDriver && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-primary/15 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-primary/15 shrink-0">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
               <h2 className="text-base sm:text-lg font-bold break-words">Edit Driver Details</h2>
-              <button onClick={() => setSelectedDriver(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-primary/[0.06] rounded-lg shrink-0"><X size={20} /></button>
+              <button onClick={() => setSelectedDriver(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdateDriver} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5">
               <div className="space-y-1 min-w-0">
@@ -2280,7 +2280,7 @@ export default function Admin() {
                 <input 
                   value={selectedDriver.name} 
                   onChange={e => setSelectedDriver({...selectedDriver, name: e.target.value})}
-                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
@@ -2289,7 +2289,7 @@ export default function Admin() {
                 <input 
                   value={selectedDriver.phone} 
                   onChange={e => setSelectedDriver({...selectedDriver, phone: e.target.value})}
-                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
@@ -2298,12 +2298,12 @@ export default function Admin() {
                 <input 
                   value={selectedDriver.tankerReg} 
                   onChange={e => setSelectedDriver({...selectedDriver, tankerReg: e.target.value})}
-                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
-              <div className="pt-3 sm:pt-4 border-t border-primary/15 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
-                <button type="button" onClick={() => setSelectedDriver(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-primary/15 rounded-lg hover:bg-primary/[0.04]">Cancel</button>
+              <div className="pt-3 sm:pt-4 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setSelectedDriver(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
                 <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">Save Changes</button>
               </div>
             </form>
@@ -2314,10 +2314,10 @@ export default function Admin() {
       {/* Seller Edit Modal */}
       {selectedSeller && (
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center p-1.5 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-4 z-50 overscroll-contain">
-          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-primary/15 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-primary/15 shrink-0">
+          <div className="bg-white rounded-t-2xl sm:rounded-xl border border-neutral-200 w-full max-w-md min-w-0 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center gap-2 pb-3 mb-4 border-b border-neutral-200 shrink-0">
               <h2 className="text-base sm:text-lg font-bold break-words">Edit Seller Details</h2>
-              <button onClick={() => setSelectedSeller(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-primary/[0.06] rounded-lg shrink-0"><X size={20} /></button>
+              <button onClick={() => setSelectedSeller(null)} className="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-neutral-100 rounded-lg shrink-0"><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdateSeller} className="space-y-3.5 sm:space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 pr-0.5">
               <div className="space-y-1 min-w-0">
@@ -2325,7 +2325,7 @@ export default function Admin() {
                 <input 
                   value={selectedSeller.name} 
                   onChange={e => setSelectedSeller({...selectedSeller, name: e.target.value})}
-                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
@@ -2334,7 +2334,7 @@ export default function Admin() {
                 <input 
                   value={selectedSeller.phone} 
                   onChange={e => setSelectedSeller({...selectedSeller, phone: e.target.value})}
-                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
@@ -2343,13 +2343,13 @@ export default function Admin() {
                 <input 
                   value={selectedSeller.location} 
                   onChange={e => setSelectedSeller({...selectedSeller, location: e.target.value})}
-                  className="w-full min-w-0 bg-white border border-primary/15 rounded-lg p-2.5 text-sm"
+                  className="w-full min-w-0 bg-white border border-neutral-200 rounded-lg p-2.5 text-sm"
                   required
                 />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-on-surface-variant">MCC Assignments</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-primary/[0.03] border border-primary/15 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-neutral-50 border border-neutral-200 rounded-lg">
                   {mccs.map(mcc => (
                     <label key={mcc.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-white p-1.5 rounded min-w-0">
                       <input 
@@ -2380,8 +2380,8 @@ export default function Admin() {
                 />
                 <label className="text-sm font-bold">Active Status</label>
               </div>
-              <div className="pt-3 sm:pt-4 border-t border-primary/15 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
-                <button type="button" onClick={() => setSelectedSeller(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-primary/15 rounded-lg hover:bg-primary/[0.04]">Cancel</button>
+              <div className="pt-3 sm:pt-4 border-t border-neutral-200 flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+                <button type="button" onClick={() => setSelectedSeller(null)} className="w-full sm:flex-1 px-4 py-2.5 font-bold text-xs text-on-surface-variant border border-neutral-200 rounded-lg hover:bg-neutral-50">Cancel</button>
                 <button type="submit" className="w-full sm:flex-1 bg-primary text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm">Save Changes</button>
               </div>
             </form>
@@ -2392,9 +2392,9 @@ export default function Admin() {
       {/* Wholesale Inquiries Management */}
       {activeTab === 'inquiries' && (
         <div className="space-y-4">
-          <div className="bg-white p-6 rounded-xl border border-primary/20 border-t-4 border-t-primary shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white p-6 rounded-xl border border-neutral-200 border-t-4 border-t-primary shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-primary/10 border border-primary/20 rounded-lg text-primary">
+              <div className="p-3 bg-neutral-100 border border-neutral-200 rounded-lg text-primary">
                 <PackageCheck size={22} />
               </div>
               <div>
@@ -2407,9 +2407,9 @@ export default function Admin() {
             </span>
           </div>
 
-          <div className="bg-white rounded-xl border border-primary/15 shadow-sm overflow-x-auto">
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
+              <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] uppercase tracking-wider text-neutral-700 font-bold">
                 <tr>
                   <th className="px-6 py-3">Business &amp; Contact</th>
                   <th className="px-6 py-3">Phone / Email</th>
@@ -2419,9 +2419,9 @@ export default function Admin() {
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-primary/10">
+              <tbody className="divide-y divide-neutral-100">
                 {inquiries.map(inq => (
-                  <tr key={inq.id} className="hover:bg-primary/[0.03] transition-colors">
+                  <tr key={inq.id} className="hover:bg-neutral-50 transition-colors">
                     <td className="px-6 py-4">
                       <p className="text-sm font-bold">{inq.businessName}</p>
                       <p className="text-xs text-on-surface-variant">{inq.contactName}</p>
@@ -2477,7 +2477,7 @@ export default function Admin() {
         <form onSubmit={handleSaveHomepage} className="space-y-6">
           <div className="bg-white p-6 rounded-xl border border-primary/15 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-primary/[0.06] border border-primary/15 rounded-lg text-primary">
+              <div className="p-3 bg-neutral-100 border border-neutral-200 rounded-lg text-primary">
                 <Globe size={24} />
               </div>
               <div>
@@ -2505,7 +2505,7 @@ export default function Admin() {
               <div
                 role="group"
                 aria-label="Homepage language version editor"
-                className="inline-flex items-center p-1 rounded-lg bg-primary/[0.05] border border-primary/20"
+                className="inline-flex items-center p-1 rounded-lg bg-neutral-100 border border-neutral-200"
               >
                 <button
                   type="button"
@@ -2534,7 +2534,7 @@ export default function Admin() {
               </div>
               <Link
                 to={homepageEditLang === 'sw' ? '/?lang=sw' : '/?lang=en'}
-                className="px-4 py-2.5 rounded-lg bg-white border border-primary/15 hover:bg-primary/[0.04] text-on-surface font-bold text-xs flex items-center gap-2 transition-colors"
+                className="px-4 py-2.5 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-on-surface font-bold text-xs flex items-center gap-2 transition-colors"
               >
                 <ExternalLink size={14} />
                 Preview {homepageEditLang === 'sw' ? 'Swahili' : 'English'}
@@ -2655,12 +2655,12 @@ export default function Admin() {
                     className={cn(
                       'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border cursor-pointer select-none transition-all',
                       isDragging
-                        ? 'opacity-45 scale-[0.99] border-primary/50 bg-primary/[0.03]'
+                        ? 'opacity-45 scale-[0.99] border-primary/50 bg-neutral-50'
                         : isDragOver
-                        ? 'border-primary ring-2 ring-primary/30 bg-primary/[0.03] shadow-sm'
+                        ? 'border-primary ring-2 ring-primary/30 bg-neutral-50 shadow-sm'
                         : sec.enabled
-                        ? 'bg-primary/[0.03] border-primary/15 hover:border-primary/40 hover:bg-white'
-                        : 'bg-primary/[0.03] border-primary/15 opacity-75 hover:border-primary/30'
+                        ? 'bg-white border-neutral-200 hover:border-primary/40 hover:bg-neutral-50'
+                        : 'bg-neutral-50 border-neutral-200 opacity-75 hover:border-primary/30'
                     )}
                   >
                     <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -2754,7 +2754,7 @@ export default function Admin() {
                   onClick={e => e.stopPropagation()}
                 >
                   {/* Modal Header */}
-                  <div className="px-4 py-3.5 sm:px-6 sm:py-5 border-b border-primary/15 flex items-center justify-between gap-2 sm:gap-4 bg-primary/[0.03] shrink-0">
+                  <div className="px-4 py-3.5 sm:px-6 sm:py-5 border-b border-neutral-200 flex items-center justify-between gap-2 sm:gap-4 bg-white shrink-0">
                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                       <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-primary text-white text-xs sm:text-sm font-black flex items-center justify-center shrink-0 tabular-nums">
                         {modalIdx + 1}
@@ -2764,7 +2764,7 @@ export default function Admin() {
                           <h2 className="text-sm sm:text-xl font-black tracking-tight text-on-surface break-words">
                             {activeSec.label}
                           </h2>
-                          <span className="text-[11px] font-mono text-on-surface-variant bg-white px-2 py-0.5 rounded border border-primary/15">
+                          <span className="text-[11px] font-mono text-on-surface-variant bg-neutral-50 px-2 py-0.5 rounded border border-neutral-200">
                             #{activeSec.id}
                           </span>
                           <span
@@ -2784,7 +2784,7 @@ export default function Admin() {
                       <div
                         role="group"
                         aria-label="Edit language version"
-                        className="inline-flex items-center p-0.5 rounded-lg bg-white border border-primary/20"
+                        className="inline-flex items-center p-0.5 rounded-lg bg-white border border-neutral-200"
                       >
                         <button
                           type="button"
@@ -2810,7 +2810,7 @@ export default function Admin() {
                       <button
                         type="button"
                         onClick={() => setActiveSectionModalId(null)}
-                        className="p-2 text-on-surface-variant hover:text-on-surface hover:bg-primary/10 rounded-lg transition-colors shrink-0"
+                        className="p-2 text-on-surface-variant hover:text-on-surface hover:bg-neutral-100 rounded-lg transition-colors shrink-0"
                         aria-label="Close section editor"
                       >
                         <X size={20} />
@@ -2820,7 +2820,7 @@ export default function Admin() {
 
                   {/* Modal Scrollable Body */}
                   <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 custom-scrollbar">
-                    <div className="px-3.5 py-2.5 rounded-xl bg-primary/[0.04] border border-primary/15 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="px-3.5 py-2.5 rounded-xl bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-bold text-on-surface">
                         Editing Language Version:{' '}
                         <span className="text-primary font-black">
@@ -2967,7 +2967,7 @@ export default function Admin() {
                                     Edit Rate
                                   </button>
                                 </div>
-                                <div className="w-full px-3.5 py-2.5 bg-primary/[0.03] border border-primary/15 rounded-lg text-sm font-black text-primary flex items-center justify-between tabular-nums">
+                                <div className="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-sm font-black text-primary flex items-center justify-between tabular-nums">
                                   <span>TSh {formatNumber(settings.milkPrice, 0)} / Litre</span>
                                   <span className="text-[11px] font-bold text-on-surface-variant">
                                     Auto-Synced
@@ -3258,19 +3258,19 @@ export default function Admin() {
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                               {(farmersCopy.steps || []).map((step, sIdx) => (
-                                <div key={step.id || sIdx} className="p-3.5 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-2.5">
+                                <div key={step.id || sIdx} className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
                                       <input
                                         type="text"
                                         value={step.stepNumber}
                                         onChange={e => handleUpdateFarmerStep(sIdx, 'stepNumber', e.target.value)}
-                                        className="w-12 px-2 py-1 bg-white rounded-lg text-xs font-black border border-primary/15"
+                                        className="w-12 px-2 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                       />
                                       <select
                                         value={step.accentTone}
                                         onChange={e => handleUpdateFarmerStep(sIdx, 'accentTone', e.target.value)}
-                                        className="px-2 py-1 bg-white rounded-lg text-[11px] font-bold border border-primary/15"
+                                        className="px-2 py-1 bg-white rounded-lg text-[11px] font-bold border border-neutral-200"
                                       >
                                         <option value="red">Red</option>
                                         <option value="green">Green</option>
@@ -3280,7 +3280,7 @@ export default function Admin() {
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteFarmerStep(sIdx)}
-                                      className="p-1.5 rounded-lg bg-white border border-primary/15 text-error hover:bg-red-50"
+                                      className="p-1.5 rounded-lg bg-white border border-neutral-200 text-error hover:bg-red-50"
                                       title="Delete card"
                                     >
                                       <Trash2 size={13} />
@@ -3291,20 +3291,20 @@ export default function Admin() {
                                     value={step.metaText}
                                     onChange={e => handleUpdateFarmerStep(sIdx, 'metaText', e.target.value)}
                                     placeholder="Right badge text"
-                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-[11px] font-semibold border border-primary/15"
+                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-[11px] font-semibold border border-neutral-200"
                                   />
                                   <input
                                     type="text"
                                     value={step.title}
                                     onChange={e => handleUpdateFarmerStep(sIdx, 'title', e.target.value)}
                                     placeholder="Step title"
-                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-black border border-primary/15"
+                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                   />
                                   <textarea
                                     rows={3}
                                     value={step.description}
                                     onChange={e => handleUpdateFarmerStep(sIdx, 'description', e.target.value)}
-                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-medium border border-primary/15 resize-none"
+                                    className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-medium border border-neutral-200 resize-none"
                                   />
                                 </div>
                               ))}
@@ -3312,7 +3312,7 @@ export default function Admin() {
                           </div>
 
                           {/* MCC Directory CRUD */}
-                          <div className="pt-4 border-t border-primary/15 space-y-3">
+                          <div className="pt-4 border-t border-neutral-200 space-y-3">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                               <div>
                                 <h4 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
@@ -3326,7 +3326,7 @@ export default function Admin() {
                                 <button
                                   type="button"
                                   onClick={() => syncPublicDirectory()}
-                                  className="px-3 py-2 rounded-lg bg-white border border-primary/15 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5"
+                                  className="px-3 py-2 rounded-lg bg-white border border-neutral-200 hover:border-primary/40 text-primary text-xs font-bold inline-flex items-center gap-1.5"
                                 >
                                   <RefreshCw size={13} /> Sync Directory
                                 </button>
@@ -3344,7 +3344,7 @@ export default function Admin() {
                               {mccs.map(mcc => (
                                 <div
                                   key={mcc.id}
-                                  className="p-3.5 rounded-xl bg-primary/[0.03] border border-primary/15 flex items-center justify-between gap-3"
+                                  className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 flex items-center justify-between gap-3"
                                 >
                                   <div className="min-w-0">
                                     <p className="text-xs font-black text-on-surface truncate">{mcc.name}</p>
@@ -3356,7 +3356,7 @@ export default function Admin() {
                                     <select
                                       value={mcc.status || 'Active'}
                                       onChange={e => handleUpdateMccField(mcc.id, 'status', e.target.value)}
-                                      className="px-2 py-1 rounded-lg bg-white text-[11px] font-bold border border-primary/15"
+                                      className="px-2 py-1 rounded-lg bg-white text-[11px] font-bold border border-neutral-200"
                                     >
                                       <option value="Active">Active</option>
                                       <option value="Coming Soon">Coming Soon</option>
@@ -3366,7 +3366,7 @@ export default function Admin() {
                                       type="button"
                                       onClick={() => setSelectedMcc(mcc)}
                                       title="Edit MCC"
-                                      className="p-1.5 rounded-lg bg-white border border-primary/15 text-primary hover:bg-primary/[0.04]"
+                                      className="p-1.5 rounded-lg bg-white border border-neutral-200 text-primary hover:bg-neutral-50"
                                     >
                                       <Edit2 size={13} />
                                     </button>
@@ -3419,14 +3419,14 @@ export default function Admin() {
                             </button>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-primary/[0.03] border border-primary/15">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-neutral-50 border border-neutral-200">
                             <div className="space-y-1 md:col-span-2">
                               <label className="text-xs font-semibold text-on-surface-variant">Section Eyebrow</label>
                               <input
                                 type="text"
                                 value={staffCopy.eyebrow || ''}
                                 onChange={e => updateHomepageContent('staff', prev => ({ ...prev, eyebrow: e.target.value }))}
-                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-primary/15"
+                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-bold border border-neutral-200"
                               />
                             </div>
                             <div className="space-y-1">
@@ -3441,7 +3441,7 @@ export default function Admin() {
                                   const secs = Math.max(1.5, Math.min(15, Number(e.target.value) || 3.8));
                                   updateHomepageContent('staff', prev => ({ ...prev, slideIntervalMs: Math.round(secs * 1000) }));
                                 }}
-                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-primary/15 tabular-nums"
+                                className="w-full px-3 py-2 bg-white rounded-lg text-xs font-black border border-neutral-200 tabular-nums"
                               />
                             </div>
                           </div>
@@ -3472,7 +3472,7 @@ export default function Admin() {
 
                             <div className="space-y-4">
                               {staffSlides.map((slide, sIdx, sArr) => (
-                                <div key={slide.id || sIdx} className="p-4 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-3">
+                                <div key={slide.id || sIdx} className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div className="flex items-center gap-3 min-w-0">
                                       <img
@@ -3612,7 +3612,7 @@ export default function Admin() {
                                           placeholder="preset:cooling-tanks or https://..."
                                           className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-primary/15"
                                         />
-                                        <label className="px-3 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-primary/[0.04] border border-primary/15 cursor-pointer shrink-0 inline-flex items-center gap-1">
+                                        <label className="px-3 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-neutral-50 border border-neutral-200 cursor-pointer shrink-0 inline-flex items-center gap-1">
                                           <Upload size={13} /> Upload
                                           <input
                                             type="file"
@@ -3677,7 +3677,7 @@ export default function Admin() {
                       return (
                       <div className="space-y-5">
                         {/* Slider Timing & CTA Controls */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-primary/[0.03] border border-primary/15">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-neutral-50 border border-neutral-200">
                           <div className="space-y-1">
                             <label className="text-xs font-semibold text-on-surface-variant">Auto-Slide Interval (Seconds)</label>
                             <input
@@ -3747,8 +3747,8 @@ export default function Admin() {
                               className={cn(
                                 'p-4 sm:p-5 rounded-xl border space-y-4 transition-all',
                                 prod.active !== false
-                                  ? 'bg-primary/[0.03] border-primary/15'
-                                  : 'bg-primary/[0.03] border-primary/15 opacity-75'
+                                  ? 'bg-white border-neutral-200'
+                                  : 'bg-neutral-50 border-neutral-200 opacity-75'
                               )}
                             >
                               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -4003,7 +4003,7 @@ export default function Admin() {
                                       className="w-full px-3 py-2 bg-white rounded-lg text-xs font-medium border border-primary/15"
                                     />
                                     <label
-                                      className="px-2.5 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-primary/[0.04] border border-primary/15 cursor-pointer shrink-0 inline-flex items-center gap-1"
+                                      className="px-2.5 py-2 bg-white rounded-lg text-xs font-bold text-primary hover:bg-neutral-50 border border-neutral-200 cursor-pointer shrink-0 inline-flex items-center gap-1"
                                       title="Upload custom product photo"
                                     >
                                       <Upload size={13} />
@@ -4020,7 +4020,7 @@ export default function Admin() {
                             </div>
                           ))}
                           {(settings.products || []).length === 0 && (
-                            <div className="p-8 rounded-xl bg-primary/[0.03] border border-primary/15 text-center space-y-2">
+                            <div className="p-8 rounded-xl bg-neutral-50 border border-neutral-200 text-center space-y-2">
                               <p className="text-sm font-bold text-on-surface-variant">No products in catalog yet.</p>
                               <button
                                 type="button"
@@ -4148,7 +4148,7 @@ export default function Admin() {
                             <div className="space-y-2 pt-2">
                               <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Recent Inquiries</p>
                               {inquiries.slice(0, 3).map(inq => (
-                                <div key={inq.id} className="p-3 rounded-lg bg-primary/[0.03] border border-primary/15 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div key={inq.id} className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                                   <div>
                                     <span className="font-black text-on-surface">{inq.businessName}</span>
                                     <span className="text-on-surface-variant"> · {inq.productFocus} · {inq.phoneOrEmail}</span>
@@ -4217,13 +4217,13 @@ export default function Admin() {
 
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {/* Active Farmers */}
-                            <div className="p-4 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-2.5">
+                            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <input
                                   type="text"
                                   value={impactCopy.farmersLabel || ''}
                                   onChange={e => updateHomepageContent('impact', prev => ({ ...prev, farmersLabel: e.target.value }))}
-                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-primary/15"
+                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                 />
                                 <ToggleSwitch
                                   size="sm"
@@ -4240,7 +4240,7 @@ export default function Admin() {
                                   }
                                 />
                               </div>
-                              <div className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
+                              <div className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
                                 <span>{formatNumber(liveFarmers, 0)}+</span>
                                 <span className="text-[11px] font-bold text-green-700">Live DB</span>
                               </div>
@@ -4248,18 +4248,18 @@ export default function Admin() {
                                 rows={2}
                                 value={impactCopy.farmersDesc || ''}
                                 onChange={e => updateHomepageContent('impact', prev => ({ ...prev, farmersDesc: e.target.value }))}
-                                className="w-full px-2.5 py-1.5 bg-white border border-primary/15 rounded-lg text-[11px] font-medium resize-none"
+                                className="w-full px-2.5 py-1.5 bg-white border border-neutral-200 rounded-lg text-[11px] font-medium resize-none"
                               />
                             </div>
 
                             {/* Collection Centers */}
-                            <div className="p-4 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-2.5">
+                            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <input
                                   type="text"
                                   value={impactCopy.mccsLabel || ''}
                                   onChange={e => updateHomepageContent('impact', prev => ({ ...prev, mccsLabel: e.target.value }))}
-                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-primary/15"
+                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                 />
                                 <ToggleSwitch
                                   size="sm"
@@ -4276,7 +4276,7 @@ export default function Admin() {
                                   }
                                 />
                               </div>
-                              <div className="w-full px-3 py-2 bg-white border border-primary/15 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
+                              <div className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-base font-black text-primary flex items-center justify-between tabular-nums">
                                 <span>{formatNumber(liveMccs, 0)}</span>
                                 <span className="text-[11px] font-bold text-green-700">Live DB</span>
                               </div>
@@ -4284,18 +4284,18 @@ export default function Admin() {
                                 rows={2}
                                 value={impactCopy.mccsDesc || ''}
                                 onChange={e => updateHomepageContent('impact', prev => ({ ...prev, mccsDesc: e.target.value }))}
-                                className="w-full px-2.5 py-1.5 bg-white border border-primary/15 rounded-lg text-[11px] font-medium resize-none"
+                                className="w-full px-2.5 py-1.5 bg-white border border-neutral-200 rounded-lg text-[11px] font-medium resize-none"
                               />
                             </div>
 
                             {/* Liters Processed Daily at HQ */}
-                            <div className="p-4 rounded-xl bg-primary/[0.03] border border-primary/15 space-y-2.5">
+                            <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <input
                                   type="text"
                                   value={impactCopy.litersLabel || ''}
                                   onChange={e => updateHomepageContent('impact', prev => ({ ...prev, litersLabel: e.target.value }))}
-                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-primary/15"
+                                  className="w-full px-2.5 py-1 bg-white rounded-lg text-xs font-black border border-neutral-200"
                                 />
                                 <ToggleSwitch
                                   size="sm"
@@ -4384,7 +4384,7 @@ export default function Admin() {
                   </div>
 
                   {/* Modal Footer */}
-                  <div className="p-4 sm:p-5 border-t border-primary/15 bg-primary/[0.03] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+                  <div className="p-4 sm:p-5 border-t border-neutral-200 bg-neutral-50 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
                     <span className="text-xs text-on-surface-variant font-medium hidden sm:inline">
                       Changes are saved directly to the live Jamukaya database.
                     </span>
@@ -4392,7 +4392,7 @@ export default function Admin() {
                       <button
                         type="button"
                         onClick={() => setActiveSectionModalId(null)}
-                        className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-white border border-primary/15 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors text-center"
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-white border border-neutral-200 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-colors text-center"
                       >
                         Cancel
                       </button>
@@ -4417,9 +4417,9 @@ export default function Admin() {
       {/* Dedicated System Settings Function */}
       {activeTab === 'settings' && (
         <div className="space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-primary/15 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-primary/[0.06] border border-primary/15 rounded-lg text-primary">
+              <div className="p-3 bg-neutral-100 border border-neutral-200 rounded-lg text-primary">
                 <Settings size={24} />
               </div>
               <div>
@@ -4689,26 +4689,26 @@ export default function Admin() {
                 <div className="max-h-[500px] overflow-y-auto space-y-3 pr-2 custom-scrollbar-light">
                   <h4 className="text-xs font-bold uppercase text-on-surface-variant tracking-wider">Page Visibility</h4>
                   {pages.map(page => (
-                    <label key={page} className="flex items-center justify-between p-3 bg-primary/[0.03] border border-primary/15 rounded-lg cursor-pointer hover:bg-primary/[0.05]">
+                    <label key={page} className="flex items-center justify-between p-3 bg-white border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-50">
                       <span className="text-xs font-bold">{page}</span>
                       <input 
                         type="checkbox" 
                         checked={!!rolePermissions[selectedRoleForPerms]?.pages?.[page]}
                         onChange={() => togglePermission(selectedRoleForPerms, 'pages', page)}
-                        className="rounded border-primary/25 text-primary"
+                        className="rounded border-neutral-300 text-primary"
                       />
                     </label>
                   ))}
 
                   <h4 className="text-xs font-bold uppercase text-on-surface-variant tracking-wider mt-6">Dashboard Functions</h4>
                   {widgets.map(widget => (
-                    <label key={widget} className="flex items-center justify-between p-3 bg-primary/[0.03] border border-primary/15 rounded-lg cursor-pointer hover:bg-primary/[0.05]">
+                    <label key={widget} className="flex items-center justify-between p-3 bg-white border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-50">
                       <span className="text-xs font-bold">{widget}</span>
                       <input 
                         type="checkbox" 
                         checked={!!rolePermissions[selectedRoleForPerms]?.dashboard?.[widget]}
                         onChange={() => togglePermission(selectedRoleForPerms, 'dashboard', widget)}
-                        className="rounded border-primary/25 text-primary"
+                        className="rounded border-neutral-300 text-primary"
                       />
                     </label>
                   ))}

@@ -28,24 +28,23 @@ import {
   BarChart3,
   Calendar,
   Truck,
-  CheckCircle2
+  CheckCircle2,
+  BadgeCheck
 } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
-import { format, startOfDay, subDays, subMonths, startOfWeek, startOfMonth, eachDayOfInterval, isSameDay, isSameWeek, isSameMonth } from 'date-fns';
+import { format, startOfDay, subDays, startOfWeek, startOfMonth, eachDayOfInterval, eachMonthOfInterval, isSameMonth } from 'date-fns';
 import { safeFormat, getTanzaniaTodayStr, getTanzaniaDate, getSystemStartDate, parseTanzaniaDate } from '../lib/dateUtils';
 import { DateInput } from '../components/DateInput';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { 
-  BarChart, 
-  Bar, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer,
-  Cell,
   AreaChart,
-  Area
+  Area,
+  Legend
 } from 'recharts';
 
 interface Stats {
@@ -102,55 +101,49 @@ export default function Dashboard() {
   const [endDate, setEndDate] = useState<string>(getTanzaniaTodayStr());
   const [loading, setLoading] = useState(true);
   const { settings: globalSettings } = useSettings();
+  const [closures, setClosures] = useState<any[]>([]);
+
+  const handleStartDateChange = (val: string) => {
+    setTimeframe('custom');
+    setStartDate(val);
+    if (val && endDate && val > endDate) {
+      setEndDate(val);
+    }
+  };
+
+  const handleEndDateChange = (val: string) => {
+    setTimeframe('custom');
+    setEndDate(val);
+    if (val && startDate && val < startDate) {
+      setStartDate(val);
+    }
+  };
 
   const todayStr = getTanzaniaTodayStr();
 
-  const todayStats = useMemo(() => {
-    const todayEntries = allEntries.filter(e => e.date === todayStr);
-    let litres = 0;
-    let paid = 0;
-    let unpaid = 0;
-    
-    todayEntries.forEach(e => {
-      const qty = Number(e.quantity) || 0;
-      const price = Number(e.pricePerUnit) || 0;
-      const amount = Number(e.amount) || (qty * price);
-      litres += qty;
-      if (e.status === 'PAID') paid += amount;
-      else unpaid += amount;
-    });
-    
-    return { litres, paid, unpaid };
-  }, [allEntries, todayStr]);
-
   const filteredStatsByTimeframe = useMemo(() => {
-    const now = new Date();
-    let start: Date | null = null;
-    let end: Date | null = null;
+    let rangeStartStr = startDate;
+    let rangeEndStr = endDate || todayStr;
 
-    if (timeframe === 'daily') start = startOfDay(now);
-    else if (timeframe === 'weekly') {
-      start = startOfWeek(now, { weekStartsOn: 1 }); 
+    if (timeframe === 'daily') {
+      rangeStartStr = todayStr;
+      rangeEndStr = todayStr;
+    } else if (timeframe === 'weekly') {
+      rangeStartStr = format(startOfWeek(getTanzaniaDate(), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+      rangeEndStr = todayStr;
+    } else if (timeframe === 'monthly') {
+      rangeStartStr = format(startOfMonth(getTanzaniaDate()), 'yyyy-MM-dd');
+      rangeEndStr = todayStr;
+    } else if (timeframe === 'all') {
+      rangeStartStr = '';
+      rangeEndStr = '';
     }
-    else if (timeframe === 'monthly') start = startOfMonth(now);
-    else if (timeframe === 'custom') {
-      if (startDate) {
-        start = new Date(startDate);
-        start.setHours(0, 0, 0, 0);
-      }
-      if (endDate) {
-        end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-      }
-    }
-    else start = null;
 
     const filtered = allEntries.filter(e => {
-      const itemDate = new Date(e.date);
-      let matches = true;
-      if (start) matches = matches && itemDate >= start;
-      if (end) matches = matches && itemDate <= end;
-      return matches;
+      const d = String(e.date || '');
+      if (rangeStartStr && d < rangeStartStr) return false;
+      if (rangeEndStr && d > rangeEndStr) return false;
+      return true;
     });
     
     let litres = 0;
@@ -167,7 +160,7 @@ export default function Dashboard() {
     });
     
     return { litres, paid, unpaid };
-  }, [allEntries, timeframe, startDate, endDate]);
+  }, [allEntries, timeframe, startDate, endDate, todayStr]);
 
   const isGlobalViewer = profile && ['Super User', 'Admin', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Supervisor', 'Manager', 'Director'].includes(effectiveRole as string);
 
@@ -196,6 +189,9 @@ export default function Dashboard() {
       setLoading(false);
     }
 
+    const qStart = !endDate || startDate <= endDate ? startDate : endDate;
+    const qEnd = !startDate || endDate >= startDate ? endDate : startDate;
+
     // Fetch Sellers for names and count
     let sellersQuery = query(collection(db, 'sellers'));
     if (!isGlobalViewer) {
@@ -219,16 +215,16 @@ export default function Dashboard() {
 
     const mccNames = mccIds.map(id => mccs.find(m => m.id === id)?.name).filter(Boolean);
     const queryIds = [...mccIds, ...mccNames];
-    let allTankersQuery = query(collection(db, 'truck_qa'), where('date', '>=', startDate), where('date', '<=', endDate));
+    let allTankersQuery = query(collection(db, 'truck_qa'), where('date', '>=', qStart), where('date', '<=', qEnd));
     if (!isGlobalViewer) {
       if (canQuery) {
-        allTankersQuery = query(collection(db, 'truck_qa'), where('mccId', 'in', queryIds.slice(0, 10)), where('date', '>=', startDate), where('date', '<=', endDate));
+        allTankersQuery = query(collection(db, 'truck_qa'), where('mccId', 'in', queryIds.slice(0, 10)), where('date', '>=', qStart), where('date', '<=', qEnd));
       }
     } else if (selectedMccId !== 'all') {
       const mccName = mccs.find(m => m.id === selectedMccId)?.name;
       const qIds = [selectedMccId];
       if (mccName) qIds.push(mccName);
-      allTankersQuery = query(collection(db, 'truck_qa'), where('mccId', 'in', qIds), where('date', '>=', startDate), where('date', '<=', endDate));
+      allTankersQuery = query(collection(db, 'truck_qa'), where('mccId', 'in', qIds), where('date', '>=', qStart), where('date', '<=', qEnd));
     }
 
     const unsubscribeAllTankers = onSnapshot(allTankersQuery, (snapshot) => {
@@ -249,16 +245,16 @@ export default function Dashboard() {
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'truck_qa'));
 
     // Recent Tankers Query
-    let tankerQuery = query(collection(db, 'truck_qa'), where('date', '>=', startDate), where('date', '<=', endDate), orderBy('date', 'desc'), limit(5));
+    let tankerQuery = query(collection(db, 'truck_qa'), where('date', '>=', qStart), where('date', '<=', qEnd), orderBy('date', 'desc'), limit(5));
     if (!isGlobalViewer) {
       if (canQuery) {
-        tankerQuery = query(collection(db, 'truck_qa'), where('mccId', 'in', queryIds.slice(0, 10)), where('date', '>=', startDate), where('date', '<=', endDate), orderBy('date', 'desc'), limit(5));
+        tankerQuery = query(collection(db, 'truck_qa'), where('mccId', 'in', queryIds.slice(0, 10)), where('date', '>=', qStart), where('date', '<=', qEnd), orderBy('date', 'desc'), limit(5));
       }
     } else if (selectedMccId !== 'all') {
       const mccName = mccs.find(m => m.id === selectedMccId)?.name;
       const qIds = [selectedMccId];
       if (mccName) qIds.push(mccName);
-      tankerQuery = query(collection(db, 'truck_qa'), where('mccId', 'in', qIds), where('date', '>=', startDate), where('date', '<=', endDate), orderBy('date', 'desc'), limit(5));
+      tankerQuery = query(collection(db, 'truck_qa'), where('mccId', 'in', qIds), where('date', '>=', qStart), where('date', '<=', qEnd), orderBy('date', 'desc'), limit(5));
     }
 
     const unsubscribeTankers = onSnapshot(tankerQuery, (snapshot) => {
@@ -266,13 +262,13 @@ export default function Dashboard() {
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'truck_qa'));
 
     // Daily Register Query (Merged for Stats and Balance)
-    let registerQuery = query(collection(db, 'daily_register'), where('date', '>=', startDate), where('date', '<=', endDate));
+    let registerQuery = query(collection(db, 'daily_register'), where('date', '>=', qStart), where('date', '<=', qEnd));
     if (!isGlobalViewer) {
       if (canQuery) {
-        registerQuery = query(collection(db, 'daily_register'), where('mccId', 'in', mccIds), where('date', '>=', startDate), where('date', '<=', endDate));
+        registerQuery = query(collection(db, 'daily_register'), where('mccId', 'in', mccIds), where('date', '>=', qStart), where('date', '<=', qEnd));
       }
     } else if (selectedMccId !== 'all') {
-      registerQuery = query(collection(db, 'daily_register'), where('mccId', '==', selectedMccId), where('date', '>=', startDate), where('date', '<=', endDate));
+      registerQuery = query(collection(db, 'daily_register'), where('mccId', '==', selectedMccId), where('date', '>=', qStart), where('date', '<=', qEnd));
     }
 
     let unsubscribeRegister = () => {};
@@ -325,17 +321,17 @@ export default function Dashboard() {
     }
 
     // Money Received and Expenses
-    let moneyQuery = query(collection(db, 'money_received'), where('date', '>=', startDate), where('date', '<=', endDate));
-    let expensesQuery = query(collection(db, 'expenses'), where('date', '>=', startDate), where('date', '<=', endDate));
+    let moneyQuery = query(collection(db, 'money_received'), where('date', '>=', qStart), where('date', '<=', qEnd));
+    let expensesQuery = query(collection(db, 'expenses'), where('date', '>=', qStart), where('date', '<=', qEnd));
     
     if (!isGlobalViewer) {
       if (canQuery) {
-        moneyQuery = query(collection(db, 'money_received'), where('mccId', 'in', mccIds), where('date', '>=', startDate), where('date', '<=', endDate));
-        expensesQuery = query(collection(db, 'expenses'), where('mccId', 'in', mccIds), where('date', '>=', startDate), where('date', '<=', endDate));
+        moneyQuery = query(collection(db, 'money_received'), where('mccId', 'in', mccIds), where('date', '>=', qStart), where('date', '<=', qEnd));
+        expensesQuery = query(collection(db, 'expenses'), where('mccId', 'in', mccIds), where('date', '>=', qStart), where('date', '<=', qEnd));
       }
     } else if (selectedMccId !== 'all') {
-      moneyQuery = query(collection(db, 'money_received'), where('mccId', '==', selectedMccId), where('date', '>=', startDate), where('date', '<=', endDate));
-      expensesQuery = query(collection(db, 'expenses'), where('mccId', '==', selectedMccId), where('date', '>=', startDate), where('date', '<=', endDate));
+      moneyQuery = query(collection(db, 'money_received'), where('mccId', '==', selectedMccId), where('date', '>=', qStart), where('date', '<=', qEnd));
+      expensesQuery = query(collection(db, 'expenses'), where('mccId', '==', selectedMccId), where('date', '>=', qStart), where('date', '<=', qEnd));
     }
 
     let unsubscribeMoney = () => {};
@@ -354,13 +350,13 @@ export default function Dashboard() {
     }
 
     // Milk Cans Query
-    let cansQuery = query(collection(db, 'milk_cans'), where('dateIssued', '>=', startDate), where('dateIssued', '<=', endDate));
+    let cansQuery = query(collection(db, 'milk_cans'), where('dateIssued', '>=', qStart), where('dateIssued', '<=', qEnd));
     if (!isGlobalViewer) {
       if (canQuery) {
-        cansQuery = query(collection(db, 'milk_cans'), where('mccId', 'in', mccIds), where('dateIssued', '>=', startDate), where('dateIssued', '<=', endDate));
+        cansQuery = query(collection(db, 'milk_cans'), where('mccId', 'in', mccIds), where('dateIssued', '>=', qStart), where('dateIssued', '<=', qEnd));
       }
     } else if (selectedMccId !== 'all') {
-      cansQuery = query(collection(db, 'milk_cans'), where('mccId', '==', selectedMccId), where('dateIssued', '>=', startDate), where('dateIssued', '<=', endDate));
+      cansQuery = query(collection(db, 'milk_cans'), where('mccId', '==', selectedMccId), where('dateIssued', '>=', qStart), where('dateIssued', '<=', qEnd));
     }
 
     let unsubscribeCans = () => {};
@@ -378,18 +374,18 @@ export default function Dashboard() {
     }
 
     // Rejects Query
-    let rejectsQuery = query(collection(db, 'rejects'), where('date', '>=', startDate), where('date', '<=', endDate));
+    let rejectsQuery = query(collection(db, 'rejects'), where('date', '>=', qStart), where('date', '<=', qEnd));
     if (!isGlobalViewer) {
       if (canQuery) {
         const mccNames = mccIds.map(id => mccs.find(m => m.id === id)?.name).filter(Boolean);
         const queryIds = [...mccIds, ...mccNames];
-        rejectsQuery = query(collection(db, 'rejects'), where('mccId', 'in', queryIds.slice(0, 10)), where('date', '>=', startDate), where('date', '<=', endDate));
+        rejectsQuery = query(collection(db, 'rejects'), where('mccId', 'in', queryIds.slice(0, 10)), where('date', '>=', qStart), where('date', '<=', qEnd));
       }
     } else if (selectedMccId !== 'all') {
       const mccName = mccs.find(m => m.id === selectedMccId)?.name;
       const queryIds = [selectedMccId];
       if (mccName) queryIds.push(mccName);
-      rejectsQuery = query(collection(db, 'rejects'), where('mccId', 'in', queryIds), where('date', '>=', startDate), where('date', '<=', endDate));
+      rejectsQuery = query(collection(db, 'rejects'), where('mccId', 'in', queryIds), where('date', '>=', qStart), where('date', '<=', qEnd));
     }
 
     let unsubscribeRejects = () => {};
@@ -403,6 +399,21 @@ export default function Dashboard() {
       }, (error) => handleFirestoreError(error, OperationType.LIST, 'rejects'));
     }
 
+    // Daily Collection Closures Query
+    let closuresQuery = query(collection(db, 'daily_closures'), where('date', '>=', qStart), where('date', '<=', qEnd));
+    if (!isGlobalViewer && canQuery) {
+      closuresQuery = query(collection(db, 'daily_closures'), where('mccId', 'in', mccIds.slice(0, 10)), where('date', '>=', qStart), where('date', '<=', qEnd));
+    } else if (selectedMccId !== 'all') {
+      closuresQuery = query(collection(db, 'daily_closures'), where('mccId', '==', selectedMccId), where('date', '>=', qStart), where('date', '<=', qEnd));
+    }
+
+    let unsubscribeClosures = () => {};
+    if (canQuery) {
+      unsubscribeClosures = onSnapshot(closuresQuery, (snapshot) => {
+        setClosures(snapshot.docs.map(d => ({ id: d.id, ...d.data() })));
+      }, (error) => handleFirestoreError(error, OperationType.LIST, 'daily_closures'));
+    }
+
     return () => {
       unsubscribeSellers();
       unsubscribeAllTankers();
@@ -412,18 +423,30 @@ export default function Dashboard() {
       unsubscribeExpenses();
       unsubscribeCans();
       unsubscribeRejects();
+      unsubscribeClosures();
     };
   }, [profile, selectedMccId, mccs, isGlobalViewer, startDate, endDate]);
+
+  const targetClosureDate = startDate === endDate ? startDate : todayStr;
+  const overviewCollectionEnded = useMemo(() => {
+    const dayClosures = closures.filter((c) => c.date === targetClosureDate && c.ended === true);
+    if (dayClosures.length === 0) return false;
+    if (selectedMccId !== 'all') return dayClosures.some((c) => c.mccId === selectedMccId);
+    const activeMccs = mccs.filter((m) => !m.status || m.status === 'Active');
+    const scopedMccs = isGlobalViewer
+      ? (activeMccs.length > 0 ? activeMccs : mccs)
+      : mccs.filter((m) => profile?.mccIds?.includes(m.id));
+    if (scopedMccs.length === 0) return dayClosures.length > 0;
+    return scopedMccs.every((m) => dayClosures.some((c) => c.mccId === m.id));
+  }, [closures, targetClosureDate, selectedMccId, mccs, isGlobalViewer, profile?.mccIds]);
 
   const chartData = useMemo(() => {
     if (allEntries.length === 0) return [];
 
-    const now = new Date();
-    let data: any[] = [];
-
     // Pre-process entries into a map for faster lookup: [date][mccId]
     const entriesByDateAndMcc = new Map<string, Map<string, number>>();
     allEntries.forEach(e => {
+      if (!e.date) return;
       if (!entriesByDateAndMcc.has(e.date)) {
         entriesByDateAndMcc.set(e.date, new Map());
       }
@@ -433,111 +456,67 @@ export default function Dashboard() {
     });
 
     const getMccDataForDate = (dateStr: string) => {
-      const mccData: any = {};
+      const mccData: Record<string, number> = {};
       const mccMap = entriesByDateAndMcc.get(dateStr);
       let total = 0;
-      
+
       mccs.forEach(mcc => {
-        // Check for both ID and Name to be safe (historical reasons)
         const val = (mccMap?.get(mcc.id) || 0) + (mccMap?.get(mcc.name) || 0);
-        mccData[mcc.name] = val;
+        mccData[mcc.name] = Number(val.toFixed(2));
         total += val;
       });
-      return { mccData, total };
+      return { mccData, total: Number(total.toFixed(2)) };
     };
 
-    if (timeframe === 'daily' || timeframe === 'custom') {
-      let start = subDays(now, 6);
-      let end = now;
+    const rawStart = startDate ? parseTanzaniaDate(startDate) : subDays(getTanzaniaDate(), 6);
+    const rawEnd = endDate ? parseTanzaniaDate(endDate) : getTanzaniaDate();
+    const safeStart = startOfDay(rawStart <= rawEnd ? rawStart : rawEnd);
+    const safeEnd = startOfDay(rawEnd >= rawStart ? rawEnd : rawStart);
 
-      if (timeframe === 'custom') {
-        if (startDate) start = new Date(startDate);
-        if (endDate) end = new Date(endDate);
-      }
-
-      const days = eachDayOfInterval({
-        start: startOfDay(start),
-        end: startOfDay(end)
-      });
-
-      const chartDays = days.slice(-31);
-
-      data = chartDays.map(day => {
-        const dayStr = format(day, 'yyyy-MM-dd');
-        const { mccData, total } = getMccDataForDate(dayStr);
-        
-        return {
-          name: timeframe === 'custom' && days.length > 10 ? format(day, 'dd/MM') : format(day, 'EEE'),
-          ...mccData,
-          total,
-          fullDate: format(day, 'dd/MM/yyyy')
-        };
-      });
-    } else if (timeframe === 'weekly') {
-      // Weekly grouping
-      for (let i = 3; i >= 0; i--) {
-        const weekStart = startOfWeek(subDays(now, i * 7));
-        const weekEnd = startOfDay(new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000));
-        
-        let weekTotal = 0;
-        const weekMccData: any = {};
-        mccs.forEach(mcc => weekMccData[mcc.name] = 0);
-
-        // Iterate through entries in this week
-        allEntries.forEach(e => {
-          const eDate = new Date(e.date);
-          if (eDate >= weekStart && eDate <= weekEnd) {
-            const qty = Number(e.quantity) || 0;
-            weekTotal += qty;
-            const mcc = mccs.find(m => m.id === e.mccId || m.name === e.mccId);
-            if (mcc) {
-              weekMccData[mcc.name] += qty;
-            }
-          }
-        });
-
-        data.push({
-          name: `Wk ${4-i}`,
-          ...weekMccData,
-          total: weekTotal,
-          fullDate: `Week of ${format(weekStart, 'dd/MM/yyyy')}`
-        });
-      }
-    } else if (timeframe === 'monthly' || timeframe === 'all') {
-      const systemStart = startOfMonth(parseTanzaniaDate(getSystemStartDate()));
-      const monthsToShow = timeframe === 'all' ? 12 : 6;
-      for (let i = monthsToShow - 1; i >= 0; i--) {
-        const monthStart = startOfMonth(subMonths(now, i));
-        if (monthStart < systemStart) continue; // Don't show months prior to system development (March this year)
-        
+    if (timeframe === 'all') {
+      const months = eachMonthOfInterval({ start: startOfMonth(safeStart), end: startOfMonth(safeEnd) });
+      return months.map((monthStart) => {
         let monthTotal = 0;
-        const monthMccData: any = {};
-        mccs.forEach(mcc => monthMccData[mcc.name] = 0);
+        const monthMccData: Record<string, number> = {};
+        mccs.forEach((mcc) => {
+          monthMccData[mcc.name] = 0;
+        });
 
-        allEntries.forEach(e => {
-          if (isSameMonth(new Date(e.date), monthStart)) {
+        allEntries.forEach((e) => {
+          if (!e.date) return;
+          if (isSameMonth(parseTanzaniaDate(e.date), monthStart)) {
             const qty = Number(e.quantity) || 0;
             monthTotal += qty;
-            const mcc = mccs.find(m => m.id === e.mccId || m.name === e.mccId);
+            const mcc = mccs.find((m) => m.id === e.mccId || m.name === e.mccId);
             if (mcc) {
-              monthMccData[mcc.name] += qty;
+              monthMccData[mcc.name] = Number((monthMccData[mcc.name] + qty).toFixed(2));
             }
           }
         });
-        
-        // Only push if there's data or within the last 6 months to keep chart meaningful
-        if (monthTotal > 0 || i < 6) {
-          data.push({
-            name: format(monthStart, 'MMM'),
-            ...monthMccData,
-            total: monthTotal,
-            fullDate: format(monthStart, 'MMMM yyyy')
-          });
-        }
-      }
+
+        return {
+          name: format(monthStart, 'MMM yy'),
+          ...monthMccData,
+          total: Number(monthTotal.toFixed(2)),
+          fullDate: format(monthStart, 'MMMM yyyy'),
+        };
+      });
     }
 
-    return data;
+    const days = eachDayOfInterval({ start: safeStart, end: safeEnd });
+    const chartDays = days.slice(-31);
+
+    return chartDays.map((day) => {
+      const dayStr = format(day, 'yyyy-MM-dd');
+      const { mccData, total } = getMccDataForDate(dayStr);
+
+      return {
+        name: chartDays.length <= 7 ? format(day, 'EEE dd/MM') : format(day, 'dd/MM'),
+        ...mccData,
+        total,
+        fullDate: format(day, 'dd MMM yyyy'),
+      };
+    });
   }, [allEntries, timeframe, mccs, startDate, endDate]);
 
 
@@ -593,102 +572,106 @@ export default function Dashboard() {
           <LiquidPillLoader size="lg" label="Loading dashboard overview..." />
         </div>
       )}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="text-3xl md:text-4xl font-black tracking-tight text-on-surface">Dashboard Overview</h1>
           <p className="text-on-surface-variant font-medium text-sm">{globalSettings?.systemName || 'Real-time performance metrics for Jambo MCC'}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-wrap items-end gap-2.5 w-full xl:w-auto">
           {isGlobalViewer && (
             <select 
               value={selectedMccId} 
               onChange={e => setSelectedMccId(e.target.value)}
-              className="w-full sm:w-auto bg-white border border-primary/20 rounded-lg px-4 py-2 text-sm font-bold shadow-sm focus:ring-2 focus:ring-primary/20 outline-none h-10"
+              className="w-full sm:w-auto bg-white border border-neutral-200 rounded-lg px-4 py-2 text-sm font-bold shadow-sm focus:ring-2 focus:ring-primary/20 outline-none h-10 sm:h-11"
             >
               <option value="all">All MCCs</option>
               {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
             </select>
           )}
           
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <div className="flex flex-wrap items-center bg-white border border-primary/20 p-1 rounded-lg w-full sm:w-auto gap-0.5 shadow-sm">
-              {(['daily', 'weekly', 'monthly', 'all', 'custom'] as const).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => {
+          <div className="flex flex-wrap items-center bg-white border border-neutral-200 p-1 rounded-lg w-full sm:w-auto gap-0.5 shadow-sm">
+            {(['daily', 'weekly', 'monthly', 'all', 'custom'] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => {
                   setTimeframe(t);
                   if (t === 'all') {
-                    setStartDate(getSystemStartDate()); // System inception March this year
+                    setStartDate(getSystemStartDate());
                     setEndDate(getTanzaniaTodayStr());
                   } else if (t === 'daily') {
-                     setStartDate(getTanzaniaTodayStr());
-                     setEndDate(getTanzaniaTodayStr());
+                    setStartDate(getTanzaniaTodayStr());
+                    setEndDate(getTanzaniaTodayStr());
                   } else if (t === 'weekly') {
-                     setStartDate(format(startOfWeek(getTanzaniaDate()), 'yyyy-MM-dd'));
-                     setEndDate(getTanzaniaTodayStr());
+                    setStartDate(format(startOfWeek(getTanzaniaDate(), { weekStartsOn: 1 }), 'yyyy-MM-dd'));
+                    setEndDate(getTanzaniaTodayStr());
                   } else if (t === 'monthly') {
-                     setStartDate(format(startOfMonth(getTanzaniaDate()), 'yyyy-MM-dd'));
-                     setEndDate(getTanzaniaTodayStr());
+                    setStartDate(format(startOfMonth(getTanzaniaDate()), 'yyyy-MM-dd'));
+                    setEndDate(getTanzaniaTodayStr());
                   }
                 }}
-                  className={cn(
-                    "px-3 sm:px-4 py-1.5 text-xs font-bold rounded-md transition-all capitalize",
-                    timeframe === t ? "bg-primary text-white shadow-sm" : "text-on-surface-variant hover:text-primary hover:bg-primary/5"
-                  )}
-                >
-                  {t === 'all' ? 'All Time' : t}
-                </button>
-              ))}
-            </div>
+                className={cn(
+                  "px-3 py-1.5 text-xs font-bold rounded-md transition-all capitalize cursor-pointer",
+                  timeframe === t ? "bg-primary text-white shadow-sm" : "text-on-surface-variant hover:text-primary hover:bg-neutral-50"
+                )}
+              >
+                {t === 'all' ? 'All Time' : t}
+              </button>
+            ))}
+          </div>
 
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 glass-surface bg-white/95 p-1 rounded-lg border border-primary/20 w-full sm:w-auto">
-              <DateInput 
-                value={startDate} 
-                onChange={val => {
-                  setStartDate(val);
-                  setTimeframe('custom');
-                }}
-                label="From"
-                className="flex-1 min-w-[125px] sm:flex-none"
-              />
-              <div className="hidden sm:block w-px h-8 bg-primary/15 self-end mb-1"></div>
-              <DateInput 
-                value={endDate} 
-                onChange={val => {
-                  setEndDate(val);
-                  setTimeframe('custom');
-                }}
-                label="To"
-                className="flex-1 min-w-[125px] sm:flex-none"
-              />
-            </div>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white p-1.5 sm:p-1 rounded-lg border border-neutral-200 shadow-sm w-full sm:w-auto">
+            <DateInput 
+              value={startDate} 
+              onChange={handleStartDateChange}
+              max={endDate || undefined}
+              label="From"
+              className="flex-1 min-w-[144px] sm:flex-none"
+            />
+            <div className="hidden sm:block w-px h-8 bg-neutral-200 self-end mb-1"></div>
+            <DateInput 
+              value={endDate} 
+              onChange={handleEndDateChange}
+              min={startDate || undefined}
+              label="To"
+              className="flex-1 min-w-[144px] sm:flex-none"
+            />
           </div>
         </div>
       </div>
 
       {/* Summary Section */}
-      <div className="bg-white p-5 sm:p-6 rounded-xl sm:rounded-2xl border border-primary/20 border-t-4 border-t-primary shadow-sm">
-        <div className="flex items-center gap-3 mb-5 pb-4 border-b border-primary/15">
-          <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-xl text-primary">
-            <Calendar size={20} />
+      <div className="bg-white p-5 sm:p-6 rounded-xl sm:rounded-2xl border border-neutral-200 border-t-4 border-t-primary shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-neutral-200">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-xl text-primary shrink-0">
+              <Calendar size={20} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-bold tracking-tight text-on-surface">
+                {timeframe === 'daily' ? 'Daily Sales Overview' : 
+                 timeframe === 'weekly' ? 'Weekly Sales Overview' : 
+                 timeframe === 'monthly' ? 'Monthly Sales Overview' : 
+                 timeframe === 'custom' ? 'Custom Period Overview' : 'All-Time Sales Overview'}
+              </h3>
+              <p className="text-xs text-on-surface-variant">
+                {timeframe === 'daily' ? `Today's collection summary (${safeFormat(todayStr)})` : 
+                 timeframe === 'custom' ? `Performance from ${safeFormat(startDate) || '?'} to ${safeFormat(endDate) || '?'}` :
+                 `Performance summary for ${timeframe}`}
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-base sm:text-lg font-bold tracking-tight text-on-surface">
-              {timeframe === 'daily' ? 'Daily Sales Overview' : 
-               timeframe === 'weekly' ? 'Weekly Sales Overview' : 
-               timeframe === 'monthly' ? 'Monthly Sales Overview' : 
-               timeframe === 'custom' ? 'Custom Period Overview' : 'All-Time Sales Overview'}
-            </h3>
-            <p className="text-xs text-on-surface-variant">
-              {timeframe === 'daily' ? `Today's collection summary (${safeFormat(todayStr)})` : 
-               timeframe === 'custom' ? `Performance from ${safeFormat(startDate) || '?'} to ${safeFormat(endDate) || '?'}` :
-               `Performance summary for ${timeframe}`}
-            </p>
-          </div>
+
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-semibold text-on-surface-variant leading-none mb-2">Total Liters</span>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xs font-semibold text-on-surface-variant leading-none">Total Liters</span>
+              {overviewCollectionEnded && (
+                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700" title="Verified Collection Ended">
+                  <BadgeCheck size={14} aria-label="Collection ended and verified" />
+                </span>
+              )}
+            </div>
             <span className="text-2xl sm:text-3xl font-black text-primary tracking-tight break-words tabular-nums">{formatNumber(filteredStatsByTimeframe.litres, 2, false, true)} L</span>
           </div>
           <div className="flex flex-col min-w-0">
@@ -703,26 +686,26 @@ export default function Dashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {statCards.filter(stat => !stat.hide).map((stat) => (
-          <div key={stat.name} className="glass-card bg-white p-5 rounded-xl border border-primary/15 shadow-sm hover:border-primary/40 transition-colors">
+          <div key={stat.name} className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm hover:border-primary/40 transition-colors min-w-0">
             <div className="flex items-center justify-between mb-3">
               <div className={cn("p-2.5 rounded-lg", stat.bg)}>
                 <stat.icon className={stat.color} size={18} />
               </div>
             </div>
             <p className="text-xs font-semibold text-on-surface-variant leading-snug mb-1">{stat.name}</p>
-            <p className={cn("text-xl font-black tracking-tight tabular-nums", stat.color)}>{stat.value}</p>
+            <p className={cn("text-lg sm:text-xl font-black tracking-tight break-words tabular-nums", stat.color)}>{stat.value}</p>
           </div>
         ))}
       </div>
 
       {/* Performance Chart */}
       {checkWidgetPerm('MCC Performance') && (
-        <div className="glass-surface bg-white p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-primary/20 shadow-sm">
+        <div className="bg-white p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-neutral-200 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-xl text-primary">
+              <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-xl text-primary shrink-0">
                 <BarChart3 size={20} />
               </div>
               <div>
@@ -732,13 +715,13 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="h-[240px] sm:h-[300px] min-h-[240px] w-full min-w-0">
+          <div className="h-[260px] sm:h-[320px] min-h-[260px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
-              <AreaChart data={chartData}>
+              <AreaChart data={chartData} margin={{ top: 12, right: 16, left: 8, bottom: 16 }}>
                 <defs>
                   {mccs.map((mcc, index) => (
                     <linearGradient key={mcc.id} id={`color-${mcc.id}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={MCC_COLORS[index % MCC_COLORS.length]} stopOpacity={0.1}/>
+                      <stop offset="5%" stopColor={MCC_COLORS[index % MCC_COLORS.length]} stopOpacity={0.14}/>
                       <stop offset="95%" stopColor={MCC_COLORS[index % MCC_COLORS.length]} stopOpacity={0}/>
                     </linearGradient>
                   ))}
@@ -751,22 +734,24 @@ export default function Dashboard() {
                 <XAxis 
                   dataKey="name" 
                   axisLine={false} 
-                  tickLine={false} 
+                  tickLine={false}
+                  minTickGap={16}
                   tick={{ fontSize: 10, fill: '#525252', fontWeight: 600 }}
                   dy={10}
                 />
                 <YAxis 
                   axisLine={false} 
-                  tickLine={false} 
+                  tickLine={false}
+                  width={56}
                   tick={{ fontSize: 10, fill: '#525252', fontWeight: 600 }}
-                  tickFormatter={(value) => `${value}L`}
+                  tickFormatter={(value) => value >= 1000 ? `${(value / 1000).toFixed(1)}k L` : `${value} L`}
                 />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: '#FFFFFF', 
                     borderRadius: '12px', 
                     border: '1px solid rgba(192,23,26,0.2)',
-                    boxShadow: '0 8px 20px -6px rgba(192,23,26,0.16)',
+                    boxShadow: '0 8px 20px -6px rgba(15,23,42,0.12)',
                     fontSize: '12px',
                     padding: '8px 12px'
                   }}
@@ -777,6 +762,7 @@ export default function Dashboard() {
                   }}
                   cursor={{ stroke: '#C0171A', strokeWidth: 1, strokeDasharray: '4 4' }}
                 />
+                <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 600, paddingTop: '12px' }} />
                 {selectedMccId === 'all' ? (
                   mccs.map((mcc, index) => (
                     <Area 
@@ -811,19 +797,19 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Activity */}
         {checkWidgetPerm('Recent Milk Intake') && (
-          <div className="lg:col-span-2 glass-surface bg-white rounded-xl sm:rounded-2xl border border-primary/20 shadow-sm overflow-hidden">
-            <div className="px-4 sm:px-6 py-4 border-b border-primary/15 flex items-center justify-between gap-2">
+          <div className="lg:col-span-2 bg-white rounded-xl sm:rounded-2xl border border-neutral-200 shadow-sm overflow-hidden">
+            <div className="px-4 sm:px-6 py-4 border-b border-neutral-200 flex items-center justify-between gap-2">
               <h3 className="font-bold text-base sm:text-lg tracking-tight text-on-surface">Recent Milk Intake</h3>
               <button 
                 onClick={() => navigate(`/daily-register?mccId=${selectedMccId}`)}
-                className="text-xs font-semibold text-primary hover:underline bg-primary/5 px-3 py-1.5 rounded-lg shrink-0"
+                className="text-xs font-semibold text-primary hover:underline bg-neutral-100 px-3 py-1.5 rounded-lg shrink-0 cursor-pointer"
               >
                 View All
               </button>
             </div>
             <div className="overflow-x-auto max-h-[400px] overflow-y-auto custom-scrollbar-light">
               <table className="w-full text-left min-w-[540px]">
-                <thead className="bg-primary/[0.06] border-b border-primary/20 text-xs uppercase tracking-wider text-[#98000b] font-bold">
+                <thead className="bg-neutral-50 border-b border-neutral-200 text-xs uppercase tracking-wider text-neutral-700 font-bold">
                   <tr>
                     <th className="px-4 sm:px-6 py-3">Date</th>
                     <th className="px-4 sm:px-6 py-3">Seller Name</th>
@@ -832,9 +818,9 @@ export default function Dashboard() {
                     <th className="px-4 sm:px-6 py-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-primary/10">
+                <tbody className="divide-y divide-neutral-200/80">
                   {recentEntries.map((entry) => (
-                    <tr key={entry.id} className="hover:bg-primary/[0.03] transition-colors">
+                    <tr key={entry.id} className="hover:bg-neutral-50 transition-colors">
                       <td className="px-4 sm:px-6 py-3.5 text-xs font-medium tabular-nums">{safeFormat(entry.date, 'dd/MM/yyyy')}</td>
                       <td className="px-4 sm:px-6 py-3.5 text-sm font-bold">
                         {entry.manualSellerName || sellers.find(s => s.id === entry.sellerId)?.name || entry.sellerId || 'Unknown'}
@@ -864,12 +850,12 @@ export default function Dashboard() {
 
         {/* MCC Status */}
         {checkWidgetPerm('MCC Network Status') && (
-          <div className="glass-surface bg-white rounded-xl sm:rounded-2xl border border-primary/20 shadow-sm p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-primary/15">
+          <div className="bg-white rounded-xl sm:rounded-2xl border border-neutral-200 shadow-sm p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-neutral-200">
               <h3 className="font-bold text-base sm:text-lg tracking-tight text-on-surface">Recent Tanker Movements</h3>
               <button 
                 onClick={() => navigate('/factory-intake')}
-                className="text-xs font-semibold text-primary hover:underline bg-primary/5 px-3 py-1 rounded-lg"
+                className="text-xs font-semibold text-primary hover:underline bg-neutral-100 px-3 py-1 rounded-lg cursor-pointer"
               >
                 Dispatches
               </button>

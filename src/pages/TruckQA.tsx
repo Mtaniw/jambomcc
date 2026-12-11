@@ -20,7 +20,7 @@ import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMoti
 import { Upload } from 'lucide-react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
 export default function TruckQA() {
@@ -220,11 +220,13 @@ export default function TruckQA() {
       setDrivers(list);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'drivers'));
 
-    let q = query(collection(db, 'truck_qa'), where('date', '>=', dateRange.start), where('date', '<=', dateRange.end));
+    const qStart = !dateRange.end || dateRange.start <= dateRange.end ? dateRange.start : dateRange.end;
+    const qEnd = !dateRange.start || dateRange.end >= dateRange.start ? dateRange.end : dateRange.start;
+    let q = query(collection(db, 'truck_qa'), where('date', '>=', qStart), where('date', '<=', qEnd));
     let canQuery = true;
     if (!isGlobalViewer) {
       if (profile.mccIds.length > 0) {
-        q = query(collection(db, 'truck_qa'), where('mccId', 'in', profile.mccIds), where('date', '>=', dateRange.start), where('date', '<=', dateRange.end));
+        q = query(collection(db, 'truck_qa'), where('mccId', 'in', profile.mccIds), where('date', '>=', qStart), where('date', '<=', qEnd));
       } else {
         canQuery = false;
         setRecords([]);
@@ -447,7 +449,7 @@ export default function TruckQA() {
       ['Neutralizers', rec.neutralizers || 'N/A', rec.neutralizers === 'Pass' ? 'Pass' : 'Fail'],
     ];
 
-    (doc as any).autoTable({
+    autoTable(doc, {
       startY: 88,
       head: [qaData[0]],
       body: qaData.slice(1),
@@ -455,8 +457,9 @@ export default function TruckQA() {
       headStyles: { fillColor: [0, 102, 204] },
     });
 
-    doc.text(`Quality Controller: ${rec.qualityController || rec.grader || 'N/A'}`, 14, (doc as any).lastAutoTable.finalY + 15);
-    doc.text(`Remarks: ${rec.remarks || 'None'}`, 14, (doc as any).lastAutoTable.finalY + 22);
+    const lastY = (doc as any).lastAutoTable?.finalY ?? 170;
+    doc.text(`Quality Controller: ${rec.qualityController || rec.grader || 'N/A'}`, 14, lastY + 15);
+    doc.text(`Remarks: ${rec.remarks || 'None'}`, 14, lastY + 22);
 
     doc.save(`QA_Report_${rec.truckReg}_${safeFormat(rec.date, 'dd-MM-yyyy')}.pdf`);
   };
@@ -481,7 +484,7 @@ export default function TruckQA() {
       rec.factoryStatus || 'In Transit'
     ]);
 
-    (doc as any).autoTable({
+    autoTable(doc, {
       startY: 40,
       head: [['#', 'Sent Date', 'Received Date', 'Truck', 'Driver', 'Loaded', 'Received', 'Diff', 'Temp', 'Status']],
       body: tableData,
@@ -534,7 +537,7 @@ export default function TruckQA() {
           formatNumber(rec.litresLoaded, 2, true, true),
           rec.factoryStatus || 'In Transit'
         ]);
-        (doc as any).autoTable({
+        autoTable(doc, {
           startY: 30,
           head: [['Sent Date', 'Received Date', 'Truck', 'Driver', 'Liters', 'Status']],
           body: tableData,
@@ -623,7 +626,7 @@ export default function TruckQA() {
       )}
 
       {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
-        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+        <div className="p-3 rounded-xl border border-neutral-200 bg-white text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
           {pageAccess.isReadOnly ? (
             <>
               <Eye size={15} className="text-primary shrink-0" />
@@ -655,7 +658,7 @@ export default function TruckQA() {
 
       {canRead && (
       <>
-      <div className="glass-surface bg-white/95 p-4 sm:p-5 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
+      <div className="glass-surface bg-white p-4 sm:p-5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
         <div className="w-full sm:flex-1 sm:min-w-[200px]">
           <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">Search Dispatch</label>
           <div className="relative">
@@ -664,7 +667,7 @@ export default function TruckQA() {
               placeholder="Search Truck Reg or Driver..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white border border-primary/15 rounded-lg text-xs h-10 transition-colors"
+              className="w-full pl-9 pr-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs h-10 transition-colors focus:border-primary focus:outline-none"
             />
           </div>
         </div>
@@ -674,7 +677,7 @@ export default function TruckQA() {
           <select 
             value={mccFilter} 
             onChange={e => setMccFilter(e.target.value)}
-            className="w-full px-3 py-1.5 bg-white border border-primary/15 rounded-lg text-xs font-semibold h-10 transition-colors"
+            className="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10 transition-colors"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -686,25 +689,33 @@ export default function TruckQA() {
           <select 
             value={sortOrder} 
             onChange={e => setSortOrder(e.target.value as any)}
-            className="w-full px-3 py-1.5 bg-white border border-primary/15 rounded-lg text-xs font-semibold h-10"
+            className="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10"
           >
             <option value="desc">Recent first</option>
             <option value="asc">Oldest first</option>
           </select>
         </div>
 
-        <div className="w-[calc(50%-0.375rem)] sm:w-36">
+        <div className="w-[calc(50%-0.375rem)] sm:w-44">
           <DateInput 
             value={dateRange.start} 
-            onChange={val => setDateRange(prev => ({ ...prev, start: val }))}
+            onChange={val => setDateRange(prev => ({
+              start: val,
+              end: val && prev.end && val > prev.end ? val : prev.end
+            }))}
+            max={dateRange.end || undefined}
             label="From"
           />
         </div>
 
-        <div className="w-[calc(50%-0.375rem)] sm:w-36">
+        <div className="w-[calc(50%-0.375rem)] sm:w-44">
           <DateInput 
             value={dateRange.end} 
-            onChange={val => setDateRange(prev => ({ ...prev, end: val }))}
+            onChange={val => setDateRange(prev => ({
+              start: val && prev.start && val < prev.start ? val : prev.start,
+              end: val
+            }))}
+            min={dateRange.start || undefined}
             label="To"
           />
         </div>
@@ -942,13 +953,13 @@ export default function TruckQA() {
 
       {canRead && (
       <>
-      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-x-auto custom-scrollbar-light">
+      <div className="glass-surface bg-white rounded-xl border border-neutral-200 shadow-sm overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left text-xs min-w-[800px]">
-          <thead className="bg-primary/[0.06] border-b border-primary/20 font-bold uppercase text-[11px] tracking-wider text-[#98000b]">
+          <thead className="bg-neutral-50 border-b border-neutral-200 font-bold uppercase text-[11px] tracking-wider text-neutral-700">
             <tr>
-              <th className="px-3 py-3 border-b border-primary/15 w-10 text-center">No.</th>
+              <th className="px-3 py-3 border-b border-neutral-200 w-10 text-center">No.</th>
               <th 
-                className="px-3 py-3 border-b border-primary/15 cursor-pointer hover:bg-primary/[0.06] transition-colors group"
+                className="px-3 py-3 border-b border-neutral-200 cursor-pointer hover:bg-neutral-100 transition-colors group"
                 onClick={() => handleSort('date')}
               >
                 <div className="flex items-center gap-1.5">
@@ -956,10 +967,10 @@ export default function TruckQA() {
                   <SortIcon field="date" />
                 </div>
               </th>
-              <th className="px-3 py-3 border-b border-primary/15">Truck</th>
-              <th className="px-3 py-3 border-b border-primary/15">MCC</th>
+              <th className="px-3 py-3 border-b border-neutral-200">Truck</th>
+              <th className="px-3 py-3 border-b border-neutral-200">MCC</th>
               <th 
-                className="px-3 py-3 border-b border-primary/15 cursor-pointer hover:bg-primary/[0.06] transition-colors group"
+                className="px-3 py-3 border-b border-neutral-200 cursor-pointer hover:bg-neutral-100 transition-colors group"
                 onClick={() => handleSort('litresLoaded')}
               >
                 <div className="flex items-center gap-1.5 text-right justify-end">
@@ -967,15 +978,15 @@ export default function TruckQA() {
                   <SortIcon field="litresLoaded" />
                 </div>
               </th>
-              <th className="px-3 py-3 border-b border-primary/15 text-right">Rec. (L)</th>
-              <th className="px-3 py-3 border-b border-primary/15 text-right">Diff (L)</th>
-              <th className="px-3 py-3 border-b border-primary/15 text-center">Temp</th>
-              <th className="px-3 py-3 border-b border-primary/15 text-center">pH</th>
-              <th className="px-3 py-3 border-b border-primary/15 text-center">Status</th>
-              <th className="px-3 py-3 border-b border-primary/15 text-right">Actions</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-right">Rec. (L)</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-right">Diff (L)</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-center">Temp</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-center">pH</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-center">Status</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-primary/10">
+          <tbody className="divide-y divide-neutral-100">
             {paginatedRecords.map((rec, index) => {
               const isTempFail = (rec.tempAtLoading || 0) > 6;
               const parsedPhValue = Number(String(rec.ph || '').replace(',', '.'));
@@ -1022,9 +1033,9 @@ export default function TruckQA() {
                     setExpandedId(rec.id);
                   }}
                   className={cn(
-                    "hover:bg-primary/5 transition-colors group whitespace-nowrap",
+                    "hover:bg-neutral-50 transition-colors group whitespace-nowrap",
                     canWrite && "cursor-pointer",
-                    isExpanded && "bg-primary/5",
+                    isExpanded && "bg-neutral-50",
                     lastUpdatedId === rec.id && "animate-row-updated"
                   )}
                 >

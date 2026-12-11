@@ -29,6 +29,7 @@ const TankerWeeklyReport = lazyWithRetry(() => import('./pages/TankerWeeklyRepor
 const Reports = lazyWithRetry(() => import('./pages/Reports'));
 const RejectReport = lazyWithRetry(() => import('./pages/RejectReport'));
 const MilkCansIssuedReport = lazyWithRetry(() => import('./pages/MilkCansIssuedReport'));
+const CoolingReport = lazyWithRetry(() => import('./pages/CoolingReport'));
 
 if (
   typeof window !== 'undefined' &&
@@ -119,6 +120,7 @@ export default function App() {
               <Route path="/reports/monthly" element={<PrivateRoute pageName="Reports" roles={['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director', 'Field Extension Officer', 'Viewer']}><MonthlyReport /></PrivateRoute>} />
               <Route path="/reports/supplier-performance" element={<PrivateRoute pageName="Reports" roles={['Super User', 'Admin', 'Supervisor', 'Manager', 'Director', 'Cashier', 'Quality Controller', 'Field Extension Officer']}><SupplierMonthlyPerformance /></PrivateRoute>} />
               <Route path="/reports/tanker-weekly" element={<PrivateRoute pageName="Reports" roles={['Super User', 'Admin', 'Cashier', 'Supervisor', 'Manager', 'Director', 'Milk Receiving Unit (MRU)']}><TankerWeeklyReport /></PrivateRoute>} />
+              <Route path="/reports/cooling" element={<PrivateRoute pageName="Reports" roles={['Super User', 'Admin', 'Cashier', 'Quality Controller', 'Supervisor', 'Manager', 'Director', 'Milk Receiving Unit (MRU)', 'Field Extension Officer', 'Viewer']}><CoolingReport /></PrivateRoute>} />
               <Route path="/admin" element={<PrivateRoute pageName="Admin" roles={['Super User', 'Admin']}><Admin /></PrivateRoute>} />
               <Route path="/sellers" element={<PrivateRoute pageName="Sellers" roles={['Super User', 'Admin', 'Manager', 'Director', 'Field Extension Officer']}><Sellers /></PrivateRoute>} />
               <Route path="/404" element={<NotFound />} />

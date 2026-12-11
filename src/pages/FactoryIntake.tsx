@@ -17,7 +17,7 @@ import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
 export default function FactoryIntake() {
@@ -36,6 +36,20 @@ export default function FactoryIntake() {
   const pageSize = 15;
   const [startDate, setStartDate] = useState(format(startOfMonth(getTanzaniaDate()), 'yyyy-MM-dd'));
   const [endDate, setEndDate] = useState(getTanzaniaTodayStr());
+
+  const handleStartDateChange = (val: string) => {
+    setStartDate(val);
+    if (val && endDate && val > endDate) {
+      setEndDate(val);
+    }
+  };
+
+  const handleEndDateChange = (val: string) => {
+    setEndDate(val);
+    if (val && startDate && val < startDate) {
+      setStartDate(val);
+    }
+  };
   const [isSaving, setIsSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [errorTick, setErrorTick] = useState(0);
@@ -78,7 +92,9 @@ export default function FactoryIntake() {
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'mccs'));
 
     // Milk Receiving Unit (MRU) sees all truck dispatches
-    const q = query(collection(db, 'truck_qa'), where('date', '>=', startDate), where('date', '<=', endDate));
+    const qStart = !endDate || startDate <= endDate ? startDate : endDate;
+    const qEnd = !startDate || endDate >= startDate ? endDate : startDate;
+    const q = query(collection(db, 'truck_qa'), where('date', '>=', qStart), where('date', '<=', qEnd));
     const unsubscribe = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
       const list = snapshot.docs.map(d => ({
         id: d.id,
@@ -202,7 +218,7 @@ export default function FactoryIntake() {
       rec.factoryStatus || 'Pending'
     ]);
 
-    (doc as any).autoTable({
+    autoTable(doc, {
       startY: 40,
       head: [['#', 'Sent Date', 'Received Date', 'MCC', 'Truck', 'Driver', 'Sent', 'Received', 'Diff', 'Status']],
       body: tableData,
@@ -255,7 +271,7 @@ export default function FactoryIntake() {
           `${(Number(rec.qtyReceived || 0) - Number(rec.litresLoaded)) > 0 ? '+' : ''}${formatNumber((Number(rec.qtyReceived || 0) - Number(rec.litresLoaded)), 2, true, true)} L`,
           rec.factoryStatus || 'Pending'
         ]);
-        (doc as any).autoTable({
+        autoTable(doc, {
           startY: 30,
           head: [['#', 'Sent Date', 'Received Date', 'MCC', 'Truck', 'Driver', 'Sent', 'Received', 'Diff', 'Status']],
           body: tableData,
@@ -388,7 +404,7 @@ export default function FactoryIntake() {
       )}
 
       {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
-        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+        <div className="p-3 rounded-xl border border-neutral-200 bg-white text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
           {pageAccess.isReadOnly ? (
             <>
               <Eye size={15} className="text-primary shrink-0" />
@@ -455,10 +471,10 @@ export default function FactoryIntake() {
       )}
 
       <div className="space-y-4">
-        <div className="glass-surface bg-white/95 p-4 sm:p-5 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
+        <div className="glass-surface bg-white p-4 sm:p-5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
           <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-1">
             <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search</label>
-            <div className="flex items-center gap-2.5 bg-white border border-primary/15 px-3 h-10 rounded-lg">
+            <div className="flex items-center gap-2.5 bg-white border border-neutral-200 px-3 h-10 rounded-lg">
               <Search className="text-on-surface-variant shrink-0" size={16} />
               <input 
                 placeholder="Truck Reg or Driver..." 
@@ -469,18 +485,20 @@ export default function FactoryIntake() {
             </div>
           </div>
           
-          <div className="w-[calc(50%-0.375rem)] sm:w-36 space-y-1">
+          <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
             <DateInput 
               value={startDate}
-              onChange={setStartDate}
+              onChange={handleStartDateChange}
+              max={endDate || undefined}
               label="From"
             />
           </div>
 
-          <div className="w-[calc(50%-0.375rem)] sm:w-36 space-y-1">
+          <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
             <DateInput 
               value={endDate}
-              onChange={setEndDate}
+              onChange={handleEndDateChange}
+              min={startDate || undefined}
               label="To"
             />
           </div>
@@ -491,7 +509,7 @@ export default function FactoryIntake() {
               <select 
                 value={mccFilter} 
                 onChange={e => setMccFilter(e.target.value)}
-                className="flex-1 min-w-0 bg-white border border-primary/15 rounded-lg text-sm font-semibold h-10 px-3"
+                className="flex-1 min-w-0 bg-white border border-neutral-200 rounded-lg text-sm font-semibold h-10 px-3"
               >
                 <option value="all">All MCCs</option>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -499,8 +517,8 @@ export default function FactoryIntake() {
               <button 
                 onClick={() => setShowScanner(!showScanner)}
                 className={cn(
-                  "p-2 rounded-lg transition-colors h-10 shrink-0 border border-primary/15",
-                  showScanner ? "bg-primary text-white" : "bg-white text-primary hover:bg-primary/10"
+                  "p-2 rounded-lg transition-colors h-10 shrink-0 border border-neutral-200",
+                  showScanner ? "bg-primary text-white border-primary" : "bg-white text-primary hover:bg-neutral-50"
                 )}
               >
                 {showScanner ? <X size={18} /> : <QrCode size={18} />}
@@ -510,29 +528,29 @@ export default function FactoryIntake() {
         </div>
 
         {showScanner && (
-          <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm">
+          <div className="glass-surface bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
             <div id="reader-intake" className="max-w-sm mx-auto overflow-hidden rounded-lg"></div>
             <p className="text-center text-xs mt-2 text-on-surface-variant">Scan Truck QR Code to filter</p>
           </div>
         )}
       </div>
 
-      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-x-auto custom-scrollbar-light">
+      <div className="glass-surface bg-white rounded-xl border border-neutral-200 shadow-sm overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left text-xs min-w-[700px]">
-          <thead className="bg-primary/[0.06] border-b border-primary/20 font-bold uppercase text-[11px] tracking-wider text-[#98000b]">
+          <thead className="bg-neutral-50 border-b border-neutral-200 font-bold uppercase text-[11px] tracking-wider text-neutral-700">
             <tr>
-              <th className="px-4 py-3 border-b border-primary/15 w-10 text-center">No.</th>
-              <th className="px-4 py-3 border-b border-primary/15">Date</th>
-              <th className="px-4 py-3 border-b border-primary/15">Truck</th>
-              <th className="px-4 py-3 border-b border-primary/15">MCC</th>
-              <th className="px-4 py-3 border-b border-primary/15 text-right">Sent (L)</th>
-              <th className="px-4 py-3 border-b border-primary/15 text-right">Rec. (L)</th>
-              <th className="px-4 py-3 border-b border-primary/15 text-right">Diff (L)</th>
-              <th className="px-4 py-3 border-b border-primary/15 text-center">Status</th>
-              <th className="px-4 py-3 border-b border-primary/15 text-right">Actions</th>
+              <th className="px-4 py-3 border-b border-neutral-200 w-10 text-center">No.</th>
+              <th className="px-4 py-3 border-b border-neutral-200">Date</th>
+              <th className="px-4 py-3 border-b border-neutral-200">Truck</th>
+              <th className="px-4 py-3 border-b border-neutral-200">MCC</th>
+              <th className="px-4 py-3 border-b border-neutral-200 text-right">Sent (L)</th>
+              <th className="px-4 py-3 border-b border-neutral-200 text-right">Rec. (L)</th>
+              <th className="px-4 py-3 border-b border-neutral-200 text-right">Diff (L)</th>
+              <th className="px-4 py-3 border-b border-neutral-200 text-center">Status</th>
+              <th className="px-4 py-3 border-b border-neutral-200 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-primary/10">
+          <tbody className="divide-y divide-neutral-100">
             {paginatedRecords.map((rec, index) => {
               const isExpanded = expandedId === rec.id;
               // ... rest unchanged ...
@@ -547,9 +565,9 @@ export default function FactoryIntake() {
                 <tr 
                   key={rec.id}
                   className={cn(
-                    "hover:bg-primary/5 transition-colors group whitespace-nowrap",
+                    "hover:bg-neutral-50 transition-colors group whitespace-nowrap",
                     (canWrite || isAdmin) && "cursor-pointer",
-                    expandedId === rec.id && "bg-primary/5",
+                    expandedId === rec.id && "bg-neutral-50",
                     lastUpdatedId === rec.id && "animate-row-updated"
                   )}
                   onClick={() => {

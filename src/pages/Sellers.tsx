@@ -187,10 +187,10 @@ export default function Sellers() {
 
       {(!offlineSync.isOnline || offlineSync.hasPendingWrites) && (
         <div className={cn(
-          'p-3 rounded-xl border text-xs font-bold flex items-center gap-2 animate-micro-pop glass-surface',
-          !offlineSync.isOnline ? 'bg-amber-50/90 border-amber-300 text-amber-900' : 'bg-primary/[0.06] border-primary/25 text-primary'
+          'p-3 rounded-xl border text-xs font-bold flex items-center gap-2 animate-micro-pop bg-white',
+          !offlineSync.isOnline ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-neutral-50 border-neutral-200 text-neutral-800'
         )}>
-          {!offlineSync.isOnline ? <WifiOff size={15} /> : <CloudUpload size={15} />}
+          {!offlineSync.isOnline ? <WifiOff size={15} /> : <CloudUpload size={15} className="text-primary" />}
           <span>
             {!offlineSync.isOnline
               ? 'Offline mode active — supplier updates are saved locally and sync automatically when online.'
@@ -200,7 +200,7 @@ export default function Sellers() {
       )}
 
       {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
-        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface">
+        <div className="p-3 rounded-xl border border-neutral-200 bg-neutral-50 text-xs font-bold text-on-surface flex items-center gap-2">
           {pageAccess.isReadOnly ? (
             <>
               <Eye size={15} className="text-primary shrink-0" />
@@ -225,7 +225,7 @@ export default function Sellers() {
       {canRead && (
       <>
       {/* Filters */}
-      <div className="glass-surface bg-white/95 p-4 sm:p-5 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      <div className="bg-white p-4 sm:p-5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
         <div className="w-full sm:flex-1 sm:min-w-[240px]">
           <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search Sellers</label>
           <div className="relative">
@@ -234,7 +234,7 @@ export default function Sellers() {
               placeholder="Search by name or phone..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 h-10 bg-white border border-primary/15 rounded-xl text-sm font-medium focus:ring-2 focus:ring-primary/20"
+              className="w-full pl-10 pr-4 h-10 bg-white border border-neutral-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-primary/20"
             />
           </div>
         </div>
@@ -243,7 +243,7 @@ export default function Sellers() {
           <select 
             value={statusFilter} 
             onChange={e => setStatusFilter(e.target.value as any)}
-            className="w-full px-3 h-10 bg-white border border-primary/15 rounded-lg text-sm font-semibold"
+            className="w-full px-3 h-10 bg-white border border-neutral-200 rounded-lg text-sm font-semibold"
           >
             <option value="all">All Status</option>
             <option value="active">Active</option>
@@ -255,7 +255,7 @@ export default function Sellers() {
           <select 
             value={mccFilter} 
             onChange={e => setMccFilter(e.target.value)}
-            className="w-full px-3 h-10 bg-white border border-primary/15 rounded-lg text-sm font-semibold"
+            className="w-full px-3 h-10 bg-white border border-neutral-200 rounded-lg text-sm font-semibold"
           >
             <option value="all">All MCCs</option>
             {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -264,10 +264,10 @@ export default function Sellers() {
       </div>
 
       {/* Table */}
-      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
+            <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] uppercase tracking-wider text-neutral-700 font-bold">
               <tr>
                 <th className="px-6 py-3">#</th>
                 <th className="px-6 py-3">Seller Name</th>
@@ -278,9 +278,9 @@ export default function Sellers() {
                 <th className="px-6 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-primary/10">
+            <tbody className="divide-y divide-neutral-100">
               {filteredSellers.map((seller, index) => (
-                <tr key={seller.id} className={cn("hover:bg-primary/[0.03] transition-colors", lastUpdatedId === seller.id && "animate-row-updated")}>
+                <tr key={seller.id} className={cn("hover:bg-neutral-50 transition-colors", lastUpdatedId === seller.id && "animate-row-updated")}>
                   <td className="px-6 py-3.5 text-xs font-semibold text-on-surface-variant tabular-nums">{index + 1}</td>
                   <td className="px-6 py-3.5 text-sm font-bold text-on-surface">
                     <div className="flex items-center gap-1.5">
@@ -295,7 +295,7 @@ export default function Sellers() {
                     <div className="flex flex-wrap gap-1">
                       {seller.mccIds && seller.mccIds.length > 0 ? (
                         seller.mccIds.map((id: string) => (
-                          <span key={id} className="bg-primary/[0.03] border border-primary/15 px-2 py-0.5 rounded-md text-xs font-medium">
+                          <span key={id} className="bg-neutral-50 border border-neutral-200 px-2 py-0.5 rounded-md text-xs font-medium">
                             {mccs.find(m => m.id === id)?.name || 'Unknown'}
                           </span>
                         ))
@@ -315,7 +315,7 @@ export default function Sellers() {
                   </td>
                   <td className="px-6 py-3.5 text-right">
                     <div className="flex justify-end gap-2">
-                       {canWrite && <button onClick={() => setSelectedSeller(seller)} className="p-1 text-primary hover:bg-primary/5 rounded"><Edit2 size={16} /></button>}
+                       {canWrite && <button onClick={() => setSelectedSeller(seller)} className="p-1 text-primary hover:bg-neutral-100 rounded"><Edit2 size={16} /></button>}
                        {canDelete && <button onClick={() => handleDeleteSeller(seller)} className="p-1 text-error hover:bg-red-50 rounded"><Trash2 size={16} /></button>}
                     </div>
                   </td>
@@ -439,14 +439,14 @@ export default function Sellers() {
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-primary/15">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-200">
             <button 
               type="button" 
               onClick={() => {
                 setIsAdding(false);
                 setSelectedSeller(null);
               }}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-primary/[0.06] transition-all text-center"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-xs text-on-surface-variant hover:bg-neutral-100 transition-all text-center"
             >
               Cancel
             </button>

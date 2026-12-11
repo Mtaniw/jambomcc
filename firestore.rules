@@ -141,6 +141,37 @@ service cloud.firestore {
       allow delete: if hasAnyRole(['cashier', 'grader', 'quality controller', 'milk receiving unit (mru)', 'factory clerk', 'admin', 'super user']);
     }
 
+    function isValidDailyClosure(data) {
+      return data.keys().hasAll(['date', 'mccId', 'ended', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'date', 'mccId', 'mccName', 'ended', 'endedAt', 'endedBy', 'endedByUid',
+          'reopenedAt', 'reopenedBy', 'totalLitersSnapshot', 'updatedAt'
+        ]) &&
+        isValidString(data.date, 8, 20) &&
+        isValidString(data.mccId, 1, 128) &&
+        (!('mccName' in data) || isValidString(data.mccName, 0, 150)) &&
+        data.ended is bool &&
+        (!('endedAt' in data) || isValidString(data.endedAt, 0, 64)) &&
+        (!('endedBy' in data) || isValidString(data.endedBy, 0, 150)) &&
+        (!('endedByUid' in data) || isValidString(data.endedByUid, 0, 128)) &&
+        (!('reopenedAt' in data) || isValidString(data.reopenedAt, 0, 64)) &&
+        (!('reopenedBy' in data) || isValidString(data.reopenedBy, 0, 150)) &&
+        (!('totalLitersSnapshot' in data) || (data.totalLitersSnapshot is number && data.totalLitersSnapshot >= 0 && data.totalLitersSnapshot <= 10000000)) &&
+        isValidString(data.updatedAt, 1, 64);
+    }
+
+    match /daily_closures/{closureId} {
+      allow read: if isAuthenticated();
+      allow create, update: if hasAnyRole([
+          'cashier', 'grader', 'supervisor', 'quality controller',
+          'milk receiving unit (mru)', 'factory clerk', 'field extension officer',
+          'manager', 'director', 'admin', 'super user'
+        ]) &&
+        isValidId(closureId) &&
+        isValidDailyClosure(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
     match /expenses/{expenseId} {
       allow read: if isAuthenticated();
       allow create, update: if hasAnyRole(['cashier', 'supervisor', 'admin', 'super user', 'manager', 'director']);

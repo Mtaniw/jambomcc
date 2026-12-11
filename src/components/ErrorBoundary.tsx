@@ -54,7 +54,7 @@ class ErrorBoundary extends React.Component<Props, State> {
                 : 'An unexpected error occurred. Please reload the application to continue.'}
             </p>
             {this.state.error && (
-              <div className="bg-primary/[0.04] border border-primary/15 rounded-xl p-4 mb-8 text-left overflow-auto max-h-32">
+              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 mb-8 text-left overflow-auto max-h-32">
                 <p className="text-xs font-mono text-on-surface-variant break-all">
                   {this.state.error.toString()}
                 </p>

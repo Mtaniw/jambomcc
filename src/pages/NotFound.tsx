@@ -46,7 +46,7 @@ export default function NotFound() {
             </div>
           </div>
 
-          <div className="px-3.5 py-2.5 rounded-lg bg-primary/[0.04] border border-primary/15 text-xs text-on-surface-variant flex items-center justify-between gap-2">
+          <div className="px-3.5 py-2.5 rounded-lg bg-neutral-50 border border-neutral-200 text-xs text-on-surface-variant flex items-center justify-between gap-2">
             <span className="font-semibold text-primary shrink-0">Requested path</span>
             <code className="font-mono font-semibold text-on-surface truncate">{attemptedPath}</code>
           </div>
@@ -55,7 +55,7 @@ export default function NotFound() {
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-primary/20 bg-white hover:bg-primary/5 text-xs font-bold text-on-surface transition-colors cursor-pointer"
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-bold text-on-surface transition-colors cursor-pointer"
             >
               <ArrowLeft size={15} />
               Go Back

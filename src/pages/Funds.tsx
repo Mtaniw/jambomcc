@@ -68,6 +68,20 @@ export default function Funds() {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [startDate, setStartDate] = useState<string>(getSystemStartDate());
   const [endDate, setEndDate] = useState<string>(getTanzaniaTodayStr());
+
+  const handleStartDateChange = (val: string) => {
+    setStartDate(val);
+    if (val && endDate && val > endDate) {
+      setEndDate(val);
+    }
+  };
+
+  const handleEndDateChange = (val: string) => {
+    setEndDate(val);
+    if (val && startDate && val < startDate) {
+      setStartDate(val);
+    }
+  };
   const [pendingReceipt, setPendingReceipt] = useState<PreparedReceipt | null>(null);
   const [removeExistingReceipt, setRemoveExistingReceipt] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -125,9 +139,12 @@ export default function Funds() {
     }
 
     if (canQuery) {
+      const qStart = !endDate || startDate <= endDate ? startDate : endDate;
+      const qEnd = !startDate || endDate >= startDate ? endDate : startDate;
+
       // Money Received
-      let fq = query(collection(db, 'money_received'), where('date', '>=', startDate), where('date', '<=', endDate));
-      if (!isGlobalViewer) fq = query(collection(db, 'money_received'), where('mccId', 'in', mccIds), where('date', '>=', startDate), where('date', '<=', endDate));
+      let fq = query(collection(db, 'money_received'), where('date', '>=', qStart), where('date', '<=', qEnd));
+      if (!isGlobalViewer) fq = query(collection(db, 'money_received'), where('mccId', 'in', mccIds), where('date', '>=', qStart), where('date', '<=', qEnd));
       const unsubscribeFunds = onSnapshot(fq, { includeMetadataChanges: true }, (snapshot) => {
         const list = snapshot.docs.map(d => ({
           id: d.id,
@@ -140,15 +157,15 @@ export default function Funds() {
       }, (error) => handleFirestoreError(error, OperationType.LIST, 'money_received'));
 
       // Expenses
-      let eq = query(collection(db, 'expenses'), where('date', '>=', startDate), where('date', '<=', endDate));
-      if (!isGlobalViewer) eq = query(collection(db, 'expenses'), where('mccId', 'in', mccIds), where('date', '>=', startDate), where('date', '<=', endDate));
+      let eq = query(collection(db, 'expenses'), where('date', '>=', qStart), where('date', '<=', qEnd));
+      if (!isGlobalViewer) eq = query(collection(db, 'expenses'), where('mccId', 'in', mccIds), where('date', '>=', qStart), where('date', '<=', qEnd));
       const unsubscribeExpenses = onSnapshot(eq, (snapshot) => {
         setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       }, (error) => handleFirestoreError(error, OperationType.LIST, 'expenses'));
 
       // Milk Purchases
-      let mq = query(collection(db, 'daily_register'), where('date', '>=', startDate), where('date', '<=', endDate));
-      if (!isGlobalViewer) mq = query(collection(db, 'daily_register'), where('mccId', 'in', mccIds), where('date', '>=', startDate), where('date', '<=', endDate));
+      let mq = query(collection(db, 'daily_register'), where('date', '>=', qStart), where('date', '<=', qEnd));
+      if (!isGlobalViewer) mq = query(collection(db, 'daily_register'), where('mccId', 'in', mccIds), where('date', '>=', qStart), where('date', '<=', qEnd));
       const unsubscribeMilk = onSnapshot(mq, (snapshot) => {
         setMilkPurchases(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       }, (error) => handleFirestoreError(error, OperationType.LIST, 'daily_register'));
@@ -486,7 +503,7 @@ export default function Funds() {
       )}
 
       {(pageAccess.isReadOnly || pageAccess.isWriteOnly) && (
-        <div className="p-3 rounded-xl border border-primary/20 bg-primary/[0.04] text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
+        <div className="p-3 rounded-xl border border-neutral-200 bg-white text-xs font-bold text-on-surface flex items-center gap-2 glass-surface print:hidden">
           {pageAccess.isReadOnly ? (
             <>
               <Eye size={15} className="text-primary shrink-0" />
@@ -573,11 +590,12 @@ export default function Funds() {
         </div>
       </div>
 
-      <div className="glass-surface bg-white/95 p-4 rounded-xl border border-primary/15 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
+      <div className="glass-surface bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
         <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
           <DateInput 
             value={startDate} 
-            onChange={setStartDate}
+            onChange={handleStartDateChange}
+            max={endDate || undefined}
             label="From"
           />
         </div>
@@ -585,7 +603,8 @@ export default function Funds() {
         <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
           <DateInput 
             value={endDate} 
-            onChange={setEndDate}
+            onChange={handleEndDateChange}
+            min={startDate || undefined}
             label="To"
           />
         </div>
@@ -595,7 +614,7 @@ export default function Funds() {
           <select 
             value={sortOrder} 
             onChange={e => setSortOrder(e.target.value as any)}
-            className="w-full px-3 h-10 bg-white border border-primary/15 rounded-lg text-sm font-semibold"
+            className="w-full px-3 h-10 bg-white border border-neutral-200 rounded-lg text-sm font-semibold"
           >
             <option value="desc">Recent first</option>
             <option value="asc">Oldest first</option>
@@ -746,14 +765,14 @@ export default function Funds() {
       </Modal>
 
       {canRead && (
-      <div className="glass-surface bg-white/95 rounded-xl border border-primary/15 shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-primary/15 bg-primary/[0.03] flex flex-wrap justify-between items-center gap-2">
+      <div className="glass-surface bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-neutral-200 bg-white flex flex-wrap justify-between items-center gap-2">
           <h3 className="font-bold text-on-surface">Funds History</h3>
           <p className="text-xs font-bold text-on-surface-variant print:block hidden">Total Records: {funds.length}</p>
         </div>
         <div className="overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left min-w-[680px]">
-          <thead className="bg-primary/[0.06] border-b border-primary/20 text-[11px] uppercase tracking-wider text-[#98000b] font-bold">
+          <thead className="bg-neutral-50 border-b border-neutral-200 text-[11px] uppercase tracking-wider text-neutral-700 font-bold">
             <tr>
               <th className="px-6 py-3 w-10">#</th>
               <th className="px-6 py-3">Date</th>
@@ -764,7 +783,7 @@ export default function Funds() {
               {canWrite && <th className="px-6 py-3 text-right print:hidden">Actions</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-primary/10">
+          <tbody className="divide-y divide-neutral-100">
             {funds
               .filter(f => selectedMccId === 'all' || f.mccId === selectedMccId)
               .sort((a, b) => {
@@ -774,7 +793,7 @@ export default function Funds() {
                 if (comparison === 0) comparison = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
                 return sortOrder === 'desc' ? -comparison : comparison;
               }).map((fund, index) => (
-              <tr key={fund.id} className={cn("hover:bg-primary/[0.03] transition-colors", lastUpdatedId === fund.id && "animate-row-updated")}>
+              <tr key={fund.id} className={cn("hover:bg-neutral-50 transition-colors", lastUpdatedId === fund.id && "animate-row-updated")}>
                 <td className="px-6 py-3.5 text-xs font-semibold text-on-surface-variant tabular-nums">{index + 1}</td>
                 <td className="px-6 py-3.5 text-sm font-semibold tabular-nums">
                   <div className="flex items-center gap-1.5">
