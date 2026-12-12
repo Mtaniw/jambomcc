@@ -35,16 +35,25 @@ import { MotionBadge } from './MicroMotions';
 
 const LOGO_URL = "https://lh3.googleusercontent.com/aida/ADBb0uiCdrgZRYj1Imqfwxw4sPIxAsPSjWWx9Pr0aWPDVa5-_Rm1bTwdZ2TLFhW-9ZAB_si9aC0BQ7OWnieEDClcJUNnVYZzCYGEOjCz46Rk3kz9jlvRTOYiGQbxtD6JkkLePDVYyPSa7uVt_Pn-CX089J9DKeBzfM7WtFQYcyTlaKUlN2Wwq8U5CzbopOmTC6RxHGJ2jHxaMWLhsCZWoJszc9TiUnsh8yKObLs_z8gAyDRt_1eCr6CAfRAoctphD9HyqNGn5mbYYfZvzw";
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({
+  children,
+  hasTopLogoHeader = false,
+}: {
+  children: React.ReactNode;
+  hasTopLogoHeader?: boolean;
+}) {
   const { profile, effectiveRole, permissions } = useAuth();
   const { settings: globalSettings } = useSettings();
   const { isOnline, pendingCount, hasPendingWrites } = useOfflineSync();
   const location = useLocation();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [showOnlineUsers, setShowOnlineUsers] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<any[]>([]);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
+  const isSidebarExpanded = isMobileMenuOpen || isSidebarHovered;
+  const showSidebarLogoSection = isSidebarExpanded || !hasTopLogoHeader;
 
   const LOGO_BASE = globalSettings?.logoUrl || LOGO_URL;
   const LOGO_RED = globalSettings?.logoRed || LOGO_BASE;
@@ -196,7 +205,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const userInitial = userDisplayName.charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-dvh bg-white flex flex-col md:flex-row font-sans">
+    <div className="min-h-dvh bg-white flex flex-col md:flex-row font-sans overflow-x-clip">
       {/* Mobile More Drawer Backdrop */}
       {isMobileMenuOpen && (
         <div
@@ -205,48 +214,112 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         />
       )}
 
-      {/* Sidebar - Desktop Sticky Rail & Mobile Secondary Drawer */}
-      <aside className={cn(
-        "fixed inset-y-0 left-0 z-[55] w-72 max-w-[85vw] md:w-64 lg:w-72 bg-gradient-to-b from-[#C0171A] to-[#98000b] text-white border-r border-primary-container transform transition-transform duration-300 ease-in-out md:sticky md:top-0 md:z-30 md:h-dvh md:translate-x-0 overflow-hidden shadow-xl md:shadow-none print:hidden shrink-0",
-        isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-      )}>
+      {/* Sidebar - Desktop Auto-Hide Icon Rail (expands on hover) & Mobile Drawer */}
+      <aside
+        onMouseEnter={() => setIsSidebarHovered(true)}
+        onMouseLeave={() => setIsSidebarHovered(false)}
+        onFocusCapture={() => setIsSidebarHovered(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setIsSidebarHovered(false);
+          }
+        }}
+        className={cn(
+          "fixed inset-y-0 left-0 z-[55] max-w-[85vw] bg-gradient-to-b from-[#C0171A] via-[#B21215] to-[#98000b] text-white border-r border-primary-container transition-sidebar-rail overflow-hidden print:hidden shrink-0",
+          "shadow-[inset_-1px_0_0_rgba(255,255,255,0.16),inset_1px_0_0_rgba(255,255,255,0.2)]",
+          isMobileMenuOpen ? "translate-x-0 w-72 shadow-2xl" : "-translate-x-full md:translate-x-0",
+          isSidebarExpanded
+            ? "md:w-64 lg:w-[272px] md:shadow-[12px_0_32px_-8px_rgba(120,0,8,0.42)]"
+            : "md:w-[76px] md:shadow-[4px_0_18px_-6px_rgba(120,0,8,0.24)]"
+        )}
+      >
         <div className="flex flex-col h-full overflow-hidden">
-          {/* Sidebar Header */}
-          <div className="p-5 pb-4 border-b border-white/15 flex-shrink-0">
-            <div className="mb-3 flex items-center justify-between">
-              <Logo variant="white" className="h-9 w-auto" />
-              <button 
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="md:hidden p-2 text-white/85 hover:bg-white/15 hover:text-white rounded-lg transition-colors"
-                aria-label="Close navigation menu"
-              >
-                <X size={20} />
-              </button>
+          {/* Sidebar Company Logo Section (shown when expanded or when page has no top logo header) */}
+          {showSidebarLogoSection && (
+            <div
+              className={cn(
+                "border-b border-white/15 flex-shrink-0 transition-[padding] duration-200",
+                isSidebarExpanded ? "p-5 pb-4" : "p-5 pb-4 md:px-3 md:py-4"
+              )}
+            >
+              {isSidebarExpanded ? (
+                <div className="animate-in fade-in duration-150">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <Logo variant="white" className="h-9 w-auto" />
+                    <button
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="md:hidden p-2 text-white/85 hover:bg-white/15 hover:text-white rounded-lg transition-colors"
+                      aria-label="Close navigation menu"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+                  <p className="text-xs font-bold text-white leading-snug whitespace-nowrap truncate">
+                    {globalSettings?.systemName || 'MCC Management System'}
+                  </p>
+                  <p className="text-[11px] font-medium text-white/80 mt-0.5 whitespace-nowrap truncate">
+                    {globalSettings?.companyName || 'Jambo Food Products Ltd'}
+                  </p>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center py-1">
+                  <div
+                    title={globalSettings?.systemName || 'MCC Management System'}
+                    className="w-10 h-10 rounded-xl bg-white text-primary flex items-center justify-center shadow-[0_6px_14px_-3px_rgba(68,0,4,0.42),inset_0_1px_0_#FFFFFF,inset_0_-2px_0_rgba(192,23,26,0.14)]"
+                  >
+                    {globalSettings?.favicon ? (
+                      <img
+                        src={globalSettings.favicon}
+                        alt={globalSettings?.companyName || 'Jambo'}
+                        className="w-6 h-6 object-contain"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <Milk size={20} strokeWidth={2.3} />
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
-            <p className="text-xs font-bold text-white leading-snug">{globalSettings?.systemName || 'MCC Management System'}</p>
-            <p className="text-[11px] font-medium text-white/80 mt-0.5">
-              {globalSettings?.companyName || 'Jambo Food Products Ltd'}
-            </p>
-          </div>
+          )}
 
           {/* Navigation */}
-          <nav className="flex-1 space-y-1 overflow-y-auto custom-scrollbar p-4 min-h-0">
+          <nav
+            className={cn(
+              "flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden custom-scrollbar min-h-0 transition-[padding] duration-200",
+              isSidebarExpanded ? "p-4" : "p-4 md:px-3 md:py-4"
+            )}
+          >
             {filteredNavItems.map((item) => {
               const isActive = isNavItemActive(item.path);
               return (
                 <Link
                   key={item.path}
                   to={item.path}
+                  title={!isSidebarExpanded ? item.name : undefined}
+                  aria-label={item.name}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={cn(
-                    "flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition-colors duration-150",
+                    "flex items-center rounded-xl transition-all duration-200",
+                    isSidebarExpanded
+                      ? "gap-3 px-3.5 py-2.5"
+                      : "gap-3 px-3.5 py-2.5 md:gap-0 md:px-4 md:py-2.5",
                     isActive
-                      ? "bg-white text-primary shadow-sm font-bold" 
-                      : "text-white/90 hover:bg-white/15 hover:text-white font-medium"
+                      ? "bg-white text-primary font-bold shadow-[0_6px_14px_-3px_rgba(68,0,4,0.42),inset_0_1px_0_#FFFFFF,inset_0_-2px_0_rgba(192,23,26,0.14)]"
+                      : "text-white/90 hover:bg-white/15 hover:text-white font-medium hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_10px_-4px_rgba(65,0,4,0.28)]"
                   )}
                 >
                   <item.icon size={18} className="shrink-0" />
-                  <span className="text-sm whitespace-nowrap truncate">{item.name}</span>
+                  <span
+                    className={cn(
+                      "text-sm whitespace-nowrap truncate transition-all duration-200",
+                      isSidebarExpanded
+                        ? "opacity-100 max-w-[180px]"
+                        : "md:opacity-0 md:max-w-0 md:overflow-hidden"
+                    )}
+                  >
+                    {item.name}
+                  </span>
                 </Link>
               );
             })}
@@ -254,33 +327,42 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-white pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
-        {/* Clean Frosted Glass Top Bar */}
-        <header className="glass-bar border-b border-neutral-200 px-3 sm:px-4 md:px-6 h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden shadow-[0_1px_6px_rgba(15,23,42,0.05)]">
-          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
-            <div className="md:hidden p-1 bg-white rounded-md border border-neutral-200 shrink-0">
-              <img
-                src={LOGO_RED}
-                alt="Logo"
-                className="h-5 w-auto object-contain"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <div className="hidden md:flex items-center gap-3 min-w-0">
-              <div className="p-1 bg-white rounded-md border border-neutral-200 shrink-0">
-                <img 
-                  src={LOGO_RED} 
-                  alt="Logo" 
-                  className="h-6 w-auto object-contain" 
+      {/* Main Content Area (smoothly tracks sidebar width/margin without layout jumps) */}
+      <div
+        className={cn(
+          "flex-1 flex flex-col min-w-0 bg-white pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0 transition-sidebar-content print:ml-0 print:w-full",
+          isSidebarExpanded ? "md:ml-64 lg:ml-[272px]" : "md:ml-[76px]"
+        )}
+      >
+        {/* Clean White Neumorphic Top Bar */}
+        <header className="glass-bar border-b border-neutral-200/80 px-3 sm:px-4 md:px-6 h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            {!isMobileMenuOpen && (
+              <div className="md:hidden p-1 bg-white rounded-lg border border-neutral-200/80 neu-icon-tile shrink-0">
+                <img
+                  src={LOGO_RED}
+                  alt="Logo"
+                  className="h-5 w-auto object-contain"
                   referrerPolicy="no-referrer"
                 />
               </div>
-              <div className="h-5 w-px bg-neutral-200 mx-0.5 shrink-0"></div>
-              <div className="flex items-center gap-2 text-on-surface min-w-0">
-                {currentPage && <currentPage.icon size={16} className="text-primary shrink-0" />}
-                <h1 className="text-base font-bold tracking-tight truncate">{currentPage?.name || 'Home'}</h1>
+            )}
+            {hasTopLogoHeader && !isSidebarExpanded && (
+              <div className="hidden md:flex items-center gap-3 shrink-0">
+                <div className="p-1 bg-white rounded-lg border border-neutral-200/80 neu-icon-tile shrink-0">
+                  <img
+                    src={LOGO_RED}
+                    alt="Logo"
+                    className="h-6 w-auto object-contain"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <div className="h-5 w-px bg-neutral-200 mx-0.5 shrink-0" />
               </div>
+            )}
+            <div className="hidden md:flex items-center gap-2 text-on-surface min-w-0">
+              {currentPage && <currentPage.icon size={16} className="text-primary shrink-0" />}
+              <h1 className="text-base font-bold tracking-tight truncate">{currentPage?.name || 'Home'}</h1>
             </div>
             <h1 className="text-sm font-bold md:hidden truncate tracking-tight text-on-surface">{currentPage?.name || 'Home'}</h1>
           </div>

@@ -45,14 +45,14 @@ export function Modal({
       
       {/* Modal Content */}
       <div className={cn(
-        "relative glass-surface rounded-xl sm:rounded-2xl border border-primary/20 w-full min-w-0 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[92dvh] sm:max-h-[90dvh]",
+        "relative neu-surface rounded-xl sm:rounded-2xl border border-primary/20 w-full min-w-0 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[92dvh] sm:max-h-[90dvh]",
         maxWidth
       )}>
         {/* Header */}
-        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-primary-container flex justify-between items-center gap-3 bg-gradient-to-r from-[#C0171A] to-[#98000b] text-white shrink-0">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-primary-container flex justify-between items-center gap-3 bg-gradient-to-r from-[#C0171A] to-[#98000b] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             {icon && (
-              <div className="p-2 bg-white/15 text-white border border-white/20 rounded-lg shrink-0">
+              <div className="p-2 bg-white/15 text-white border border-white/25 rounded-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] shrink-0">
                 {icon}
               </div>
             )}
@@ -68,7 +68,7 @@ export function Modal({
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar-light flex-1 min-h-0">
+        <div className="neu-scope p-4 sm:p-6 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar-light flex-1 min-h-0">
           {children}
         </div>
       </div>

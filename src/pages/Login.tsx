@@ -290,10 +290,10 @@ export default function Login() {
         <div className="w-full h-1/2 md:w-1/2 md:h-full bg-[#FFFFFF]" />
       </div>
 
-      {/* Frosted Glass Crimson & White Login Card */}
-      <div className="gsap-login-card relative z-10 w-full max-w-4xl flex flex-col md:flex-row items-stretch gap-0 shadow-[0_28px_64px_-16px_rgba(120,0,8,0.3)] border border-primary/15 rounded-2xl overflow-hidden bg-white">
+      {/* White & Crimson Neumorphic Login Card */}
+      <div className="gsap-login-card relative z-10 w-full max-w-4xl flex flex-col md:flex-row items-stretch gap-0 shadow-[0_28px_64px_-16px_rgba(120,0,8,0.32),0_8px_24px_-6px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] border border-primary/15 rounded-2xl overflow-hidden bg-white">
         {/* Sidebar Branding — Translucent Jamukaya Crimson Glass */}
-        <div className="md:w-5/12 bg-gradient-to-br from-[#C0171A]/90 via-[#AA1114]/88 to-[#8C0609]/92 backdrop-blur-xl p-6 sm:p-7 md:p-8 flex flex-col justify-between gap-6 text-white border-b md:border-b-0 md:border-r border-white/25 shrink-0">
+        <div className="md:w-5/12 bg-gradient-to-br from-[#C0171A]/92 via-[#AA1114]/90 to-[#8C0609]/94 backdrop-blur-xl p-6 sm:p-7 md:p-8 flex flex-col justify-between gap-6 text-white border-b md:border-b-0 md:border-r border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] shrink-0">
           <div className="gsap-login-stagger flex-1 flex items-center justify-center py-2 md:py-4">
             <Logo
               variant="white"
@@ -302,8 +302,8 @@ export default function Login() {
           </div>
 
           <div className="gsap-login-stagger shrink-0">
-            <div className="flex items-center gap-3 bg-white/15 backdrop-blur-md p-3.5 rounded-xl border border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
-              <div className="p-2 bg-secondary-container rounded-lg text-primary shrink-0">
+            <div className="flex items-center gap-3 bg-white/15 backdrop-blur-md p-3.5 rounded-xl border border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_8px_20px_-6px_rgba(68,0,4,0.38)]">
+              <div className="p-2 bg-secondary-container rounded-lg text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_2px_6px_rgba(0,0,0,0.2)] shrink-0">
                 <ShieldCheck size={18} />
               </div>
               <div className="min-w-0">
@@ -314,8 +314,8 @@ export default function Login() {
           </div>
         </div>
 
-        {/* Form area — Clean Pure White Frosted Canvas */}
-        <div className="md:flex-1 bg-[#FFFFFF]/95 backdrop-blur-xl p-5 sm:p-7 md:p-8 gsap-login-form-panel">
+        {/* Form area — Clean Pure White Neumorphic Canvas */}
+        <div className="md:flex-1 neu-scope bg-gradient-to-br from-[#FFFFFF] to-[#FAFBFD] backdrop-blur-xl p-5 sm:p-7 md:p-8 gsap-login-form-panel">
           <div className="mb-6 gsap-login-stagger text-center">
             <h2 className="text-2xl sm:text-3xl md:text-[2rem] font-black text-primary leading-[1.12] tracking-tight text-balance">
               {showForgotPassword
@@ -361,10 +361,10 @@ export default function Login() {
                 </label>
                 <div
                   className={cn(
-                    'relative rounded-lg border transition-colors duration-150',
+                    'relative rounded-xl border transition-all duration-150',
                     focusedField === 'reset-email'
-                      ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
-                      : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
+                      ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15 shadow-sm'
+                      : 'neu-inset border-primary/20 hover:border-primary/40'
                   )}
                 >
                   <input
@@ -419,10 +419,10 @@ export default function Login() {
                       </label>
                       <div
                         className={cn(
-                          'relative rounded-lg border transition-colors duration-150',
+                          'relative rounded-xl border transition-all duration-150',
                           focusedField === 'fullName'
-                            ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
-                            : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
+                            ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15 shadow-sm'
+                            : 'neu-inset border-primary/20 hover:border-primary/40'
                         )}
                       >
                         <input
@@ -450,10 +450,10 @@ export default function Login() {
                       </label>
                       <div
                         className={cn(
-                          'relative rounded-lg border transition-colors duration-150',
+                          'relative rounded-xl border transition-all duration-150',
                           focusedField === 'username'
-                            ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
-                            : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
+                            ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15 shadow-sm'
+                            : 'neu-inset border-primary/20 hover:border-primary/40'
                         )}
                       >
                         <input
@@ -482,10 +482,10 @@ export default function Login() {
                     </label>
                     <div
                       className={cn(
-                        'relative rounded-lg border transition-colors duration-150',
+                        'relative rounded-xl border transition-all duration-150',
                         focusedField === 'role'
-                          ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
-                          : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
+                          ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15 shadow-sm'
+                          : 'neu-inset border-primary/20 hover:border-primary/40'
                       )}
                     >
                       <select
@@ -522,10 +522,10 @@ export default function Login() {
                 </label>
                 <div
                   className={cn(
-                    'relative rounded-lg border transition-colors duration-150',
+                    'relative rounded-xl border transition-all duration-150',
                     focusedField === 'email'
-                      ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
-                      : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
+                      ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15 shadow-sm'
+                      : 'neu-inset border-primary/20 hover:border-primary/40'
                   )}
                 >
                   <input
@@ -565,10 +565,10 @@ export default function Login() {
                 </div>
                 <div
                   className={cn(
-                    'relative rounded-lg border transition-colors duration-150',
+                    'relative rounded-xl border transition-all duration-150',
                     focusedField === 'password'
-                      ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15'
-                      : 'bg-[#FFFFFF] border-primary/20 hover:border-primary/40'
+                      ? 'bg-[#FFFFFF] border-primary ring-2 ring-primary/15 shadow-sm'
+                      : 'neu-inset border-primary/20 hover:border-primary/40'
                   )}
                 >
                   <input

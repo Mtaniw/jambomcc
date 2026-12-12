@@ -589,7 +589,7 @@ export default function Dashboard() {
             </select>
           )}
           
-          <div className="flex flex-wrap items-center bg-white border border-neutral-200 p-1 rounded-lg w-full sm:w-auto gap-0.5 shadow-sm">
+          <div className="flex flex-wrap items-center neu-inset border border-neutral-200/80 p-1 rounded-xl w-full sm:w-auto gap-0.5">
             {(['daily', 'weekly', 'monthly', 'all', 'custom'] as const).map((t) => (
               <button
                 key={t}
@@ -610,8 +610,8 @@ export default function Dashboard() {
                   }
                 }}
                 className={cn(
-                  "px-3 py-1.5 text-xs font-bold rounded-md transition-all capitalize cursor-pointer",
-                  timeframe === t ? "bg-primary text-white shadow-sm" : "text-on-surface-variant hover:text-primary hover:bg-neutral-50"
+                  "px-3 py-1.5 text-xs font-bold rounded-lg transition-all capitalize cursor-pointer",
+                  timeframe === t ? "bg-primary text-white shadow-sm" : "text-on-surface-variant hover:text-primary hover:bg-white/80"
                 )}
               >
                 {t === 'all' ? 'All Time' : t}
@@ -619,7 +619,7 @@ export default function Dashboard() {
             ))}
           </div>
 
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white p-1.5 sm:p-1 rounded-lg border border-neutral-200 shadow-sm w-full sm:w-auto">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 neu-card p-1.5 sm:p-1 rounded-xl border border-neutral-200/80 w-full sm:w-auto">
             <DateInput 
               value={startDate} 
               onChange={handleStartDateChange}
@@ -640,7 +640,7 @@ export default function Dashboard() {
       </div>
 
       {/* Summary Section */}
-      <div className="bg-white p-5 sm:p-6 rounded-xl sm:rounded-2xl border border-neutral-200 border-t-4 border-t-primary shadow-sm">
+      <div className="neu-surface p-5 sm:p-6 rounded-xl sm:rounded-2xl border border-neutral-200/80 border-t-4 border-t-primary">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-neutral-200">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-xl text-primary shrink-0">
@@ -688,7 +688,7 @@ export default function Dashboard() {
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {statCards.filter(stat => !stat.hide).map((stat) => (
-          <div key={stat.name} className="bg-white p-5 rounded-xl border border-neutral-200 shadow-sm hover:border-primary/40 transition-colors min-w-0">
+          <div key={stat.name} className="neu-card p-5 rounded-xl border border-neutral-200/80 hover:border-primary/40 hover:-translate-y-0.5 transition-all min-w-0">
             <div className="flex items-center justify-between mb-3">
               <div className={cn("p-2.5 rounded-lg", stat.bg)}>
                 <stat.icon className={stat.color} size={18} />

@@ -702,10 +702,10 @@ export default function Home() {
   return (
     <div
       ref={homeRootRef}
-      className="min-h-dvh bg-[#FFFFFF] text-[#171717] font-sans selection:bg-[#D9232E]/15 selection:text-[#D9232E]"
+      className="min-h-dvh bg-[#FFFFFF] text-[#171717] font-sans neu-scope selection:bg-[#D9232E]/15 selection:text-[#D9232E]"
     >
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 glass-bar border-b border-primary/15">
+      <header className="sticky top-0 z-40 neu-bar border-b border-primary/15">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Left: Company Logo */}
           <button
@@ -786,16 +786,16 @@ export default function Home() {
             <div
               role="group"
               aria-label={t.nav.langSwitchAria}
-              className="inline-flex items-center p-0.5 rounded-lg bg-white/80 backdrop-blur-md border border-primary/20 shadow-xs"
+              className="inline-flex items-center p-1 rounded-xl neu-inset border border-primary/15"
             >
               <Globe size={13} className="text-primary mx-1.5 shrink-0 hidden sm:block" aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => handleLanguageChange('sw')}
                 className={cn(
-                  'px-2 py-1 text-[11px] font-black rounded-md transition-colors cursor-pointer',
+                  'px-2.5 py-1 text-[11px] font-black rounded-lg transition-all cursor-pointer',
                   lang === 'sw'
-                    ? 'bg-primary text-white shadow-xs'
+                    ? 'bg-primary text-white shadow-sm'
                     : 'text-neutral-700 hover:text-primary'
                 )}
               >
@@ -805,9 +805,9 @@ export default function Home() {
                 type="button"
                 onClick={() => handleLanguageChange('en')}
                 className={cn(
-                  'px-2 py-1 text-[11px] font-black rounded-md transition-colors cursor-pointer',
+                  'px-2.5 py-1 text-[11px] font-black rounded-lg transition-all cursor-pointer',
                   lang === 'en'
-                    ? 'bg-primary text-white shadow-xs'
+                    ? 'bg-primary text-white shadow-sm'
                     : 'text-neutral-700 hover:text-primary'
                 )}
               >
@@ -818,7 +818,7 @@ export default function Home() {
             <button
               type="button"
               onClick={handleStaffPortalClick}
-              className="px-3 sm:px-4 py-2 text-xs font-bold text-[#171717] bg-[#FFFFFF]/90 backdrop-blur-md border-2 border-[#F4B400] hover:bg-[#F4B400]/15 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400]"
+              className="px-3 sm:px-4 py-2 text-xs font-bold text-[#171717] bg-white border-2 border-[#F4B400] hover:bg-[#F4B400]/15 rounded-xl neu-icon-tile transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400]"
             >
               {user
                 ? (navCopy.staffPortalLabel || t.nav.staffPortal)
@@ -829,7 +829,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={handleDropOffRatesClick}
-                className="hidden sm:inline-flex items-center px-4 py-2 text-xs font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9232E]/40"
+                className="hidden sm:inline-flex items-center px-4 py-2 text-xs font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9232E]/40"
               >
                 {navCopy.ratesButtonLabel || t.nav.ratesButton}
               </button>
@@ -838,7 +838,7 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
-              className="lg:hidden p-2 text-neutral-800 hover:bg-primary/5 rounded-lg transition-colors"
+              className="lg:hidden p-2 text-neutral-800 bg-white border border-neutral-200/80 neu-icon-tile hover:bg-primary/5 rounded-xl transition-colors"
               aria-label="Toggle navigation menu"
             >
               {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
@@ -848,12 +848,12 @@ export default function Home() {
 
         {/* Mobile Drawer Navigation */}
         {mobileNavOpen && (
-          <div className="lg:hidden border-t border-primary/15 glass-surface px-4 py-3 flex flex-wrap items-center gap-2">
+          <div className="lg:hidden border-t border-primary/15 neu-surface px-4 py-3 flex flex-wrap items-center gap-2">
             {isSectionEnabled('farmers') && (
               <button
                 type="button"
                 onClick={() => scrollToSection('farmers')}
-                className="px-3 py-2 text-xs font-bold text-neutral-800 hover:text-[#D9232E] whitespace-nowrap"
+                className="px-3 py-2 text-xs font-bold text-neutral-800 bg-white border border-neutral-200/80 neu-icon-tile rounded-xl hover:text-[#D9232E] whitespace-nowrap"
               >
                 {navCopy.farmersLabel || t.nav.farmers}
               </button>
@@ -862,7 +862,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => scrollToSection('staff')}
-                className="px-3 py-2 text-xs font-bold text-neutral-800 hover:text-[#D9232E] whitespace-nowrap"
+                className="px-3 py-2 text-xs font-bold text-neutral-800 bg-white border border-neutral-200/80 neu-icon-tile rounded-xl hover:text-[#D9232E] whitespace-nowrap"
               >
                 {navCopy.staffLabel || t.nav.staff}
               </button>
@@ -871,7 +871,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => scrollToSection('products')}
-                className="px-3 py-2 text-xs font-bold text-neutral-800 hover:text-[#D9232E] whitespace-nowrap"
+                className="px-3 py-2 text-xs font-bold text-neutral-800 bg-white border border-neutral-200/80 neu-icon-tile rounded-xl hover:text-[#D9232E] whitespace-nowrap"
               >
                 {navCopy.productsLabel || t.nav.products}
               </button>
@@ -880,7 +880,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => scrollToSection('locations')}
-                className="px-3 py-2 text-xs font-bold text-neutral-800 hover:text-[#D9232E] whitespace-nowrap"
+                className="px-3 py-2 text-xs font-bold text-neutral-800 bg-white border border-neutral-200/80 neu-icon-tile rounded-xl hover:text-[#D9232E] whitespace-nowrap"
               >
                 {navCopy.locationsLabel || t.nav.locations}
               </button>
@@ -889,7 +889,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={handleDropOffRatesClick}
-                className="sm:hidden ml-auto px-3 py-2 text-xs font-bold text-white bg-[#D9232E] rounded-lg whitespace-nowrap"
+                className="sm:hidden ml-auto px-3.5 py-2 text-xs font-bold text-white bg-[#D9232E] rounded-xl whitespace-nowrap"
               >
                 {navCopy.ratesButtonLabel || t.nav.ratesButton}
               </button>
@@ -946,7 +946,7 @@ export default function Home() {
                         <button
                           type="button"
                           onClick={handleFindNearestMcc}
-                          className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9232E]/50"
+                          className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9232E]/50"
                         >
                           {heroCopy.primaryCtaLabel || t.hero.primaryCta}
                           <ArrowRight size={16} aria-hidden="true" />
@@ -956,8 +956,8 @@ export default function Home() {
                       <div
                         id="dropoff-rates"
                         className={cn(
-                          'gsap-hero-item p-4 sm:p-5 bg-black/45 backdrop-blur-xl border border-white/20 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl transition-all duration-300 scroll-mt-24 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]',
-                          highlightRates && 'bg-black/75 ring-2 ring-[#F4B400]'
+                          'gsap-hero-item p-4 sm:p-5 neu-dark-glass border border-white/20 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl transition-all duration-300 scroll-mt-24',
+                          highlightRates && 'bg-black/80 ring-2 ring-[#F4B400]'
                         )}
                       >
                         <div className="flex items-start gap-3">
@@ -1044,7 +1044,7 @@ export default function Home() {
                     <div
                       key={step.id || sIdx}
                       data-gsap-stagger-item
-                      className="glass-card border border-primary/15 rounded-xl p-6 space-y-3"
+                      className="neu-card border border-neutral-200/80 rounded-2xl p-6 space-y-3 transition-transform duration-200 hover:-translate-y-0.5"
                     >
                       <div className="flex items-center justify-between text-xs font-bold text-neutral-500">
                         <span className={cn('font-black text-sm tabular-nums', toneColor)}>
@@ -1080,7 +1080,7 @@ export default function Home() {
             <div
               id="locations"
               data-gsap-reveal
-              className="glass-surface border border-primary/15 rounded-2xl p-5 sm:p-8 space-y-6 scroll-mt-20"
+              className="neu-surface border border-neutral-200/80 rounded-2xl p-5 sm:p-8 space-y-6 scroll-mt-20"
             >
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-primary/15">
                 <div className="space-y-1">
@@ -1102,7 +1102,7 @@ export default function Home() {
                       id="mcc-region-filter"
                       value={selectedRegion}
                       onChange={(e) => setSelectedRegion(e.target.value)}
-                      className="h-10 px-3 bg-white/95 border border-primary/20 rounded-lg text-sm font-semibold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                      className="h-10 px-3 neu-inset border border-neutral-200/90 rounded-xl text-sm font-semibold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                     >
                       {regions.map((region) => (
                         <option key={region} value={region}>
@@ -1125,7 +1125,7 @@ export default function Home() {
                       value={districtFilter}
                       onChange={(e) => setDistrictFilter(e.target.value)}
                       placeholder={t.farmers.districtPlaceholder}
-                      className="h-10 px-3 bg-white/95 border border-primary/20 rounded-lg text-sm font-medium text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                      className="h-10 px-3 neu-inset border border-neutral-200/90 rounded-xl text-sm font-medium text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                     />
                   </div>
                 </div>
@@ -1139,7 +1139,7 @@ export default function Home() {
                     return (
                       <div
                         key={mcc.id}
-                        className="p-4 sm:p-5 rounded-xl glass-card border border-primary/15 flex flex-col justify-between gap-4"
+                        className="p-4 sm:p-5 rounded-xl neu-card border border-neutral-200/80 flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-0.5"
                       >
                         <div className="space-y-2">
                           <div className="flex items-start justify-between gap-2">
@@ -1196,7 +1196,7 @@ export default function Home() {
                       setSelectedRegion('All Regions');
                       setDistrictFilter('');
                     }}
-                    className="px-4 py-2 text-xs font-bold text-[#D9232E] border border-[#D9232E] rounded-lg hover:bg-[#D9232E]/5 transition-colors cursor-pointer"
+                    className="px-4 py-2 text-xs font-bold text-[#D9232E] bg-white border border-[#D9232E]/40 rounded-xl neu-icon-tile hover:bg-[#D9232E]/5 transition-all cursor-pointer"
                   >
                     {t.farmers.resetFilter}
                   </button>
@@ -1253,7 +1253,7 @@ export default function Home() {
                           type="button"
                           onClick={() => handleStepStaffSlide('prev')}
                           aria-label="Previous operations standard slide"
-                          className="absolute left-3 sm:left-4 lg:left-8 top-1/2 -translate-y-1/2 z-20 h-9 w-9 sm:h-11 sm:w-11 flex items-center justify-center rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-sm transition-colors cursor-pointer"
+                          className="absolute left-3 sm:left-4 lg:left-8 top-1/2 -translate-y-1/2 z-20 h-9 w-9 sm:h-11 sm:w-11 flex items-center justify-center rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/20 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_20px_-4px_rgba(0,0,0,0.5)] transition-all cursor-pointer"
                         >
                           <ChevronLeft size={20} />
                         </button>
@@ -1261,7 +1261,7 @@ export default function Home() {
                           type="button"
                           onClick={() => handleStepStaffSlide('next')}
                           aria-label="Next operations standard slide"
-                          className="absolute right-3 sm:right-4 lg:right-8 top-1/2 -translate-y-1/2 z-20 h-9 w-9 sm:h-11 sm:w-11 flex items-center justify-center rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-sm transition-colors cursor-pointer"
+                          className="absolute right-3 sm:right-4 lg:right-8 top-1/2 -translate-y-1/2 z-20 h-9 w-9 sm:h-11 sm:w-11 flex items-center justify-center rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/20 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_20px_-4px_rgba(0,0,0,0.5)] transition-all cursor-pointer"
                         >
                           <ChevronRight size={20} />
                         </button>
@@ -1296,7 +1296,10 @@ export default function Home() {
 
                       <div className="pt-5 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
                         {staffSlides.length > 1 ? (
-                          <div className="flex items-center gap-2" aria-label="Operations slide indicator">
+                          <div
+                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-md border border-white/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)]"
+                            aria-label="Operations slide indicator"
+                          >
                             {staffSlides.map((slide, sIdx) => {
                               const isActive = sIdx === currentStaffSlideIndex;
                               return (
@@ -1321,7 +1324,7 @@ export default function Home() {
                         <button
                           type="button"
                           onClick={handleStaffPortalClick}
-                          className="px-5 py-2.5 text-xs font-bold text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400]"
+                          className="px-5 py-2.5 text-xs font-bold text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400]"
                         >
                           {user
                             ? (staffCopy.portalCtaLoggedIn || t.staff.portalLoggedIn)
@@ -1373,7 +1376,7 @@ export default function Home() {
                 type="button"
                 onClick={() => handleStepSlide('prev')}
                 aria-label="Previous product slide"
-                className="hidden sm:flex absolute left-4 lg:left-8 top-1/2 -translate-y-1/2 z-20 h-11 w-11 items-center justify-center rounded-full bg-black/40 hover:bg-black/70 text-white backdrop-blur-sm transition-colors cursor-pointer"
+                className="hidden sm:flex absolute left-4 lg:left-8 top-1/2 -translate-y-1/2 z-20 h-11 w-11 items-center justify-center rounded-full bg-black/50 hover:bg-black/75 text-white border border-white/20 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_20px_-4px_rgba(0,0,0,0.5)] transition-all cursor-pointer"
               >
                 <ChevronLeft size={22} />
               </button>
@@ -1381,7 +1384,7 @@ export default function Home() {
                 type="button"
                 onClick={() => handleStepSlide('next')}
                 aria-label="Next product slide"
-                className="hidden sm:flex absolute right-4 lg:right-8 top-1/2 -translate-y-1/2 z-20 h-11 w-11 items-center justify-center rounded-full bg-black/40 hover:bg-black/70 text-white backdrop-blur-sm transition-colors cursor-pointer"
+                className="hidden sm:flex absolute right-4 lg:right-8 top-1/2 -translate-y-1/2 z-20 h-11 w-11 items-center justify-center rounded-full bg-black/50 hover:bg-black/75 text-white border border-white/20 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_20px_-4px_rgba(0,0,0,0.5)] transition-all cursor-pointer"
               >
                 <ChevronRight size={22} />
               </button>
@@ -1405,14 +1408,14 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => handleSelectProductInquiry(currentProduct.name)}
-                    className="px-6 py-2.5 rounded-full text-sm font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] transition-colors cursor-pointer"
+                    className="px-6 py-2.5 rounded-full text-sm font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] transition-all cursor-pointer"
                   >
                     {productsCopy.primaryCtaLabel || t.products.primaryCta}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSelectProductInquiry(currentProduct.name)}
-                    className="px-6 py-2.5 rounded-full text-sm font-bold text-white border border-white/80 hover:bg-white hover:text-[#171717] transition-colors cursor-pointer"
+                    className="px-6 py-2.5 rounded-full text-sm font-bold text-white bg-white/10 backdrop-blur-md border border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_20px_-6px_rgba(0,0,0,0.4)] hover:bg-white hover:text-[#171717] transition-all cursor-pointer"
                   >
                     {productsCopy.secondaryCtaLabel || t.products.secondaryCta}
                   </button>
@@ -1423,7 +1426,7 @@ export default function Home() {
               <div className="relative z-10 max-w-3xl mx-auto w-full px-6 pb-8 sm:pb-10 text-center">
 
                 <div
-                  className="flex items-center justify-center gap-2"
+                  className="inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-md border border-white/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)]"
                   role="tablist"
                   aria-label="Product slides"
                 >
@@ -1471,29 +1474,35 @@ export default function Home() {
                 <p className="text-sm text-neutral-700 leading-relaxed">
                   {wholesaleCopy.description || t.wholesale.description}
                 </p>
-                <div className="pt-2 space-y-2.5 text-xs font-semibold text-neutral-700">
-                  <div className="flex items-center gap-2 tabular-nums">
-                    <Phone size={14} className="text-[#D9232E] shrink-0" aria-hidden="true" />
+                <div className="pt-2 space-y-3 text-xs font-semibold text-neutral-700">
+                  <div className="flex items-center gap-2.5 tabular-nums">
+                    <span className="w-8 h-8 rounded-lg bg-white border border-neutral-200/80 neu-icon-tile flex items-center justify-center shrink-0">
+                      <Phone size={14} className="text-[#D9232E]" aria-hidden="true" />
+                    </span>
                     <a href={toTelHref(supportPhone)} className="hover:text-[#D9232E] font-bold">
                       {supportPhone}
                     </a>
                     <CopyActionButton value={supportPhone} iconOnly title={t.footer.copyContactLabel} />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Mail size={14} className="text-[#D9232E] shrink-0" aria-hidden="true" />
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-lg bg-white border border-neutral-200/80 neu-icon-tile flex items-center justify-center shrink-0">
+                      <Mail size={14} className="text-[#D9232E]" aria-hidden="true" />
+                    </span>
                     <a href={`mailto:${wholesaleEmail}`} className="hover:text-[#D9232E] font-bold">
                       {wholesaleEmail}
                     </a>
                     <CopyActionButton value={wholesaleEmail} iconOnly title={t.footer.copyContactLabel} />
                   </div>
-                  <p className="flex items-start gap-2">
-                    <MapPin size={14} className="text-[#D9232E] shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{companyAddress}</span>
+                  <p className="flex items-start gap-2.5">
+                    <span className="w-8 h-8 rounded-lg bg-white border border-neutral-200/80 neu-icon-tile flex items-center justify-center shrink-0">
+                      <MapPin size={14} className="text-[#D9232E]" aria-hidden="true" />
+                    </span>
+                    <span className="pt-1.5">{companyAddress}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="lg:col-span-7 glass-surface border border-primary/15 rounded-2xl p-6 sm:p-8">
+              <div className="lg:col-span-7 neu-surface border border-neutral-200/80 rounded-2xl p-6 sm:p-8">
                 {inquirySubmitted ? (
                   <div className="space-y-4 py-4 animate-micro-pop">
                     <div className="inline-flex items-center gap-2 text-sm font-black text-[#1E7E34]">
@@ -1519,7 +1528,7 @@ export default function Home() {
                           region: '',
                         });
                       }}
-                      className="px-4 py-2 text-xs font-bold text-[#171717] bg-[#FFFFFF] border border-primary/20 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer"
+                      className="px-4 py-2 text-xs font-bold text-[#171717] bg-[#FFFFFF] border border-primary/20 rounded-xl hover:bg-primary/5 transition-colors cursor-pointer"
                     >
                       {t.wholesale.submitAnother}
                     </button>
@@ -1552,7 +1561,7 @@ export default function Home() {
                             setInquiryForm({ ...inquiryForm, businessName: e.target.value })
                           }
                           placeholder={t.wholesale.businessPlaceholder}
-                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-primary/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                          className="w-full h-10 px-3 neu-inset border border-neutral-200/90 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                         />
                       </div>
 
@@ -1572,7 +1581,7 @@ export default function Home() {
                             setInquiryForm({ ...inquiryForm, contactName: e.target.value })
                           }
                           placeholder={t.wholesale.contactPlaceholder}
-                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-primary/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                          className="w-full h-10 px-3 neu-inset border border-neutral-200/90 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                         />
                       </div>
                     </div>
@@ -1594,7 +1603,7 @@ export default function Home() {
                             setInquiryForm({ ...inquiryForm, phoneOrEmail: e.target.value })
                           }
                           placeholder="+255 6XX XXX XXX"
-                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-primary/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                          className="w-full h-10 px-3 neu-inset border border-neutral-200/90 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                         />
                       </div>
 
@@ -1613,7 +1622,7 @@ export default function Home() {
                             setInquiryForm({ ...inquiryForm, region: e.target.value })
                           }
                           placeholder={t.wholesale.regionPlaceholder}
-                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-primary/20 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                          className="w-full h-10 px-3 neu-inset border border-neutral-200/90 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                         />
                       </div>
 
@@ -1630,7 +1639,7 @@ export default function Home() {
                           onChange={(e) =>
                             setInquiryForm({ ...inquiryForm, productFocus: e.target.value })
                           }
-                          className="w-full h-10 px-3 bg-[#FFFFFF] border border-primary/20 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
+                          className="w-full h-10 px-3 neu-inset border border-neutral-200/90 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#D9232E]/30"
                         >
                           <option value="Full Jamukaya Product Lineup">
                             {t.wholesale.allLineupOption}
@@ -1651,7 +1660,7 @@ export default function Home() {
                       <button
                         type="submit"
                         disabled={inquirySubmitting}
-                        className="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                        className="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-bold text-white bg-[#D9232E] hover:bg-[#B81C26] rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
                       >
                         {inquirySubmitting ? (
                           <LiquidPillLoader inline tone="white" size="xs" label={t.wholesale.submitting} />
@@ -1710,7 +1719,7 @@ export default function Home() {
                   key="impact"
                   id="impact"
                   className={cn(
-                    'bg-[#D9232E] text-white scroll-mt-16',
+                    'bg-gradient-to-br from-[#D9232E] via-[#C0171A] to-[#98000b] text-white scroll-mt-16 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-2px_0_rgba(88,0,6,0.32)]',
                     isLast && 'border-b border-white/20'
                   )}
                 >
@@ -1760,8 +1769,8 @@ export default function Home() {
         })}
       </main>
 
-      {/* Footer (Bold Red #D9232E, Quick Actions & Contacts) */}
-      <footer className="bg-[#D9232E] text-white">
+      {/* Footer (Crimson Neumorphic Depth, Quick Actions & Contacts) */}
+      <footer className="bg-gradient-to-b from-[#C0171A] via-[#B41316] to-[#98000b] text-white border-t border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
         <div data-gsap-reveal className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 space-y-10">
           {/* Quick Actions & Branding + Address/Phone */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -1801,7 +1810,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => scrollToSection('wholesale')}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-black text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors text-center whitespace-normal sm:whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-black text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-xl transition-all text-center whitespace-normal sm:whitespace-nowrap cursor-pointer"
                 >
                   <PackageCheck size={16} aria-hidden="true" className="shrink-0" />
                   {footerCopy.wholesaleCtaLabel || t.footer.wholesaleCta}
@@ -1809,7 +1818,7 @@ export default function Home() {
               ) : (
                 <a
                   href={`mailto:${wholesaleEmail}`}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-black text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-lg transition-colors text-center whitespace-normal sm:whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-black text-[#171717] bg-[#F4B400] hover:bg-[#E0A500] rounded-xl transition-all text-center whitespace-normal sm:whitespace-nowrap"
                 >
                   <PackageCheck size={16} aria-hidden="true" className="shrink-0" />
                   {footerCopy.wholesaleCtaLabel || t.footer.wholesaleCta}
@@ -1818,7 +1827,7 @@ export default function Home() {
 
               <a
                 href={toTelHref(supportPhone)}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-bold text-white bg-white/15 backdrop-blur-md hover:bg-white/25 border border-white/30 rounded-lg transition-colors text-center whitespace-normal sm:whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-bold text-white bg-white/15 backdrop-blur-md hover:bg-white/25 border border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-2px_0_rgba(88,0,6,0.35),0_8px_20px_-8px_rgba(45,0,3,0.45)] rounded-xl transition-all text-center whitespace-normal sm:whitespace-nowrap"
               >
                 <Headphones size={16} aria-hidden="true" className="shrink-0" />
                 {footerCopy.supportDeskPrefix || t.footer.supportDeskPrefix} · {supportPhone}
@@ -1826,7 +1835,7 @@ export default function Home() {
 
               <Link
                 to={user ? '/dashboard' : '/login'}
-                className="inline-flex items-center justify-center px-4 py-3 text-xs font-bold text-white border border-white/40 hover:bg-white/10 rounded-lg transition-colors text-center whitespace-nowrap"
+                className="inline-flex items-center justify-center px-4 py-3 text-xs font-bold text-white bg-white/5 border border-white/35 hover:bg-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-2px_0_rgba(88,0,6,0.32)] rounded-xl transition-all text-center whitespace-nowrap"
               >
                 {user
                   ? (navCopy.staffPortalLabel || t.footer.operationsPortal)

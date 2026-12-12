@@ -143,7 +143,7 @@ export default function Reports() {
   return (
     <div className="space-y-8 pb-12">
       {/* Executive Header + Unified Metric Strip */}
-      <div className="bg-white rounded-2xl border border-neutral-200 shadow-xs overflow-hidden">
+      <div className="neu-surface rounded-2xl border border-neutral-200/80 overflow-hidden">
         <div className="px-6 py-6 sm:px-8 sm:py-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-2xl">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
@@ -158,7 +158,7 @@ export default function Reports() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-neutral-200 border border-neutral-200 rounded-xl bg-neutral-50/40 shrink-0">
+          <div className="grid grid-cols-3 divide-x divide-neutral-200/80 border border-neutral-200/80 rounded-xl neu-inset shrink-0">
             <div className="px-4 sm:px-5 py-3">
               <p className="text-[11px] font-semibold text-on-surface-variant">Available</p>
               <p className="text-lg sm:text-xl font-black text-on-surface tabular-nums mt-0.5">
@@ -207,11 +207,11 @@ export default function Reports() {
                   key={report.path}
                   type="button"
                   onClick={() => navigate(report.path)}
-                  className="group bg-white rounded-2xl border border-neutral-200 p-5 sm:p-6 shadow-xs hover:shadow-md hover:border-primary/40 transition-all text-left flex flex-col justify-between gap-5 cursor-pointer"
+                  className="group neu-card bg-white rounded-2xl border border-neutral-200/80 p-5 sm:p-6 hover:border-primary/40 transition-all text-left flex flex-col justify-between gap-5 cursor-pointer"
                 >
                   <div className="space-y-3.5">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="w-11 h-11 rounded-xl bg-neutral-50 border border-neutral-200 text-primary group-hover:bg-primary group-hover:text-white group-hover:border-primary flex items-center justify-center transition-colors shrink-0">
+                      <div className="w-11 h-11 rounded-xl bg-neutral-50 border border-neutral-200 text-primary group-hover:bg-primary group-hover:text-white group-hover:border-primary flex items-center justify-center transition-colors shrink-0 neu-icon-tile">
                         <report.icon size={20} />
                       </div>
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-on-surface-variant group-hover:text-primary transition-colors whitespace-nowrap">
