@@ -9,7 +9,7 @@ import { Plus, Trash2, X, Save, Search, Filter, AlertTriangle, Clock, Beaker, Ed
 import { cn, formatNumber } from '../lib/utils';
 import { format, startOfMonth } from 'date-fns';
 import { getTanzaniaTodayStr, safeFormat, getTanzaniaDate } from '../lib/dateUtils';
-import { DateInput } from '../components/DateInput';
+import { DateInput, DateRangeInput } from '../components/DateInput';
 import { TypeAhead } from '../components/TypeAhead';
 import { Modal } from '../components/Modal';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
@@ -403,28 +403,79 @@ export default function Rejects() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Milk Rejects</h1>
-          <p className="text-on-surface-variant text-sm">Record and track rejected milk quality issues</p>
-        </div>
-        {canWrite && (
-          <button 
-            onClick={() => {
-              setErrorMessage('');
-              if (isAdding) {
-                setIsAdding(false);
-                setSelectedRecord(null);
-                setFormData({ ...formData, sellerName: '', litersRejected: '', temp: '', phAcidity: '', remarks: '' });
-              } else {
-                setIsAdding(true);
-              }
-            }} 
-            className="bg-error text-white px-4 py-2 rounded-lg font-bold flex items-center justify-center gap-2 shadow-lg w-full sm:w-auto text-sm cursor-pointer print:hidden"
-          >
-            {isAdding ? <X size={18} /> : <Plus size={18} />} {isAdding ? 'Cancel' : 'Record Reject'}
-          </button>
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+        {canRead ? (
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <div className="relative w-full sm:w-56">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={15} />
+              <input 
+                placeholder="Search seller name..." 
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="w-full pl-8.5 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-9 focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {isGlobalViewer && (
+              <select 
+                value={mccFilter} 
+                onChange={e => setMccFilter(e.target.value)}
+                className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9"
+              >
+                <option value="all">All MCCs</option>
+                {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
+              </select>
+            )}
+
+            <DateRangeInput
+              startDate={startDate}
+              endDate={endDate}
+              onStartChange={handleStartDateChange}
+              onEndChange={handleEndDateChange}
+            />
+          </div>
+        ) : (
+          <div className="flex-1 min-w-0" />
         )}
+
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+          {canRead && (
+            <>
+              <button onClick={handlePrint} className="p-2 h-9 bg-white border border-primary/15 rounded-lg hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Print List">
+                <Printer size={16} />
+              </button>
+              <DownloadProgressButton
+                onDownload={exportToExcel}
+                icon={<FileSpreadsheet size={16} />}
+                className="p-2 h-9 bg-green-50 text-green-700 border border-green-200 rounded-lg hover:bg-green-100"
+                title="Export to Excel"
+              />
+              <DownloadProgressButton
+                onDownload={exportToPDF}
+                icon={<FileText size={16} />}
+                className="p-2 h-9 bg-primary/10 text-primary border border-primary/20 rounded-lg hover:bg-primary/20"
+                title="Export to PDF"
+              />
+            </>
+          )}
+          {canWrite && (
+            <button 
+              onClick={() => {
+                setErrorMessage('');
+                if (isAdding) {
+                  setIsAdding(false);
+                  setSelectedRecord(null);
+                  setFormData({ ...formData, sellerName: '', litersRejected: '', temp: '', phAcidity: '', remarks: '' });
+                } else {
+                  setIsAdding(true);
+                }
+              }} 
+              className="bg-error text-white px-3.5 h-9 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-sm text-xs cursor-pointer"
+            >
+              {isAdding ? <X size={15} /> : <Plus size={15} />} {isAdding ? 'Cancel' : 'Record Reject'}
+            </button>
+          )}
+        </div>
       </div>
 
       {(!offlineSync.isOnline || offlineSync.hasPendingWrites) && (
@@ -486,70 +537,6 @@ export default function Rejects() {
         </div>
       </div>
 
-      <div className="glass-surface bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
-        <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
-          <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">Search Sellers</label>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
-            <input 
-              placeholder="Search seller name..." 
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-9 bg-white border border-neutral-200 rounded-lg text-sm h-10 focus:border-primary focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <DateInput 
-          value={startDate} 
-          onChange={handleStartDateChange}
-          max={endDate || undefined}
-          label="From"
-          className="w-[calc(50%-0.375rem)] sm:w-44"
-        />
-        <DateInput 
-          value={endDate} 
-          onChange={handleEndDateChange}
-          min={startDate || undefined}
-          label="To"
-          className="w-[calc(50%-0.375rem)] sm:w-44"
-        />
-
-        {isGlobalViewer && (
-          <div className="w-full sm:w-44">
-            <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">MCC Filter</label>
-            <div className="flex items-center gap-2 relative">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" size={16} />
-              <select 
-                value={mccFilter} 
-                onChange={e => setMccFilter(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-white border border-neutral-200 rounded-lg text-sm font-semibold h-10 appearance-none"
-              >
-                <option value="all">All MCCs</option>
-                {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
-              </select>
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-end">
-          <button onClick={handlePrint} className="p-2 bg-white border border-primary/15 rounded-xl hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Print List">
-            <Printer size={18} />
-          </button>
-          <DownloadProgressButton
-            onDownload={exportToExcel}
-            icon={<FileSpreadsheet size={18} />}
-            className="p-2 bg-green-50 text-green-700 border border-green-200 rounded-xl hover:bg-green-100"
-            title="Export to Excel"
-          />
-          <DownloadProgressButton
-            onDownload={exportToPDF}
-            icon={<FileText size={18} />}
-            className="p-2 bg-primary/10 text-primary border border-primary/20 rounded-xl hover:bg-primary/20"
-            title="Export to PDF"
-          />
-        </div>
-      </div>
       </>
       )}
 

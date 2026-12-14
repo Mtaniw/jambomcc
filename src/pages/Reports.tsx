@@ -146,13 +146,10 @@ export default function Reports() {
       <div className="neu-surface rounded-2xl border border-neutral-200/80 overflow-hidden">
         <div className="px-6 py-6 sm:px-8 sm:py-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-              <BarChart3 size={15} />
+            <h2 className="flex items-center gap-2 text-lg sm:text-xl font-extrabold text-on-surface tracking-tight">
+              <BarChart3 size={18} className="text-primary shrink-0" />
               <span>Jambo Analytics Suite</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
-              Reports Center
-            </h1>
+            </h2>
             <p className="text-sm text-on-surface-variant">
               Executive operational reports, cold-chain compliance audits, and exportable ledgers across the MCC network.
             </p>

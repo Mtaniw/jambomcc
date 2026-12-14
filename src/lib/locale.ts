@@ -67,6 +67,10 @@ export function detectClientEastAfricaLanguage(): SiteLanguage {
 
 export async function fetchServerLocaleLanguage(): Promise<SiteLanguage | null> {
   if (typeof window === 'undefined' || !window.navigator.onLine) return null;
+  // Static production builds do not host Express API routes; use local TZ/navigator detection directly.
+  if (!import.meta.env.DEV) {
+    return detectClientEastAfricaLanguage();
+  }
   try {
     const res = await fetch('/api/locale', { cache: 'no-store' });
     if (!res.ok) return null;

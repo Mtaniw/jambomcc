@@ -9,7 +9,7 @@ import { Plus, Trash2, Edit2, Truck, Beaker, CheckCircle2, AlertCircle, QrCode, 
 import { cn, formatNumber, formatNumberInput, parseDecimal } from '../lib/utils';
 import { format, startOfMonth } from 'date-fns';
 import { getTanzaniaTodayStr, safeFormat, getSystemStartDate } from '../lib/dateUtils';
-import { DateInput } from '../components/DateInput';
+import { DateInput, DateRangeInput } from '../components/DateInput';
 import { RESAZURIN_SCALE, getResazurinGrade } from '../lib/qualityConstants';
 import { ResazurinBadge } from '../components/ResazurinBadge';
 import { TypeAhead } from '../components/TypeAhead';
@@ -108,6 +108,8 @@ export default function TruckQA() {
     const parsedTemp = parseDecimal(updatePayload.tempAtLoading);
     const parsedPh = parseDecimal(updatePayload.ph);
     const parsedDensity = parseDecimal(updatePayload.density);
+    const rawFat = String(updatePayload.fatPercentage ?? '').trim();
+    const parsedFat = rawFat !== '' ? parseDecimal(rawFat) : null;
 
     if (isNaN(parsedTemp) || parsedTemp < 0 || parsedTemp > 40) {
       raiseError('Temperature must be between 0 and 40°C.');
@@ -119,6 +121,10 @@ export default function TruckQA() {
     }
     if (isNaN(parsedDensity) || parsedDensity < 1 || parsedDensity > 1.1) {
       raiseError('Density must be between 1.000 and 1.100.');
+      return;
+    }
+    if (parsedFat !== null && (isNaN(parsedFat) || parsedFat < 0 || parsedFat > 15)) {
+      raiseError('Fat percentage must be between 0 and 15%.');
       return;
     }
 
@@ -133,6 +139,7 @@ export default function TruckQA() {
         tempAtLoading: parsedTemp,
         ph: parsedPh,
         density: parsedDensity,
+        fatPercentage: parsedFat,
         qtyReceived: parseDecimal(updatePayload.qtyReceived || 0),
         qtyRejected: parseDecimal(updatePayload.qtyRejected || 0),
         updatedAt: new Date().toISOString(),
@@ -194,6 +201,7 @@ export default function TruckQA() {
     ph: '6.7',
     alcoholTest: 'Pass',
     density: '1.030',
+    fatPercentage: '',
     resazurin: '6',
     h2o2: 'Pass',
     neutralizers: 'Pass',
@@ -320,6 +328,8 @@ export default function TruckQA() {
     const parsedTemp = parseDecimal(formData.tempAtLoading);
     const parsedPh = parseDecimal(formData.ph);
     const parsedDensity = parseDecimal(formData.density);
+    const rawFat = String(formData.fatPercentage ?? '').trim();
+    const parsedFat = rawFat !== '' ? parseDecimal(rawFat) : null;
 
     if (isNaN(parsedTemp) || parsedTemp < 0 || parsedTemp > 40) {
       raiseError('Temperature must be between 0 and 40°C.');
@@ -331,6 +341,10 @@ export default function TruckQA() {
     }
     if (isNaN(parsedDensity) || parsedDensity < 1 || parsedDensity > 1.1) {
       raiseError('Density must be between 1.000 and 1.100.');
+      return;
+    }
+    if (parsedFat !== null && (isNaN(parsedFat) || parsedFat < 0 || parsedFat > 15)) {
+      raiseError('Fat percentage must be between 0 and 15%.');
       return;
     }
 
@@ -345,6 +359,7 @@ export default function TruckQA() {
         tempAtLoading: parsedTemp,
         ph: parsedPh,
         density: parsedDensity,
+        fatPercentage: parsedFat,
         qtyReceived: formData.qtyReceived ? parseDecimal(formData.qtyReceived) : null,
         qtyRejected: formData.qtyRejected ? parseDecimal(formData.qtyRejected) : 0,
         qualityController: profile?.fullName || profile?.email || 'System',
@@ -353,7 +368,7 @@ export default function TruckQA() {
 
       const res = await offlineSafeWrite(setDoc(ref, data), 'truck_qa_create');
       setIsAdding(false);
-      setFormData({ ...formData, truckReg: '', driverName: '', litresLoaded: '', weightKg: '', tempAtLoading: '', sealNo: 'NIL', remarks: '' });
+      setFormData({ ...formData, truckReg: '', driverName: '', litresLoaded: '', weightKg: '', tempAtLoading: '', fatPercentage: '', sealNo: 'NIL', remarks: '' });
       setLastUpdatedId(ref.id);
       window.setTimeout(() => setLastUpdatedId(prev => (prev === ref.id ? null : prev)), 1800);
       setSuccessMsg(res.queuedOffline ? 'Dispatch recorded offline — queued for sync.' : 'Dispatch & QA recorded.');
@@ -377,6 +392,9 @@ export default function TruckQA() {
       const weight = Number(row.WeightKg || formatNumber(litres * density, 2));
       const ref = doc(collection(db, 'truck_qa'));
 
+      const rawFatImport = row.Fat ?? row.FatPct ?? row.FatPercentage;
+      const parsedFatImport = rawFatImport !== undefined && rawFatImport !== '' ? Number(String(rawFatImport).replace(',', '.')) : null;
+
       await offlineSafeWrite(setDoc(ref, {
         mccId: mcc.id,
         date: row.Date,
@@ -390,6 +408,7 @@ export default function TruckQA() {
         ph: Number(String(row.PH || 6.7).replace(',', '.')),
         alcoholTest: row.AlcoholTest || 'Pass',
         density: density,
+        fatPercentage: parsedFatImport !== null && !isNaN(parsedFatImport) ? parsedFatImport : null,
         resazurin: String(row.Resazurin || '6'),
         antibiotic: row.Antibiotic || 'Negative',
         organoleptic: row.Organoleptic || 'Normal',
@@ -442,6 +461,7 @@ export default function TruckQA() {
       ['pH', formatNumber(rec.ph, 2), (rec.ph >= 6.6 && rec.ph <= 6.8) ? 'Pass' : 'Fail'],
       ['Alcohol Test', rec.alcoholTest, rec.alcoholTest === 'Pass' ? 'Pass' : 'Fail'],
       ['Density', formatNumber(rec.density, 3), (rec.density >= 1.028 && rec.density <= 1.032) ? 'Pass' : 'Fail'],
+      ['Butterfat (%)', rec.fatPercentage !== null && rec.fatPercentage !== undefined ? `${formatNumber(rec.fatPercentage, 2)}%` : 'N/A', rec.fatPercentage ? (Number(rec.fatPercentage) >= 3.2 ? 'Pass' : 'Low') : 'N/A'],
       ['Resazurin', `${getResazurinGrade(rec.resazurin).label} - ${getResazurinGrade(rec.resazurin).description}`, Number(rec.resazurin) >= 4 ? 'Pass' : 'Fail'],
       ['Antibiotic', rec.antibiotic, rec.antibiotic === 'Negative' ? 'Pass' : 'Fail'],
       ['Organoleptic', rec.organoleptic, rec.organoleptic === 'Normal' ? 'Pass' : 'Fail'],
@@ -508,6 +528,7 @@ export default function TruckQA() {
       pH: rec.ph,
       Alcohol: rec.alcoholTest,
       Density: rec.density,
+      'Fat (%)': rec.fatPercentage ?? '',
       Resazurin: rec.resazurin,
       Antibiotic: rec.antibiotic,
       'Qty Received': rec.qtyReceived || 0,
@@ -592,20 +613,89 @@ export default function TruckQA() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-on-surface">Truck &amp; QA</h1>
-          <p className="text-on-surface-variant font-medium text-xs sm:text-sm">Tanker dispatch and quality assurance log</p>
-        </div>
-        <div className="flex flex-wrap gap-2 print:hidden">
+      <div className="neu-surface p-3 sm:p-3.5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+        {canRead ? (
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <div className="relative w-full sm:w-52 md:w-60">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={15} />
+              <input 
+                placeholder="Search Truck Reg or Driver..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="w-full pl-9 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-9 transition-colors focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            <select 
+              value={mccFilter} 
+              onChange={e => setMccFilter(e.target.value)}
+              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9 transition-colors"
+            >
+              <option value="all">All MCCs</option>
+              {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
+            </select>
+
+            <select 
+              value={sortOrder} 
+              onChange={e => setSortOrder(e.target.value as any)}
+              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9"
+            >
+              <option value="desc">Recent first</option>
+              <option value="asc">Oldest first</option>
+            </select>
+
+            <DateRangeInput
+              startDate={dateRange.start}
+              endDate={dateRange.end}
+              onStartChange={(val) =>
+                setDateRange((prev) => ({
+                  start: val,
+                  end: val && prev.end && val > prev.end ? val : prev.end,
+                }))
+              }
+              onEndChange={(val) =>
+                setDateRange((prev) => ({
+                  start: val && prev.start && val < prev.start ? val : prev.start,
+                  end: val,
+                }))
+              }
+            />
+          </div>
+        ) : (
+          <div className="flex-1 min-w-0" />
+        )}
+
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+          {canRead && (
+            <>
+              <button onClick={() => window.print()} className="p-2 h-9 bg-white border border-primary/15 rounded-lg hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Print List">
+                <Printer size={16} />
+              </button>
+              <DownloadProgressButton
+                onDownload={exportAllToExcel}
+                icon={<FileSpreadsheet size={16} />}
+                className="p-2 h-9 bg-green-50 text-green-700 border border-green-200 rounded-lg hover:bg-green-100"
+                title="Export to Excel"
+              />
+              <DownloadProgressButton
+                onDownload={exportAllToPDF}
+                icon={<FileText size={16} />}
+                className="p-2 h-9 bg-primary/10 text-primary border border-primary/20 rounded-lg hover:bg-primary/20"
+                title="Export to PDF"
+              />
+              <button onClick={handleShare} className="p-2 h-9 bg-white border border-primary/15 text-on-surface rounded-lg hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Share Report">
+                <Share2 size={16} />
+              </button>
+            </>
+          )}
           {canWrite && (
-            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3.5 sm:px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-primary/5 transition-colors text-xs sm:text-sm cursor-pointer">
-              <Upload size={18} /> Import
+            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary/5 transition-colors text-xs cursor-pointer">
+              <Upload size={15} /> Import
             </button>
           )}
           {canWrite && (
-            <button onClick={() => { setActionError(null); setIsAdding(true); }} className="bg-primary text-white px-3.5 sm:px-4 py-2 rounded-lg font-bold flex items-center gap-2 text-xs sm:text-sm cursor-pointer">
-              <Plus size={18} /> New Dispatch
+            <button onClick={() => { setActionError(null); setIsAdding(true); }} className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center gap-1.5 text-xs cursor-pointer">
+              <Plus size={15} /> New Dispatch
             </button>
           )}
         </div>
@@ -658,90 +748,6 @@ export default function TruckQA() {
 
       {canRead && (
       <>
-      <div className="glass-surface bg-white p-4 sm:p-5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
-        <div className="w-full sm:flex-1 sm:min-w-[200px]">
-          <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">Search Dispatch</label>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
-            <input 
-              placeholder="Search Truck Reg or Driver..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs h-10 transition-colors focus:border-primary focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="w-[calc(50%-0.375rem)] sm:w-40">
-          <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">MCC Filter</label>
-          <select 
-            value={mccFilter} 
-            onChange={e => setMccFilter(e.target.value)}
-            className="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10 transition-colors"
-          >
-            <option value="all">All MCCs</option>
-            {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
-          </select>
-        </div>
-
-        <div className="w-[calc(50%-0.375rem)] sm:w-36">
-          <label className="text-xs font-semibold text-on-surface-variant mb-1.5 block">Sort Order</label>
-          <select 
-            value={sortOrder} 
-            onChange={e => setSortOrder(e.target.value as any)}
-            className="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10"
-          >
-            <option value="desc">Recent first</option>
-            <option value="asc">Oldest first</option>
-          </select>
-        </div>
-
-        <div className="w-[calc(50%-0.375rem)] sm:w-44">
-          <DateInput 
-            value={dateRange.start} 
-            onChange={val => setDateRange(prev => ({
-              start: val,
-              end: val && prev.end && val > prev.end ? val : prev.end
-            }))}
-            max={dateRange.end || undefined}
-            label="From"
-          />
-        </div>
-
-        <div className="w-[calc(50%-0.375rem)] sm:w-44">
-          <DateInput 
-            value={dateRange.end} 
-            onChange={val => setDateRange(prev => ({
-              start: val && prev.start && val < prev.start ? val : prev.start,
-              end: val
-            }))}
-            min={dateRange.start || undefined}
-            label="To"
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-end">
-          <button onClick={() => window.print()} className="p-2 bg-white border border-primary/15 rounded-xl hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Print List">
-            <Printer size={18} />
-          </button>
-          <DownloadProgressButton
-            onDownload={exportAllToExcel}
-            icon={<FileSpreadsheet size={18} />}
-            className="p-2 bg-green-50 text-green-700 border border-green-200 rounded-xl hover:bg-green-100"
-            title="Export to Excel"
-          />
-          <DownloadProgressButton
-            onDownload={exportAllToPDF}
-            icon={<FileText size={18} />}
-            className="p-2 bg-primary/10 text-primary border border-primary/20 rounded-xl hover:bg-primary/20"
-            title="Export to PDF"
-          />
-          <button onClick={handleShare} className="p-2 bg-white border border-primary/15 text-on-surface rounded-xl hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Share Report">
-            <Share2 size={18} />
-          </button>
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         <div className="glass-card bg-white/95 p-5 rounded-xl border border-primary/15 shadow-sm">
           <div className="flex items-center gap-2.5 text-primary mb-3">
@@ -908,6 +914,17 @@ export default function TruckQA() {
                   required 
                 />
               </div>
+              <div className="space-y-1 min-w-0">
+                <label className="text-xs font-semibold text-on-surface-variant block mb-1">Fat (%)</label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="e.g. 4.10"
+                  value={formData.fatPercentage}
+                  onChange={e => setFormData({...formData, fatPercentage: e.target.value.replace(',', '.')})}
+                  className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 font-semibold tabular-nums"
+                />
+              </div>
               <div className="space-y-1 min-w-0 sm:col-span-2 md:col-span-1">
                 <div className="flex items-center gap-2 mb-1">
                   <label className="text-xs font-semibold text-on-surface-variant">Resazurin</label>
@@ -954,7 +971,7 @@ export default function TruckQA() {
       {canRead && (
       <>
       <div className="glass-surface bg-white rounded-xl border border-neutral-200 shadow-sm overflow-x-auto custom-scrollbar-light">
-        <table className="w-full text-left text-xs min-w-[800px]">
+        <table className="w-full text-left text-xs min-w-[860px]">
           <thead className="bg-neutral-50 border-b border-neutral-200 font-bold uppercase text-[11px] tracking-wider text-neutral-700">
             <tr>
               <th className="px-3 py-3 border-b border-neutral-200 w-10 text-center">No.</th>
@@ -982,6 +999,7 @@ export default function TruckQA() {
               <th className="px-3 py-3 border-b border-neutral-200 text-right">Diff (L)</th>
               <th className="px-3 py-3 border-b border-neutral-200 text-center">Temp</th>
               <th className="px-3 py-3 border-b border-neutral-200 text-center">pH</th>
+              <th className="px-3 py-3 border-b border-neutral-200 text-center">Fat %</th>
               <th className="px-3 py-3 border-b border-neutral-200 text-center">Status</th>
               <th className="px-3 py-3 border-b border-neutral-200 text-right">Actions</th>
             </tr>
@@ -1027,6 +1045,7 @@ export default function TruckQA() {
                     setEditData({
                       ...rec,
                       litresLoaded: formatNumber(rec.litresLoaded, 2, true, true),
+                      fatPercentage: rec.fatPercentage !== null && rec.fatPercentage !== undefined && rec.fatPercentage !== '' ? formatNumber(rec.fatPercentage, 2, true, true) : '',
                       qtyReceived: rec.qtyReceived !== null && rec.qtyReceived !== undefined ? formatNumber(rec.qtyReceived, 2, true, true) : '',
                       qtyRejected: rec.qtyRejected !== null && rec.qtyRejected !== undefined ? formatNumber(rec.qtyRejected, 2, true, true) : '0.00',
                     });
@@ -1087,6 +1106,18 @@ export default function TruckQA() {
                         {formatNumber(rec.ph, 1)}
                       </span>
                     </td>
+                    <td className="px-3 py-2.5 text-center tabular-nums">
+                      {rec.fatPercentage !== null && rec.fatPercentage !== undefined && rec.fatPercentage !== '' ? (
+                        <span className={cn(
+                          "px-2 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center",
+                          Number(rec.fatPercentage) >= 3.2 ? "bg-amber-50 text-amber-800" : "bg-red-100 text-red-700"
+                        )}>
+                          {formatNumber(rec.fatPercentage, 2)}%
+                        </span>
+                      ) : (
+                        <span className="text-on-surface-variant font-medium">—</span>
+                      )}
+                    </td>
                     <td className="px-3 py-2.5 text-center">
                       <span className={cn(
                         "inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2 py-0.5 rounded-md w-fit mx-auto",
@@ -1096,33 +1127,39 @@ export default function TruckQA() {
                       </span>
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <div className="flex justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
+                      <div className="flex justify-end gap-1.5">
                         {canWrite && (
                           <button 
-                            onClick={(e) => { e.stopPropagation(); setExpandedId(isExpanded ? null : rec.id); setEditData({ ...rec, litresLoaded: formatNumber(rec.litresLoaded, 2, true, true), qtyReceived: rec.qtyReceived !== null && rec.qtyReceived !== undefined ? formatNumber(rec.qtyReceived, 2, true, true) : '', qtyRejected: rec.qtyRejected !== null && rec.qtyRejected !== undefined ? formatNumber(rec.qtyRejected, 2, true, true) : '0.00' }); }}
-                            className="bg-primary/10 text-primary p-1 rounded-lg hover:bg-primary/20 transition-all"
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setExpandedId(isExpanded ? null : rec.id); setEditData({ ...rec, litresLoaded: formatNumber(rec.litresLoaded, 2, true, true), fatPercentage: rec.fatPercentage !== null && rec.fatPercentage !== undefined && rec.fatPercentage !== '' ? formatNumber(rec.fatPercentage, 2, true, true) : '', qtyReceived: rec.qtyReceived !== null && rec.qtyReceived !== undefined ? formatNumber(rec.qtyReceived, 2, true, true) : '', qtyRejected: rec.qtyRejected !== null && rec.qtyRejected !== undefined ? formatNumber(rec.qtyRejected, 2, true, true) : '0.00' }); }}
+                            className="bg-primary/10 text-primary p-1.5 rounded-lg hover:bg-primary/20 transition-all cursor-pointer"
                             title="Edit"
+                            aria-label="Edit"
                           >
-                            <Edit2 size={12} />
+                            <Edit2 size={13} />
                           </button>
                         )}
                         <button 
+                          type="button"
                           onClick={(e) => { e.stopPropagation(); generatePDF(rec); }}
-                          className="bg-primary/[0.06] text-on-surface p-1 rounded-lg hover:bg-primary/15 transition-all"
+                          className="bg-primary/[0.06] text-on-surface p-1.5 rounded-lg hover:bg-primary/15 transition-all cursor-pointer"
                           title="View PDF"
+                          aria-label="View PDF"
                         >
-                          <FileText size={12} />
+                          <FileText size={13} />
                         </button>
                         {canDelete && (
                           <button 
+                            type="button"
                             onClick={(e) => { 
                               e.stopPropagation(); 
                               handleDeleteRecord(rec);
                             }}
-                            className="bg-error/10 text-error p-1 rounded-lg hover:bg-error/20 transition-all cursor-pointer"
+                            className="bg-error/10 text-error p-1.5 rounded-lg hover:bg-error/20 transition-all cursor-pointer"
                             title="Delete"
+                            aria-label="Delete"
                           >
-                            <Trash2 size={12} />
+                            <Trash2 size={13} />
                           </button>
                         )}
                       </div>
@@ -1210,6 +1247,17 @@ export default function TruckQA() {
                     value={editData.density} 
                     onChange={e => setEditData({...editData, density: e.target.value.replace(',', '.')})} 
                     className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums" 
+                  />
+                </div>
+                <div className="space-y-1 min-w-0">
+                  <label className="text-xs font-semibold text-on-surface-variant block mb-1">Fat (%)</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="e.g. 4.10"
+                    value={editData.fatPercentage ?? ''}
+                    onChange={e => setEditData({...editData, fatPercentage: e.target.value.replace(',', '.')})}
+                    className="w-full min-w-0 bg-white border border-primary/15 rounded-xl text-sm h-11 px-3.5 sm:px-4 font-semibold tabular-nums"
                   />
                 </div>
                 <div className="space-y-1 min-w-0">
@@ -1322,7 +1370,7 @@ export default function TruckQA() {
         title="Import Truck & QA Records"
         templateFileName="Truck_QA_Template.xlsx"
         templateData={[
-          { Date: getSystemStartDate(), MCC: 'MCC Name or ID', TruckReg: 'T 123 ABC', DriverName: 'John Doe', LitresLoaded: 10000, Temp: 4, PH: 6.7, SealNo: 'S123' }
+          { Date: getSystemStartDate(), MCC: 'MCC Name or ID', TruckReg: 'T 123 ABC', DriverName: 'John Doe', LitresLoaded: 10000, Temp: 4, PH: 6.7, Fat: 4.1, SealNo: 'S123' }
         ]}
         expectedColumns={['Date', 'MCC', 'TruckReg', 'LitresLoaded']}
       />

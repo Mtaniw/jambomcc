@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { getSystemStartDate, safeFormat, getTanzaniaDate } from '../lib/dateUtils';
 import { format } from 'date-fns';
-import { DateInput } from '../components/DateInput';
+import { DateRangeInput } from '../components/DateInput';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { DownloadProgressButton } from '../components/MicroMotions';
 import { useNavigate } from 'react-router-dom';
@@ -238,7 +238,7 @@ export default function MilkCansIssuedReport() {
         <div className="flex items-end justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-primary">Jambo Food Products Ltd</p>
-            <h1 className="text-2xl font-black text-on-surface">Milk Cans Issued &amp; Returns Report</h1>
+            <h2 className="text-2xl font-black text-on-surface">Milk Cans Issued &amp; Returns Report</h2>
           </div>
           <div className="text-right text-xs text-on-surface-variant tabular-nums">
             <p>Period: {startDate || 'All Time'} to {endDate || 'Present'}</p>
@@ -246,116 +246,46 @@ export default function MilkCansIssuedReport() {
         </div>
       </div>
 
-      {/* Screen Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
-        <div className="flex items-start sm:items-center gap-3 min-w-0">
+      {/* Fitted Top Filter & Action Toolbar */}
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           <button
             type="button"
             onClick={() => navigate('/reports')}
-            className="p-2 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="h-9 px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 text-xs font-bold text-on-surface"
             title="Back to Reports Center"
           >
-            <ArrowLeft size={18} />
+            <ArrowLeft size={15} />
+            <span className="hidden sm:inline">Reports</span>
           </button>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
-              <button
-                type="button"
-                onClick={() => navigate('/reports')}
-                className="hover:text-primary transition-colors cursor-pointer"
-              >
-                Reports Center
-              </button>
-              <span>/</span>
-              <span className="text-primary font-bold">Asset Tracking</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-on-surface tracking-tight flex items-center gap-2 mt-0.5">
-              <Milk className="text-primary shrink-0" size={22} />
-              <span>Milk Cans Issued Report</span>
-            </h1>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Printer size={16} />
-            <span className="hidden sm:inline">Print</span>
-          </button>
-          <DownloadProgressButton
-            onDownload={exportToExcel}
-            label="Excel"
-            icon={<FileSpreadsheet size={16} />}
-            className="px-3 py-2 bg-green-600 text-white border border-green-700 rounded-lg text-xs font-bold hover:bg-green-700 whitespace-nowrap"
-            title="Export to Excel"
-          />
-          <DownloadProgressButton
-            onDownload={exportToPDF}
-            label="PDF"
-            icon={<FileDown size={16} />}
-            className="px-3 py-2 bg-primary text-white border border-primary rounded-lg text-xs font-bold hover:bg-primary-dim whitespace-nowrap"
-            title="Export to PDF"
-          />
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-200 shadow-xs flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
-        <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-1">
-          <label className="text-xs font-semibold text-on-surface-variant block">Search Seller or Driver</label>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
+          <div className="relative w-full sm:w-52">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={14} />
             <input
               placeholder="Search seller or driver..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 h-10 bg-white border border-neutral-200 rounded-lg text-sm transition-colors"
+              className="w-full pl-8 pr-3 h-9 bg-white border border-neutral-200 rounded-lg text-xs transition-colors focus:border-primary focus:outline-none"
             />
           </div>
-        </div>
 
-        <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
-          <DateInput
-            value={startDate}
-            onChange={handleStartDateChange}
+          <DateRangeInput
+            startDate={startDate}
+            endDate={endDate}
             min={systemStartDate}
-            max={endDate || undefined}
-            label="From"
-          />
-        </div>
-
-        <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
-          <DateInput
-            value={endDate}
-            onChange={handleEndDateChange}
-            min={startDate || systemStartDate}
-            label="To"
-          />
-        </div>
-
-        {(startDate || endDate) && (
-          <button
-            type="button"
-            onClick={() => {
+            onStartChange={handleStartDateChange}
+            onEndChange={handleEndDateChange}
+            onClear={() => {
               setStartDate('');
               setEndDate('');
             }}
-            className="h-10 px-3 text-xs font-bold text-neutral-600 bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors cursor-pointer"
-          >
-            Clear Dates
-          </button>
-        )}
+          />
 
-        {isGlobalViewer && (
-          <div className="w-full sm:w-44 space-y-1">
-            <label className="text-xs font-semibold text-on-surface-variant block">MCC Filter</label>
+          {isGlobalViewer && (
             <select
               value={mccFilter}
               onChange={(e) => setMccFilter(e.target.value)}
-              className="w-full bg-white border border-neutral-200 rounded-lg text-sm font-semibold h-10 px-3"
+              className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9 px-2.5"
             >
               <option value="all">All MCCs</option>
               {mccs.map((mcc) => (
@@ -364,8 +294,33 @@ export default function MilkCansIssuedReport() {
                 </option>
               ))}
             </select>
-          </div>
-        )}
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-3 h-9 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Printer size={15} />
+            <span className="hidden sm:inline">Print</span>
+          </button>
+          <DownloadProgressButton
+            onDownload={exportToExcel}
+            label="Excel"
+            icon={<FileSpreadsheet size={15} />}
+            className="px-3 h-9 bg-green-600 text-white border border-green-700 rounded-lg text-xs font-bold hover:bg-green-700 whitespace-nowrap"
+            title="Export to Excel"
+          />
+          <DownloadProgressButton
+            onDownload={exportToPDF}
+            label="PDF"
+            icon={<FileDown size={15} />}
+            className="px-3 h-9 bg-primary text-white border border-primary rounded-lg text-xs font-bold hover:bg-primary-dim whitespace-nowrap"
+            title="Export to PDF"
+          />
+        </div>
       </div>
 
       {/* Unified KPI Metric Strip */}
@@ -425,7 +380,7 @@ export default function MilkCansIssuedReport() {
           </div>
 
           <div className="h-[230px] w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={210}>
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={210} initialDimension={{ width: 640, height: 210 }}>
               <BarChart data={stats.chartData} margin={{ top: 10, right: 16, left: 4, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(192,23,26,0.12)" />
                 <XAxis

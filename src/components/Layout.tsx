@@ -23,7 +23,8 @@ import {
   Calendar,
   ThermometerSnowflake,
   WifiOff,
-  CloudUpload
+  CloudUpload,
+  TrendingUp
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Logo } from './Logo';
@@ -138,6 +139,132 @@ export default function Layout({
   const normalizedPath = location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '');
   const currentPage = navItems.find(item => item.path === normalizedPath) || (normalizedPath.startsWith('/reports/') ? navItems.find(item => item.path === '/reports') : undefined);
 
+  const pageHeaderMeta = (() => {
+    switch (normalizedPath) {
+      case '/dashboard':
+        return {
+          title: 'Dashboard Overview',
+          subtitle: globalSettings?.systemName || 'Real-time performance metrics for Jambo MCC',
+          icon: LayoutDashboard,
+        };
+      case '/daily-register':
+        return {
+          title: 'Daily Register',
+          subtitle: 'Daftari la Kila Siku - Milk intake records',
+          icon: ClipboardList,
+        };
+      case '/expenses':
+        return {
+          title: 'Station Expenses',
+          subtitle: 'Matumizi ya Kituo - Track operational costs',
+          icon: Receipt,
+        };
+      case '/funds':
+        return {
+          title: 'Financial Reconciliation',
+          subtitle: 'Full system financial tracking and funds management',
+          icon: Wallet,
+        };
+      case '/truck-qa':
+        return {
+          title: 'Truck & QA',
+          subtitle: 'Tanker dispatch and quality assurance log',
+          icon: Truck,
+        };
+      case '/cooling-monitor':
+        return {
+          title: 'Cooling Process Monitor',
+          subtitle: '1-hour interval bulk tank chilling log (Tank 1 & Tank 2), cooling duration, and breakdown status',
+          icon: ThermometerSnowflake,
+        };
+      case '/milk-cans':
+        return {
+          title: 'Milk Cans Issued',
+          subtitle: 'Track milk containers provided to sellers',
+          icon: Milk,
+        };
+      case '/rejects':
+        return {
+          title: 'Milk Rejects',
+          subtitle: 'Record and track rejected milk quality issues',
+          icon: AlertTriangle,
+        };
+      case '/reports':
+        return {
+          title: 'Reports Center',
+          subtitle: 'Central hub for all system reports and analytics',
+          icon: FileText,
+        };
+      case '/reports/weekly':
+        return {
+          title: 'Weekly Milk Collection Report',
+          subtitle: 'Collection Ledger · Weekly intake & settlement summary',
+          icon: Calendar,
+        };
+      case '/reports/monthly':
+        return {
+          title: 'Monthly Milk Collection Report',
+          subtitle: 'Monthly Summary · Week-over-week collection performance',
+          icon: Calendar,
+        };
+      case '/reports/cooling':
+        return {
+          title: 'Cooling Process Monitor Report',
+          subtitle: 'Cold Chain Audit · Tank temperature & ampere logs',
+          icon: ThermometerSnowflake,
+        };
+      case '/reports/supplier-performance':
+        return {
+          title: 'Supplier Performance',
+          subtitle: 'Supplier Ledger · Monthly volume & payout breakdown',
+          icon: TrendingUp,
+        };
+      case '/reports/tanker-weekly':
+        return {
+          title: 'Tanker Loading & Delivery Report',
+          subtitle: 'Dispatch & QA · MCC vs. factory intake reconciliation',
+          icon: Truck,
+        };
+      case '/reports/rejects':
+        return {
+          title: 'Reject Report',
+          subtitle: 'Quality Control · Milk rejection audit & reason breakdown',
+          icon: AlertTriangle,
+        };
+      case '/reports/milk-cans-issued':
+        return {
+          title: 'Milk Cans Issued Report',
+          subtitle: 'Asset Tracking · Container issuance & returns balance',
+          icon: Milk,
+        };
+      case '/factory-intake':
+        return {
+          title: 'Goods Received',
+          subtitle: 'Record liters received from MCC tankers (Milk Receiving Unit)',
+          icon: Truck,
+        };
+      case '/admin':
+        return {
+          title: 'Admin Control Panel',
+          subtitle: 'Manage users, collection centers, and supplier directory',
+          icon: Settings,
+        };
+      case '/sellers':
+        return {
+          title: 'Seller Directory',
+          subtitle: 'Manage registered milk suppliers',
+          icon: Users,
+        };
+      default:
+        return {
+          title: currentPage?.name || 'Home',
+          subtitle: globalSettings?.companyName || 'Jambo Food Products Ltd',
+          icon: currentPage?.icon || HomeIcon,
+        };
+    }
+  })();
+  const PageHeaderIcon = pageHeaderMeta.icon;
+
   const isNavItemActive = (path: string) =>
     normalizedPath === path || (path === '/reports' && normalizedPath.startsWith('/reports/'));
 
@@ -196,10 +323,8 @@ export default function Layout({
     // BrandingManager handles base title and favicon
     // We only update the title with page prefix here
     const baseTitle = globalSettings?.systemName || 'Jambo MCC Management System';
-    if (currentPage) {
-      document.title = `${currentPage.name} | ${baseTitle}`;
-    }
-  }, [currentPage, globalSettings]);
+    document.title = `${pageHeaderMeta.title} | ${baseTitle}`;
+  }, [pageHeaderMeta.title, globalSettings]);
 
   const userDisplayName = profile?.fullName || profile?.username || 'User';
   const userInitial = userDisplayName.charAt(0).toUpperCase();
@@ -335,8 +460,8 @@ export default function Layout({
         )}
       >
         {/* Clean White Neumorphic Top Bar */}
-        <header className="glass-bar border-b border-neutral-200/80 px-3 sm:px-4 md:px-6 h-13 flex items-center justify-between gap-2 sticky top-0 z-30 print:hidden">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <header className="glass-bar border-b border-neutral-200/80 px-3 sm:px-4 md:px-6 min-h-[56px] py-1.5 flex items-center justify-between gap-3 sticky top-0 z-30 print:hidden">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             {!isMobileMenuOpen && (
               <div className="md:hidden p-1 bg-white rounded-lg border border-neutral-200/80 neu-icon-tile shrink-0">
                 <img
@@ -357,17 +482,29 @@ export default function Layout({
                     referrerPolicy="no-referrer"
                   />
                 </div>
-                <div className="h-5 w-px bg-neutral-200 mx-0.5 shrink-0" />
+                <div className="h-6 w-px bg-neutral-200 shrink-0" />
               </div>
             )}
-            <div className="hidden md:flex items-center gap-2 text-on-surface min-w-0">
-              {currentPage && <currentPage.icon size={16} className="text-primary shrink-0" />}
-              <h1 className="text-base font-bold tracking-tight truncate">{currentPage?.name || 'Home'}</h1>
+            <div className="flex items-center gap-2.5 min-w-0">
+              {PageHeaderIcon && (
+                <div className="hidden sm:flex p-1.5 rounded-lg bg-primary/10 border border-primary/15 text-primary shrink-0">
+                  <PageHeaderIcon size={17} />
+                </div>
+              )}
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-xl md:text-2xl font-black tracking-tight text-on-surface truncate leading-tight">
+                  {pageHeaderMeta.title}
+                </h1>
+                {pageHeaderMeta.subtitle && (
+                  <p className="hidden sm:block text-on-surface-variant font-medium text-[11px] truncate leading-tight mt-0.5">
+                    {pageHeaderMeta.subtitle}
+                  </p>
+                )}
+              </div>
             </div>
-            <h1 className="text-sm font-bold md:hidden truncate tracking-tight text-on-surface">{currentPage?.name || 'Home'}</h1>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+          <div className="ml-auto flex items-center gap-2.5 sm:gap-4 shrink-0">
             <div className="hidden sm:flex flex-col items-end">
               <span className="text-xs font-semibold text-on-surface leading-none tabular-nums">
                 {new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}

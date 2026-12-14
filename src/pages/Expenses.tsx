@@ -4,11 +4,11 @@ import { db } from '../firebase';
 import { useAuth, resolvePageAccess } from '../hooks/useAuth';
 import { offlineSafeWrite, cacheLocalCollection, readCachedCollection } from '../lib/offlineSync';
 import { useOfflineSync } from '../hooks/useOfflineSync';
-import { Plus, Trash2, Edit2, X, Wallet, Check, Printer, FileDown, FileSpreadsheet, Share2, FileText, Upload, Download, Image as ImageIcon, AlertCircle, WifiOff, CloudUpload, Eye, PenTool } from 'lucide-react';
+import { Plus, Trash2, Edit2, X, Wallet, Check, Printer, FileDown, FileSpreadsheet, Share2, FileText, Upload, Download, Image as ImageIcon, AlertCircle, WifiOff, CloudUpload, Eye, PenTool, Search } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
 import { format, startOfMonth } from 'date-fns';
 import { getTanzaniaTodayStr, safeFormat, getTanzaniaDate, getSystemStartDate } from '../lib/dateUtils';
-import { DateInput } from '../components/DateInput';
+import { DateInput, DateRangeInput } from '../components/DateInput';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
 import { ImportModal } from '../components/ImportModal';
 import { Modal } from '../components/Modal';
@@ -396,8 +396,8 @@ export default function Expenses() {
         </style>
       </head>
       <body>
-        <h1>Jambo Food Products Ltd</h1>
-        <h2>Station Expenses Report</h2>
+        <h2>Jambo Food Products Ltd</h2>
+        <h3>Station Expenses Report</h3>
         <p><b>Period:</b> ${safeFormat(startDate, 'dd/MM/yyyy')} to ${safeFormat(endDate, 'dd/MM/yyyy')}</p>
         <p><b>Total Expenses:</b> TSh ${formatNumber(totalExpenses, 2, true, true)}</p>
         <table>
@@ -499,47 +499,77 @@ export default function Expenses() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-on-surface">Station Expenses</h1>
-          <p className="text-on-surface-variant text-sm">Matumizi ya Kituo - Track operational costs</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+        {canRead ? (
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <div className="relative w-full sm:w-56">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={15} />
+              <input 
+                placeholder="Description or receipt..." 
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="w-full pl-8.5 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-9 focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {isGlobalViewer && (
+              <select 
+                value={selectedMccId} 
+                onChange={e => setSelectedMccId(e.target.value)}
+                className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9 px-2.5"
+              >
+                <option value="all">All MCCs</option>
+                {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
+              </select>
+            )}
+
+            <DateRangeInput
+              startDate={startDate}
+              endDate={endDate}
+              onStartChange={handleStartDateChange}
+              onEndChange={handleEndDateChange}
+            />
+          </div>
+        ) : (
+          <div className="flex-1 min-w-0" />
+        )}
+
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
           {canRead && (
             <>
-              <button onClick={() => window.print()} className="p-2 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer text-on-surface" title="Print">
-                <Printer size={18} />
+              <button onClick={() => window.print()} className="p-2 h-9 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer text-on-surface" title="Print">
+                <Printer size={16} />
               </button>
               <DownloadProgressButton
                 onDownload={exportToPDF}
                 label="PDF"
-                icon={<FileDown size={16} />}
-                className="bg-primary text-white border border-primary/20 hover:bg-primary-dim"
+                icon={<FileDown size={15} />}
+                className="h-9 bg-primary text-white border border-primary/20 hover:bg-primary-dim text-xs"
                 title="Export to PDF"
               />
               <DownloadProgressButton
                 onDownload={exportToExcel}
                 label="Excel"
-                icon={<FileSpreadsheet size={16} />}
-                className="bg-green-600 text-white border border-green-700 hover:bg-green-700"
+                icon={<FileSpreadsheet size={15} />}
+                className="h-9 bg-green-600 text-white border border-green-700 hover:bg-green-700 text-xs"
                 title="Export to Excel"
               />
-              <button onClick={exportToDoc} className="p-2 glass-card bg-white/95 border border-primary/20 text-primary rounded-lg hover:bg-primary/5 transition-colors cursor-pointer" title="Export to Word (Doc)">
-                <FileText size={18} />
+              <button onClick={exportToDoc} className="p-2 h-9 glass-card bg-white/95 border border-primary/20 text-primary rounded-lg hover:bg-primary/5 transition-colors cursor-pointer" title="Export to Word (Doc)">
+                <FileText size={16} />
               </button>
-              <button onClick={handleShare} className="p-2 glass-card bg-white/95 border border-primary/20 text-on-surface rounded-lg hover:bg-primary/5 transition-colors cursor-pointer" title="Share PDF">
-                <Share2 size={18} />
+              <button onClick={handleShare} className="p-2 h-9 glass-card bg-white/95 border border-primary/20 text-on-surface rounded-lg hover:bg-primary/5 transition-colors cursor-pointer" title="Share PDF">
+                <Share2 size={16} />
               </button>
             </>
           )}
 
           {canWrite && (
             <>
-              <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 text-on-surface px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-primary/15 shadow-sm hover:bg-primary/5 transition-all cursor-pointer">
-                <Upload size={18} /> Import
+              <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 text-on-surface px-3 h-9 rounded-lg font-bold flex items-center gap-1.5 border border-primary/15 shadow-sm hover:bg-primary/5 transition-all cursor-pointer text-xs">
+                <Upload size={15} /> Import
               </button>
-              <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingId(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setExistingReceiptMeta(null); setActionError(null); setFormData({ mccId: mccs[0]?.id || '', date: getTanzaniaTodayStr(), description: '', receiptNo: '', quantity: '1', amountPerUnit: '', approvedBy: profile?.fullName || '' }); setIsAdding(true); } }} className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg hover:shadow-primary/20 transition-all cursor-pointer">
-                {isAdding ? <X size={18} /> : <Plus size={18} />} {isAdding ? 'Cancel' : 'Add Expense'}
+              <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingId(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setExistingReceiptMeta(null); setActionError(null); setFormData({ mccId: mccs[0]?.id || '', date: getTanzaniaTodayStr(), description: '', receiptNo: '', quantity: '1', amountPerUnit: '', approvedBy: profile?.fullName || '' }); setIsAdding(true); } }} className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all cursor-pointer text-xs">
+                {isAdding ? <X size={15} /> : <Plus size={15} />} {isAdding ? 'Cancel' : 'Add Expense'}
               </button>
             </>
           )}
@@ -602,50 +632,6 @@ export default function Expenses() {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="glass-surface bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
-        <div className="w-full sm:flex-1 sm:min-w-[200px]">
-          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search</label>
-          <input 
-            placeholder="Description or receipt..." 
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="w-full bg-white border border-neutral-200 rounded-lg text-sm h-10 px-3 focus:border-primary focus:outline-none"
-          />
-        </div>
-
-        <div className="w-[calc(50%-0.375rem)] sm:w-44">
-          <DateInput 
-            value={startDate}
-            onChange={handleStartDateChange}
-            max={endDate || undefined}
-            label="From"
-          />
-        </div>
-
-        <div className="w-[calc(50%-0.375rem)] sm:w-44">
-          <DateInput 
-            value={endDate}
-            onChange={handleEndDateChange}
-            min={startDate || undefined}
-            label="To"
-          />
-        </div>
-
-        {isGlobalViewer && (
-          <div className="w-full sm:w-44">
-            <label className="text-xs font-semibold text-on-surface-variant mb-1 block">MCC Filter</label>
-            <select 
-              value={selectedMccId} 
-              onChange={e => setSelectedMccId(e.target.value)}
-              className="w-full bg-white border border-neutral-200 rounded-lg text-sm font-semibold h-10 px-3"
-            >
-              <option value="all">All MCCs</option>
-              {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
-            </select>
-          </div>
-        )}
-      </div>
       </>
       )}
 

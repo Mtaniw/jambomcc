@@ -12,6 +12,10 @@ async function startServer() {
   const PORT = 3000;
 
   app.use(express.json());
+  app.use((_req, res, next) => {
+    res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+    next();
+  });
 
   // Health check for infrastructure
   app.get("/api/health", (req, res) => res.json({ status: "ok" }));

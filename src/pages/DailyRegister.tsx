@@ -13,7 +13,7 @@ import { format, startOfWeek, startOfMonth } from 'date-fns';
 import { getTanzaniaTodayStr, safeFormat, getTanzaniaDate, getSystemStartDate } from '../lib/dateUtils';
 import { TypeAhead } from '../components/TypeAhead';
 import { ImportModal } from '../components/ImportModal';
-import { DateInput } from '../components/DateInput';
+import { DateInput, DateRangeInput } from '../components/DateInput';
 import { Modal } from '../components/Modal';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { DownloadProgressButton, UndoToastBanner } from '../components/MicroMotions';
@@ -1198,72 +1198,162 @@ export default function DailyRegister() {
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-on-surface">Daily Register</h1>
-          <p className="text-on-surface-variant font-medium text-xs">Daftari la Kila Siku - Milk intake records</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {pageAccess.isReadOnly && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-bold">
-              <Eye size={13} /> Read Only
-            </span>
-          )}
-          {pageAccess.isWriteOnly && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-neutral-200 text-primary text-xs font-bold">
-              <PenTool size={13} /> Write Only
-            </span>
-          )}
-          {canWrite && (
-            <button
-              type="button"
-              onClick={handleOpenClosureModal}
-              className={cn(
-                'px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 border transition-all text-xs cursor-pointer',
-                selectedClosureInfo.isEnded
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                  : 'bg-white border-neutral-200 text-on-surface hover:border-emerald-400 hover:text-emerald-800'
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm space-y-2.5 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {canRead ? (
+            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              <div className="relative w-full sm:w-52 md:w-56">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={15} />
+                <input 
+                  placeholder="Search..." 
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  className="w-full pl-8.5 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-9 focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              {isGlobalViewer && (
+                <select 
+                  value={selectedMccId} 
+                  onChange={e => setSelectedMccId(e.target.value)}
+                  className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 h-9"
+                >
+                  <option value="all">All MCCs</option>
+                  {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
+                </select>
               )}
-              title="Mark collection ended or manage daily collection status"
-            >
-              {selectedClosureInfo.isEnded ? (
-                <>
-                  <BadgeCheck size={15} className="text-emerald-600 shrink-0" />
-                  <span>Collection Ended</span>
-                </>
-              ) : (
-                <>
-                  <Lock size={14} className="text-emerald-700 shrink-0" />
-                  <span>End Collection</span>
-                </>
-              )}
-            </button>
+
+              <select 
+                value={selectedStatus} 
+                onChange={e => setSelectedStatus(e.target.value)}
+                className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 h-9"
+              >
+                <option value="all">All Status</option>
+                <option value="PAID">PAID</option>
+                <option value="UNPAID">UNPAID</option>
+              </select>
+
+              <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-9">
+                {[
+                  { id: 'day', label: 'Day' },
+                  { id: 'week', label: 'Week' },
+                  { id: 'month', label: 'Month' },
+                  { id: 'custom', label: 'Custom' },
+                ].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPeriod(p.id as any)}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer",
+                      period === p.id 
+                        ? "bg-primary text-white shadow-sm" 
+                        : "text-on-surface-variant hover:bg-neutral-100"
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              <DateRangeInput
+                startDate={startDate}
+                endDate={endDate}
+                onStartChange={handleStartDateChange}
+                onEndChange={handleEndDateChange}
+              />
+            </div>
+          ) : (
+            <div className="flex-1 min-w-0" />
           )}
-          {canWrite && (
-            <button 
-              onClick={() => setShowImportModal(true)}
-              className="bg-white border border-neutral-200 text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 hover:border-primary/35 transition-all text-xs cursor-pointer"
-            >
-              <Upload size={16} />
-              Import
-            </button>
-          )}
-          {canWrite && (
-            <button 
-              onClick={() => { 
-                setIsAdding(!isAdding); 
-                setEditingId(null); 
-                setError(null); 
-                setSuccess(null);
-                setSellerSearch('');
-              }}
-              disabled={saveMutation.isPending}
-              className="bg-primary text-white px-3 py-1.5 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-xs cursor-pointer"
-            >
-              {saveMutation.isPending ? <LiquidPillLoader inline tone="white" size="xs" /> : (isAdding ? <X size={16} /> : <Plus size={16} />)}
-              {isAdding ? 'Cancel' : 'Add Entry'}
-            </button>
-          )}
+
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+            {pageAccess.isReadOnly && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-bold">
+                <Eye size={13} /> Read Only
+              </span>
+            )}
+            {pageAccess.isWriteOnly && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-white border border-neutral-200 text-primary text-xs font-bold">
+                <PenTool size={13} /> Write Only
+              </span>
+            )}
+            {canRead && (
+              <>
+                <DownloadProgressButton
+                  onDownload={() => exportData('csv')}
+                  icon={<FileDown size={15} />}
+                  label="CSV"
+                  title="Export CSV"
+                  className="px-2.5 h-9 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                />
+                <DownloadProgressButton
+                  onDownload={() => exportData('excel')}
+                  icon={<TableIcon size={15} />}
+                  label="Excel"
+                  title="Export Excel"
+                  className="px-2.5 h-9 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                />
+                <DownloadProgressButton
+                  onDownload={() => exportData('pdf')}
+                  icon={<FileText size={15} />}
+                  label="PDF"
+                  title="Export PDF"
+                  className="px-2.5 h-9 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                />
+              </>
+            )}
+            {canWrite && (
+              <button
+                type="button"
+                onClick={handleOpenClosureModal}
+                className={cn(
+                  'px-3 h-9 rounded-lg font-bold flex items-center justify-center gap-1.5 border transition-all text-xs cursor-pointer',
+                  selectedClosureInfo.isEnded
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                    : 'bg-white border-neutral-200 text-on-surface hover:border-emerald-400 hover:text-emerald-800'
+                )}
+                title="Mark collection ended or manage daily collection status"
+              >
+                {selectedClosureInfo.isEnded ? (
+                  <>
+                    <BadgeCheck size={15} className="text-emerald-600 shrink-0" />
+                    <span>Collection Ended</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock size={14} className="text-emerald-700 shrink-0" />
+                    <span>End Collection</span>
+                  </>
+                )}
+              </button>
+            )}
+            {canWrite && (
+              <button 
+                onClick={() => setShowImportModal(true)}
+                className="bg-white border border-neutral-200 text-on-surface px-3 h-9 rounded-lg font-bold flex items-center justify-center gap-1.5 hover:border-primary/35 transition-all text-xs cursor-pointer"
+              >
+                <Upload size={15} />
+                Import
+              </button>
+            )}
+            {canWrite && (
+              <button 
+                onClick={() => { 
+                  setIsAdding(!isAdding); 
+                  setEditingId(null); 
+                  setError(null); 
+                  setSuccess(null);
+                  setSellerSearch('');
+                }}
+                disabled={saveMutation.isPending}
+                className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all disabled:opacity-50 text-xs cursor-pointer"
+              >
+                {saveMutation.isPending ? <LiquidPillLoader inline tone="white" size="xs" /> : (isAdding ? <X size={15} /> : <Plus size={15} />)}
+                {isAdding ? 'Cancel' : 'Add Entry'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1693,147 +1783,46 @@ export default function DailyRegister() {
         </div>
       )}
 
-      {/* Filters & Actions */}
-      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-col md:flex-row md:items-center gap-3 flex-1 min-w-0">
-            <div className="relative w-full md:max-w-xs">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
-              <input 
-                placeholder="Search..." 
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className="w-full pl-9 bg-white border border-neutral-200 rounded-lg text-xs h-9"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {isGlobalViewer && (
-                <select 
-                  value={selectedMccId} 
-                  onChange={e => setSelectedMccId(e.target.value)}
-                  className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
-                >
-                  <option value="all">All MCCs</option>
-                  {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
-                </select>
-              )}
-              <select 
-                value={selectedStatus} 
-                onChange={e => setSelectedStatus(e.target.value)}
-                className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 py-1.5 h-9"
-              >
-                <option value="all">All Status</option>
-                <option value="PAID">PAID</option>
-                <option value="UNPAID">UNPAID</option>
-              </select>
-              <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-9">
-                {[
-                  { id: 'day', label: 'Day' },
-                  { id: 'week', label: 'Week' },
-                  { id: 'month', label: 'Month' },
-                  { id: 'custom', label: 'Custom' },
-                ].map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => setPeriod(p.id as any)}
-                    className={cn(
-                      "px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer",
-                      period === p.id 
-                        ? "bg-primary text-white shadow-sm" 
-                        : "text-on-surface-variant hover:bg-neutral-100"
-                    )}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white rounded-lg p-1.5 sm:p-1 border border-neutral-200 transition-all w-full sm:w-auto">
-                <DateInput 
-                  value={startDate} 
-                  onChange={handleStartDateChange}
-                  max={endDate || undefined}
-                  label="From"
-                  className="flex-1 min-w-[144px]"
-                />
-                <div className="hidden sm:block w-px h-6 bg-neutral-200 self-end mb-1.5"></div>
-                <DateInput 
-                  value={endDate} 
-                  onChange={handleEndDateChange}
-                  min={startDate || undefined}
-                  label="To"
-                  className="flex-1 min-w-[144px]"
-                />
-              </div>
-            </div>
-            </div>
-            {canRead && (
-              <div className="flex flex-wrap gap-1.5 justify-end shrink-0">
-                <DownloadProgressButton
-                  onDownload={() => exportData('csv')}
-                  icon={<FileDown size={16} />}
-                  label="CSV"
-                  title="Export CSV"
-                  className="px-2.5 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
-                />
-                <DownloadProgressButton
-                  onDownload={() => exportData('excel')}
-                  icon={<TableIcon size={16} />}
-                  label="Excel"
-                  title="Export Excel"
-                  className="px-2.5 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
-                />
-                <DownloadProgressButton
-                  onDownload={() => exportData('pdf')}
-                  icon={<FileText size={16} />}
-                  label="PDF"
-                  title="Export PDF"
-                  className="px-2.5 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
-                />
-              </div>
-            )}
-        </div>
-
-        {selectedIds.length > 0 && canWrite && (
-          <div className="flex flex-wrap items-center gap-4 p-2.5 bg-white rounded-lg border border-neutral-200">
-            <span className="text-xs font-bold text-primary tabular-nums">{selectedIds.length} {selectedIds.length === 1 ? 'record' : 'records'} selected</span>
-            <div className="h-4 w-px bg-primary/20"></div>
-            {selectedIds.length === 1 && (
-              <button
-                type="button"
-                onClick={() => {
-                  const selectedEntry = filteredEntries.find(en => en.id === selectedIds[0]);
-                  if (selectedEntry) openEditModal(selectedEntry);
-                }}
-                className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-              >
-                <Edit2 size={14} />
-                Edit Selected
-              </button>
-            )}
-            <button 
-              onClick={() => handleBulkAction('PAID')} 
-              disabled={bulkMutation.isPending}
-              className="text-xs font-bold text-green-700 hover:underline flex items-center gap-1 disabled:opacity-50"
+      {selectedIds.length > 0 && canWrite && (
+        <div className="bg-white p-3 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap items-center gap-4">
+          <span className="text-xs font-bold text-primary tabular-nums">{selectedIds.length} {selectedIds.length === 1 ? 'record' : 'records'} selected</span>
+          <div className="h-4 w-px bg-primary/20"></div>
+          {selectedIds.length === 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                const selectedEntry = filteredEntries.find(en => en.id === selectedIds[0]);
+                if (selectedEntry) openEditModal(selectedEntry);
+              }}
+              className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
             >
-              {bulkMutation.isPending ? <LiquidPillLoader inline size="xs" /> : <Check size={14} />}
-              Mark as Paid
+              <Edit2 size={14} />
+              Edit Selected
             </button>
-            {canDelete && (
-              <button 
-                onClick={() => handleBulkAction('DELETE')} 
-                disabled={bulkMutation.isPending}
-                className="text-xs font-bold text-error hover:underline flex items-center gap-1 disabled:opacity-50"
-              >
-                {bulkMutation.isPending ? <LiquidPillLoader inline size="xs" /> : <Trash2 size={14} />}
-                Delete Selected
-              </button>
-            )}
-            <button onClick={() => setSelectedIds([])} className="ml-auto text-xs font-bold text-on-surface-variant hover:underline">
-              Clear Selection
+          )}
+          <button 
+            onClick={() => handleBulkAction('PAID')} 
+            disabled={bulkMutation.isPending}
+            className="text-xs font-bold text-green-700 hover:underline flex items-center gap-1 disabled:opacity-50"
+          >
+            {bulkMutation.isPending ? <LiquidPillLoader inline size="xs" /> : <Check size={14} />}
+            Mark as Paid
+          </button>
+          {canDelete && (
+            <button 
+              onClick={() => handleBulkAction('DELETE')} 
+              disabled={bulkMutation.isPending}
+              className="text-xs font-bold text-error hover:underline flex items-center gap-1 disabled:opacity-50"
+            >
+              {bulkMutation.isPending ? <LiquidPillLoader inline size="xs" /> : <Trash2 size={14} />}
+              Delete Selected
             </button>
-          </div>
-        )}
-      </div>
+          )}
+          <button onClick={() => setSelectedIds([])} className="ml-auto text-xs font-bold text-on-surface-variant hover:underline">
+            Clear Selection
+          </button>
+        </div>
+      )}
 
       <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
         {/* Desktop Table View */}
@@ -1935,7 +1924,6 @@ export default function DailyRegister() {
                             </div>
                           </div>
                         )}
-                        <span className="text-[10px] font-semibold text-on-surface-variant tabular-nums">#{String(entry.sellerId || '').slice(-3) || '??'}</span>
                         {(entry.sellerDetails?.phone || entry.manualSellerPhone) ? (
                           <span className="text-[11px] font-semibold text-primary/80 inline-flex items-center gap-0.5 ml-0.5 tabular-nums">
                             <Phone size={10} className="opacity-75" />
@@ -2052,9 +2040,6 @@ export default function DailyRegister() {
                   <div className="group relative">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className="text-sm font-bold cursor-help">{entry.resolvedSellerName}</p>
-                      <span className="text-[11px] font-semibold text-on-surface-variant tabular-nums">
-                        #{String(entry.sellerId || '').slice(-3) || '??'}
-                      </span>
                       {(entry.sellerDetails?.phone || entry.manualSellerPhone) && (
                         <span className="text-[11px] font-semibold text-primary/80 inline-flex items-center gap-0.5 tabular-nums">
                           <Phone size={10} />

@@ -23,7 +23,7 @@ import {
 import { cn, formatNumber } from '../lib/utils';
 import { format, startOfWeek, startOfMonth } from 'date-fns';
 import { getTanzaniaDate, safeFormat, getTanzaniaTodayStr } from '../lib/dateUtils';
-import { DateInput } from '../components/DateInput';
+import { DateRangeInput } from '../components/DateInput';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { DownloadProgressButton } from '../components/MicroMotions';
 import { useNavigate } from 'react-router-dom';
@@ -646,7 +646,7 @@ export default function CoolingReport() {
         <div className="flex items-end justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-primary">Jambo Food Products Ltd</p>
-            <h1 className="text-2xl font-black text-on-surface">Cooling Process Monitor Report</h1>
+            <h2 className="text-2xl font-black text-on-surface">Cooling Process Monitor Report</h2>
           </div>
           <div className="text-right text-xs text-on-surface-variant tabular-nums">
             <p>Period: {reportData.periodLabel}</p>
@@ -655,69 +655,129 @@ export default function CoolingReport() {
         </div>
       </div>
 
-      {/* Screen Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
-        <div className="flex items-start sm:items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => navigate('/reports')}
-            className="p-2 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer shrink-0"
-            title="Back to Reports Center"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
-              <button
-                type="button"
-                onClick={() => navigate('/reports')}
-                className="hover:text-primary transition-colors cursor-pointer"
-              >
-                Reports Center
-              </button>
-              <span>/</span>
-              <span className="text-primary font-bold">Cold Chain Audit</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-on-surface tracking-tight flex items-center gap-2 mt-0.5">
-              <ThermometerSnowflake className="text-primary shrink-0" size={22} />
-              <span>Cooling Process Monitor Report</span>
-            </h1>
-          </div>
-        </div>
+      {/* Fitted Top Filter & Action Toolbar */}
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm space-y-2.5 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate('/reports')}
+              className="h-9 px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 text-xs font-bold text-on-surface"
+              title="Back to Reports Center"
+            >
+              <ArrowLeft size={15} />
+              <span className="hidden sm:inline">Reports</span>
+            </button>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            title="Print Report"
-          >
-            <Printer size={16} />
-            <span className="hidden sm:inline">Print</span>
-          </button>
-          <DownloadProgressButton
-            onDownload={exportToExcel}
-            label="Excel"
-            icon={<FileSpreadsheet size={16} />}
-            className="px-3 py-2 bg-green-600 text-white border border-green-700 rounded-lg text-xs font-bold hover:bg-green-700 whitespace-nowrap shrink-0"
-            title="Export to Excel"
-          />
-          <DownloadProgressButton
-            onDownload={exportToPDF}
-            label="PDF"
-            icon={<FileDown size={16} />}
-            className="px-3 py-2 bg-primary text-white border border-primary rounded-lg text-xs font-bold hover:bg-primary-dim whitespace-nowrap shrink-0"
-            title="Export to PDF"
-          />
-          <button
-            type="button"
-            onClick={handleShare}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-secondary text-white rounded-lg text-xs font-bold hover:bg-secondary-dim cursor-pointer whitespace-nowrap shrink-0"
-            title="Share PDF"
-          >
-            <Share2 size={16} />
-            <span className="hidden sm:inline">Share</span>
-          </button>
+            <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-9">
+              {[
+                { id: 'day', label: 'Today' },
+                { id: 'week', label: 'Week' },
+                { id: 'month', label: 'Month' },
+                { id: 'custom', label: 'Custom' },
+              ].map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  onClick={() => handlePeriodSelect(p.id as any)}
+                  className={cn(
+                    'px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer whitespace-nowrap',
+                    period === p.id
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-on-surface-variant hover:bg-neutral-100'
+                  )}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-52">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={14} />
+              <input
+                placeholder="MCC, breakdown, remarks..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-8 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-9 focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            <DateRangeInput
+              startDate={startDate}
+              endDate={endDate}
+              onStartChange={handleStartDateChange}
+              onEndChange={handleEndDateChange}
+            />
+
+            <select
+              value={selectedMccId}
+              onChange={(e) => setSelectedMccId(e.target.value)}
+              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9"
+            >
+              <option value="all">All MCCs</option>
+              {availableMccs.map((mcc) => (
+                <option key={mcc.id} value={mcc.id}>
+                  {mcc.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={tankFilter}
+              onChange={(e) => setTankFilter(e.target.value as any)}
+              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9"
+            >
+              <option value="all">All Tanks</option>
+              <option value="Tank 1">Tank 1</option>
+              <option value="Tank 2">Tank 2</option>
+            </select>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as any)}
+              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9"
+            >
+              <option value="all">All Status</option>
+              <option value="normal">Normal</option>
+              <option value="breakdown">Breakdowns</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3 h-9 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title="Print Report"
+            >
+              <Printer size={15} />
+              <span className="hidden sm:inline">Print</span>
+            </button>
+            <DownloadProgressButton
+              onDownload={exportToExcel}
+              label="Excel"
+              icon={<FileSpreadsheet size={15} />}
+              className="px-3 h-9 bg-green-600 text-white border border-green-700 rounded-lg text-xs font-bold hover:bg-green-700 whitespace-nowrap shrink-0"
+              title="Export to Excel"
+            />
+            <DownloadProgressButton
+              onDownload={exportToPDF}
+              label="PDF"
+              icon={<FileDown size={15} />}
+              className="px-3 h-9 bg-primary text-white border border-primary rounded-lg text-xs font-bold hover:bg-primary-dim whitespace-nowrap shrink-0"
+              title="Export to PDF"
+            />
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 px-3 h-9 bg-secondary text-white rounded-lg text-xs font-bold hover:bg-secondary-dim cursor-pointer whitespace-nowrap shrink-0"
+              title="Share PDF"
+            >
+              <Share2 size={15} />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -734,103 +794,7 @@ export default function CoolingReport() {
         </div>
       )}
 
-      {/* Filters Bar */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-200 shadow-xs space-y-3.5 print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap bg-neutral-50 rounded-lg p-0.5 border border-neutral-200 items-center">
-            {[
-              { id: 'day', label: 'Today' },
-              { id: 'week', label: 'Week' },
-              { id: 'month', label: 'Month' },
-              { id: 'custom', label: 'Custom' },
-            ].map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                onClick={() => handlePeriodSelect(p.id as any)}
-                className={cn(
-                  'px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer whitespace-nowrap',
-                  period === p.id
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-on-surface-variant hover:text-on-surface hover:bg-white'
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <span className="text-xs font-semibold text-on-surface-variant tabular-nums">
-            {reportData.periodLabel} · {reportData.totals.readings} logged interval{reportData.totals.readings === 1 ? '' : 's'}
-          </span>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-          <div className="space-y-1 lg:col-span-2 min-w-0">
-            <label className="text-xs font-semibold text-on-surface-variant block">Search</label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
-              <input
-                placeholder="MCC, breakdown notes, remarks..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-white border border-neutral-200 rounded-lg text-sm h-10 focus:border-primary focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="min-w-0">
-            <DateInput value={startDate} onChange={handleStartDateChange} max={endDate || undefined} label="From" />
-          </div>
-
-          <div className="min-w-0">
-            <DateInput value={endDate} onChange={handleEndDateChange} min={startDate || undefined} label="To" />
-          </div>
-
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-on-surface-variant block">MCC Station</label>
-            <select
-              value={selectedMccId}
-              onChange={(e) => setSelectedMccId(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-sm font-semibold h-10"
-            >
-              <option value="all">All MCCs</option>
-              {availableMccs.map((mcc) => (
-                <option key={mcc.id} value={mcc.id}>
-                  {mcc.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 min-w-0">
-            <div className="space-y-1 min-w-0">
-              <label className="text-xs font-semibold text-on-surface-variant block">Tank</label>
-              <select
-                value={tankFilter}
-                onChange={(e) => setTankFilter(e.target.value as any)}
-                className="w-full px-2 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10"
-              >
-                <option value="all">All</option>
-                <option value="Tank 1">Tank 1</option>
-                <option value="Tank 2">Tank 2</option>
-              </select>
-            </div>
-            <div className="space-y-1 min-w-0">
-              <label className="text-xs font-semibold text-on-surface-variant block">Status</label>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as any)}
-                className="w-full px-2 py-2 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10"
-              >
-                <option value="all">All</option>
-                <option value="normal">Normal</option>
-                <option value="breakdown">Breakdowns</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Unified Executive KPI Metric Strip */}
       <div className="bg-white rounded-2xl border border-neutral-200 shadow-xs overflow-hidden">
@@ -918,7 +882,7 @@ export default function CoolingReport() {
             </div>
 
             <div className="h-[290px] w-full min-w-0">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={260}>
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={260} initialDimension={{ width: 640, height: 260 }}>
                 <ComposedChart data={reportData.chartComparison} margin={{ top: 14, right: 16, left: 4, bottom: 16 }}>
                   <CartesianGrid yAxisId="temp" strokeDasharray="3 3" vertical={false} stroke="rgba(192,23,26,0.12)" />
                   <XAxis

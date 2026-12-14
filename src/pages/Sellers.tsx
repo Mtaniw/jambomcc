@@ -170,17 +170,46 @@ export default function Sellers() {
 
   return (
     <div className="space-y-8 pb-10">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-4xl font-black text-on-surface tracking-tighter">Seller Directory</h1>
-          <p className="text-on-surface-variant font-medium mt-1">Manage registered milk suppliers</p>
-        </div>
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+        {canRead ? (
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={15} />
+              <input 
+                placeholder="Search by name or phone..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="w-full pl-8.5 pr-3 h-9 bg-white border border-neutral-200 rounded-lg text-xs font-medium focus:border-primary focus:outline-none"
+              />
+            </div>
+            <select 
+              value={statusFilter} 
+              onChange={e => setStatusFilter(e.target.value as any)}
+              className="px-2.5 h-9 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
+            >
+              <option value="all">All Status</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+            <select 
+              value={mccFilter} 
+              onChange={e => setMccFilter(e.target.value)}
+              className="px-2.5 h-9 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
+            >
+              <option value="all">All MCCs</option>
+              {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
+            </select>
+          </div>
+        ) : (
+          <div className="flex-1 min-w-0" />
+        )}
+
         {canWrite && (
           <button 
             onClick={() => setIsAdding(true)}
-            className="bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all w-full sm:w-auto cursor-pointer"
+            className="bg-primary text-white px-4 h-9 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all cursor-pointer shrink-0 ml-auto"
           >
-            <Plus size={18} /> Add Seller
+            <Plus size={15} /> Add Seller
           </button>
         )}
       </div>
@@ -224,44 +253,6 @@ export default function Sellers() {
 
       {canRead && (
       <>
-      {/* Filters */}
-      <div className="bg-white p-4 sm:p-5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
-        <div className="w-full sm:flex-1 sm:min-w-[240px]">
-          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search Sellers</label>
-          <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
-            <input 
-              placeholder="Search by name or phone..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 h-10 bg-white border border-neutral-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
-        </div>
-        <div className="w-[calc(50%-0.375rem)] sm:w-40">
-          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Status</label>
-          <select 
-            value={statusFilter} 
-            onChange={e => setStatusFilter(e.target.value as any)}
-            className="w-full px-3 h-10 bg-white border border-neutral-200 rounded-lg text-sm font-semibold"
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </div>
-        <div className="w-[calc(50%-0.375rem)] sm:w-48">
-          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">MCC</label>
-          <select 
-            value={mccFilter} 
-            onChange={e => setMccFilter(e.target.value)}
-            className="w-full px-3 h-10 bg-white border border-neutral-200 rounded-lg text-sm font-semibold"
-          >
-            <option value="all">All MCCs</option>
-            {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
-          </select>
-        </div>
-      </div>
 
       {/* Table */}
       <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">

@@ -22,7 +22,7 @@ import { cn, formatNumber } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { format, startOfWeek, eachDayOfInterval, parseISO, startOfDay } from 'date-fns';
 import { getTanzaniaDate } from '../lib/dateUtils';
-import { DateInput } from '../components/DateInput';
+import { DateRangeInput } from '../components/DateInput';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { DownloadProgressButton } from '../components/MicroMotions';
 import {
@@ -382,7 +382,7 @@ export default function WeeklyReport() {
         <div className="flex items-end justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-primary">Jambo Food Products Ltd</p>
-            <h1 className="text-2xl font-black text-on-surface">Weekly Milk Collection Report</h1>
+            <h2 className="text-2xl font-black text-on-surface">Weekly Milk Collection Report</h2>
           </div>
           <div className="text-right text-xs text-on-surface-variant tabular-nums">
             <p>Center: {centerName}</p>
@@ -391,92 +391,30 @@ export default function WeeklyReport() {
         </div>
       </div>
 
-      {/* Screen Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
-        <div className="flex items-start sm:items-center gap-3 min-w-0">
+      {/* Fitted Top Filter & Action Toolbar */}
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           <button
             type="button"
             onClick={() => navigate('/reports')}
-            className="p-2 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="h-9 px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 text-xs font-bold text-on-surface"
             title="Back to Reports Center"
           >
-            <ArrowLeft size={18} />
+            <ArrowLeft size={15} />
+            <span className="hidden sm:inline">Reports</span>
           </button>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
-              <button
-                type="button"
-                onClick={() => navigate('/reports')}
-                className="hover:text-primary transition-colors cursor-pointer"
-              >
-                Reports Center
-              </button>
-              <span>/</span>
-              <span className="text-primary font-bold">Collection Ledger</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-on-surface tracking-tight flex items-center gap-2 mt-0.5">
-              <FileText className="text-primary shrink-0" size={22} />
-              <span>Weekly Milk Collection Report</span>
-            </h1>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleShare}
-            className="inline-flex items-center gap-1.5 bg-white border border-neutral-200 px-3 py-2 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Share2 size={16} />
-            <span>Share</span>
-          </button>
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 bg-white border border-neutral-200 px-3 py-2 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Printer size={16} />
-            <span>Print</span>
-          </button>
-          <DownloadProgressButton
-            onDownload={exportToExcel}
-            label="Excel"
-            icon={<TableIcon size={16} />}
-            className="bg-green-600 text-white border border-green-700 px-3 py-2 rounded-lg text-xs font-bold hover:bg-green-700 whitespace-nowrap"
-            title="Export to Excel"
+          <DateRangeInput
+            startDate={startDate}
+            endDate={endDate}
+            onStartChange={handleStartDateChange}
+            onEndChange={handleEndDateChange}
           />
-          <DownloadProgressButton
-            onDownload={exportToPDF}
-            label="PDF"
-            icon={<FileDown size={16} />}
-            className="bg-primary text-white border border-primary px-3 py-2 rounded-lg text-xs font-bold hover:bg-primary-dim whitespace-nowrap"
-            title="Export to PDF"
-          />
-        </div>
-      </div>
 
-      {/* Filters */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-neutral-200 flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
-        <DateInput
-          value={startDate}
-          onChange={handleStartDateChange}
-          max={endDate || undefined}
-          label="From Date"
-          className="w-[calc(50%-0.375rem)] sm:flex-1 sm:min-w-[150px]"
-        />
-        <DateInput
-          value={endDate}
-          onChange={handleEndDateChange}
-          min={startDate || undefined}
-          label="To Date"
-          className="w-[calc(50%-0.375rem)] sm:flex-1 sm:min-w-[150px]"
-        />
-        <div className="w-full sm:flex-1 sm:min-w-[200px]">
-          <label className="block text-xs font-semibold text-on-surface-variant mb-1">Filter by MCC</label>
           <select
             value={selectedMccId}
             onChange={(e) => setSelectedMccId(e.target.value)}
-            className="w-full px-4 py-2 bg-white border border-neutral-200 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none h-10"
+            className="px-2.5 h-9 bg-white border border-neutral-200 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-primary/20 outline-none"
           >
             <option value="all">All MCCs</option>
             {mccs.map((mcc) => (
@@ -485,6 +423,39 @@ export default function WeeklyReport() {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="inline-flex items-center gap-1.5 bg-white border border-neutral-200 px-3 h-9 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Share2 size={15} />
+            <span>Share</span>
+          </button>
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="inline-flex items-center gap-1.5 bg-white border border-neutral-200 px-3 h-9 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Printer size={15} />
+            <span>Print</span>
+          </button>
+          <DownloadProgressButton
+            onDownload={exportToExcel}
+            label="Excel"
+            icon={<TableIcon size={15} />}
+            className="bg-green-600 text-white border border-green-700 px-3 h-9 rounded-lg text-xs font-bold hover:bg-green-700 whitespace-nowrap"
+            title="Export to Excel"
+          />
+          <DownloadProgressButton
+            onDownload={exportToPDF}
+            label="PDF"
+            icon={<FileDown size={15} />}
+            className="bg-primary text-white border border-primary px-3 h-9 rounded-lg text-xs font-bold hover:bg-primary-dim whitespace-nowrap"
+            title="Export to PDF"
+          />
         </div>
       </div>
 
@@ -558,7 +529,7 @@ export default function WeeklyReport() {
           </div>
 
           <div className="h-[270px] w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240} initialDimension={{ width: 640, height: 240 }}>
               <ComposedChart data={reportData.rows} margin={{ top: 10, right: 16, left: 4, bottom: 10 }}>
                 <CartesianGrid yAxisId="liters" strokeDasharray="3 3" vertical={false} stroke="rgba(192,23,26,0.12)" />
                 <XAxis

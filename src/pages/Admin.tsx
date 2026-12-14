@@ -71,7 +71,7 @@ export default function Admin() {
         <div className="w-20 h-20 bg-error/10 text-error rounded-full flex items-center justify-center mb-6">
           <AlertTriangle size={40} />
         </div>
-        <h1 className="text-3xl font-black text-on-surface tracking-tight">Access Restricted</h1>
+        <h2 className="text-3xl font-black text-on-surface tracking-tight">Access Restricted</h2>
         <p className="mt-2 text-on-surface-variant max-w-sm mx-auto font-medium">
           The Admin Control Panel is reserved for system administrators. Please contact support if you require elevated permissions.
         </p>
@@ -1214,15 +1214,7 @@ export default function Admin() {
   };
 
   return (
-    <div className="space-y-8 pb-10">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-4xl font-black text-on-surface tracking-tighter">Admin Control Panel</h1>
-          <p className="text-sm sm:text-base text-on-surface-variant font-medium mt-1">Manage users, collection centers, and supplier directory</p>
-        </div>
-        {/* Logo removed as requested */}
-      </div>
-
+    <div className="space-y-6 pb-10">
       {/* Tabs */}
       <div className="flex gap-1.5 p-1.5 glass-surface rounded-xl overflow-x-auto no-scrollbar border border-primary/20 shadow-sm">
         {[

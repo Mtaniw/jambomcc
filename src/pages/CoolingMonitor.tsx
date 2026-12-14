@@ -39,7 +39,7 @@ import {
 import { cn, formatNumber, parseDecimal } from '../lib/utils';
 import { format, startOfWeek, startOfMonth } from 'date-fns';
 import { getTanzaniaTodayStr, getTanzaniaDate, safeFormat } from '../lib/dateUtils';
-import { DateInput } from '../components/DateInput';
+import { DateInput, DateRangeInput } from '../components/DateInput';
 import { Modal } from '../components/Modal';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
 import { DownloadProgressButton, ToggleSwitch, UndoToastBanner } from '../components/MicroMotions';
@@ -1046,32 +1046,96 @@ export default function CoolingMonitor() {
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl sm:text-4xl font-black text-on-surface tracking-tighter flex items-center gap-2.5">
-            <ThermometerSnowflake className="text-primary shrink-0" size={28} />
-            <span>Cooling Process Monitor</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-on-surface-variant font-medium mt-1">
-            1-hour interval bulk tank chilling log (Tank 1 &amp; Tank 2), cooling duration, and breakdown status
-          </p>
-        </div>
+      {/* Fitted Top Filter & Action Toolbar */}
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+        {canRead ? (
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-9">
+              {[
+                { id: 'day', label: 'Today' },
+                { id: 'week', label: 'Week' },
+                { id: 'month', label: 'Month' },
+                { id: 'custom', label: 'Custom' },
+              ].map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => handlePeriodSelect(p.id as any)}
+                  className={cn(
+                    'px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer',
+                    period === p.id
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-on-surface-variant hover:bg-neutral-100'
+                  )}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <DateRangeInput
+              startDate={startDate}
+              endDate={endDate}
+              onStartChange={handleStartDateChange}
+              onEndChange={handleEndDateChange}
+            />
+
+            <select
+              value={mccFilter}
+              onChange={(e) => setMccFilter(e.target.value)}
+              className="h-9 px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
+            >
+              <option value="all">All Stations</option>
+              {availableMccs.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={tankFilter}
+              onChange={(e) => setTankFilter(e.target.value as any)}
+              className="h-9 px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
+            >
+              <option value="all">All Tanks</option>
+              <option value="Tank 1">Tank 1</option>
+              <option value="Tank 2">Tank 2</option>
+            </select>
+
+            <div className="relative w-full sm:w-48">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Time, breakdown, remarks..."
+                className="w-full h-9 pl-8 pr-3 bg-white border border-neutral-200 rounded-lg text-xs font-semibold focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            <span className="text-[11px] font-semibold text-on-surface-variant tabular-nums hidden xl:inline">
+              {safeFormat(startDate, 'dd MMM')} – {safeFormat(endDate, 'dd MMM yyyy')}
+            </span>
+          </div>
+        ) : (
+          <div className="flex-1 min-w-0" />
+        )}
+
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
           {canRead && filteredLogs.length > 0 && (
             <>
               <DownloadProgressButton
                 onDownload={exportToExcel}
                 label="Excel"
                 icon={<FileSpreadsheet size={15} className="text-green-700" />}
-                className="glass-card border border-primary/15 text-on-surface hover:bg-primary/5"
+                className="h-9 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs"
               />
               <DownloadProgressButton
                 onDownload={exportToPDF}
                 label="PDF"
                 icon={<Download size={15} className="text-primary" />}
-                className="glass-card border border-primary/15 text-on-surface hover:bg-primary/5"
+                className="h-9 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs"
               />
             </>
           )}
@@ -1079,9 +1143,9 @@ export default function CoolingMonitor() {
             <button
               type="button"
               onClick={() => openAddModal()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-xs sm:text-sm font-black shadow-lg shadow-primary/20 hover:bg-primary-container transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 h-9 bg-primary text-white rounded-lg text-xs font-black shadow-sm hover:bg-primary-dim transition-all cursor-pointer"
             >
-              <Plus size={18} />
+              <Plus size={15} />
               Log Hourly Reading
             </button>
           )}
@@ -1333,91 +1397,6 @@ export default function CoolingMonitor() {
       {/* Filters & Charts & Readings (shown when canRead) */}
       {canRead && (
       <>
-      {/* Filters */}
-      <div className="bg-white rounded-xl border border-neutral-200 p-4 shadow-sm space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center">
-            {[
-              { id: 'day', label: 'Today' },
-              { id: 'week', label: 'Week' },
-              { id: 'month', label: 'Month' },
-              { id: 'custom', label: 'Custom' },
-            ].map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => handlePeriodSelect(p.id as any)}
-                className={cn(
-                  'px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer',
-                  period === p.id
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-on-surface-variant hover:bg-neutral-100'
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <span className="text-xs font-semibold text-on-surface-variant tabular-nums">
-            Showing {safeFormat(startDate, 'dd MMM')} – {safeFormat(endDate, 'dd MMM yyyy')}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-1">
-              <Calendar size={12} /> From Date
-            </label>
-            <DateInput value={startDate} onChange={handleStartDateChange} max={endDate || undefined} />
-          </div>
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-on-surface-variant flex items-center gap-1">
-              <Calendar size={12} /> To Date
-            </label>
-            <DateInput value={endDate} onChange={handleEndDateChange} min={startDate || undefined} />
-          </div>
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-on-surface-variant">MCC Station</label>
-            <select
-              value={mccFilter}
-              onChange={(e) => setMccFilter(e.target.value)}
-              className="w-full h-10 px-3 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
-            >
-              <option value="all">All Stations</option>
-              {availableMccs.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-on-surface-variant">Tank</label>
-            <select
-              value={tankFilter}
-              onChange={(e) => setTankFilter(e.target.value as any)}
-              className="w-full h-10 px-3 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
-            >
-              <option value="all">All Tanks (Tank 1 &amp; 2)</option>
-              <option value="Tank 1">Tank 1</option>
-              <option value="Tank 2">Tank 2</option>
-            </select>
-          </div>
-          <div className="space-y-1 min-w-0">
-            <label className="text-xs font-semibold text-on-surface-variant">Search</label>
-            <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Time, breakdown, remarks..."
-                className="w-full h-10 pl-8 pr-3 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Cooling Temperature & Ampere Trend Chart (Styled like Dashboard MCC Performance) */}
       {(chartData.length > 0 || (mccFilter === 'all' && stationCharts.length > 0)) && (
@@ -1535,7 +1514,7 @@ export default function CoolingMonitor() {
               {/* Single Unified Multi-Station, Tank-Separated Graph (Styled like Dashboard MCC Performance) */}
               {allStationsChartData.length > 0 ? (
                 <div className="h-[280px] sm:h-[340px] min-h-[280px] w-full min-w-0">
-                  <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={270}>
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={270} initialDimension={{ width: 640, height: 270 }}>
                     <ComposedChart data={allStationsChartData} margin={{ top: 12, right: 16, left: 8, bottom: 16 }}>
                       <defs>
                         {stationCharts.map((station) => (
@@ -1702,7 +1681,7 @@ export default function CoolingMonitor() {
             </div>
           ) : (
             <div className="h-[260px] sm:h-[310px] min-h-[256px] w-full min-w-0">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240} initialDimension={{ width: 640, height: 240 }}>
                 <ComposedChart data={chartData} margin={{ top: 12, right: 16, left: 8, bottom: 16 }}>
                   <defs>
                     <linearGradient id="singleTank1Temp" x1="0" y1="0" x2="0" y2="1">

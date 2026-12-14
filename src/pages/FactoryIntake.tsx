@@ -9,7 +9,7 @@ import { Truck, CheckCircle2, AlertCircle, Save, Search, QrCode, X, Beaker, Down
 import { cn, formatNumber, parseDecimal } from '../lib/utils';
 import { format, startOfMonth } from 'date-fns';
 import { safeFormat, getTanzaniaTodayStr, getTanzaniaDate } from '../lib/dateUtils';
-import { DateInput } from '../components/DateInput';
+import { DateInput, DateRangeInput } from '../components/DateInput';
 import { RESAZURIN_SCALE } from '../lib/qualityConstants';
 import { ResazurinBadge } from '../components/ResazurinBadge';
 import { Modal } from '../components/Modal';
@@ -352,42 +352,86 @@ export default function FactoryIntake() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-on-surface">Goods Received</h1>
-          <p className="text-on-surface-variant font-medium text-xs">Record liters received from MCC tankers (Milk Receiving Unit)</p>
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <div className="relative w-full sm:w-52 md:w-56">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={15} />
+            <input 
+              placeholder="Truck Reg or Driver..." 
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="w-full pl-8.5 pr-3 h-9 bg-white border border-neutral-200 rounded-lg text-xs focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <select 
+            value={mccFilter} 
+            onChange={e => setMccFilter(e.target.value)}
+            className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9 px-2.5"
+          >
+            <option value="all">All MCCs</option>
+            {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
+          </select>
+
+          <button 
+            type="button"
+            onClick={() => setShowScanner(!showScanner)}
+            className={cn(
+              "px-2.5 h-9 rounded-lg transition-colors shrink-0 border border-neutral-200 flex items-center gap-1.5 text-xs font-bold cursor-pointer",
+              showScanner ? "bg-primary text-white border-primary" : "bg-white text-primary hover:bg-neutral-50"
+            )}
+            title="Scan Truck QR Code"
+          >
+            {showScanner ? <X size={15} /> : <QrCode size={15} />}
+            <span className="hidden sm:inline">{showScanner ? 'Close QR' : 'Scan QR'}</span>
+          </button>
+
+          <DateRangeInput
+            startDate={startDate}
+            endDate={endDate}
+            onStartChange={handleStartDateChange}
+            onEndChange={handleEndDateChange}
+          />
         </div>
+
         {canRead && (
-          <div className="flex flex-wrap gap-1.5 print:hidden">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
             <DownloadProgressButton
               onDownload={exportToPDF}
               label="PDF"
-              icon={<Download size={16} />}
-              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 py-1.5 rounded-lg font-bold text-xs"
+              icon={<Download size={15} />}
+              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 h-9 rounded-lg font-bold text-xs"
               title="Export to PDF"
             />
             <DownloadProgressButton
               onDownload={exportToExcel}
               label="Excel"
-              icon={<FileSpreadsheet size={16} />}
-              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 py-1.5 rounded-lg font-bold text-xs"
+              icon={<FileSpreadsheet size={15} />}
+              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 h-9 rounded-lg font-bold text-xs"
               title="Export to Excel"
             />
             <button 
               onClick={() => window.print()}
-              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 hover:bg-primary/5 transition-colors text-xs cursor-pointer"
+              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 h-9 rounded-lg font-bold flex items-center gap-1.5 hover:bg-primary/5 transition-colors text-xs cursor-pointer"
             >
-              <Printer size={16} /> Print
+              <Printer size={15} /> Print
             </button>
             <button 
               onClick={handleShare}
-              className="bg-primary text-white px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 shadow-lg hover:shadow-primary/20 transition-all text-xs cursor-pointer"
+              className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all text-xs cursor-pointer"
             >
-              <Share2 size={16} /> Share
+              <Share2 size={15} /> Share
             </button>
           </div>
         )}
       </div>
+
+      {showScanner && (
+        <div className="glass-surface bg-white p-4 rounded-xl border border-neutral-200 shadow-sm print:hidden">
+          <div id="reader-intake" className="max-w-sm mx-auto overflow-hidden rounded-lg"></div>
+          <p className="text-center text-xs mt-2 text-on-surface-variant">Scan Truck QR Code to filter</p>
+        </div>
+      )}
 
       {(!offlineSync.isOnline || offlineSync.hasPendingWrites) && (
         <div className={cn(
@@ -470,70 +514,6 @@ export default function FactoryIntake() {
       </div>
       )}
 
-      <div className="space-y-4">
-        <div className="glass-surface bg-white p-4 sm:p-5 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
-          <div className="w-full sm:flex-1 sm:min-w-[200px] space-y-1">
-            <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Search</label>
-            <div className="flex items-center gap-2.5 bg-white border border-neutral-200 px-3 h-10 rounded-lg">
-              <Search className="text-on-surface-variant shrink-0" size={16} />
-              <input 
-                placeholder="Truck Reg or Driver..." 
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className="flex-1 min-w-0 bg-transparent border-none focus:ring-0 text-sm"
-              />
-            </div>
-          </div>
-          
-          <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
-            <DateInput 
-              value={startDate}
-              onChange={handleStartDateChange}
-              max={endDate || undefined}
-              label="From"
-            />
-          </div>
-
-          <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
-            <DateInput 
-              value={endDate}
-              onChange={handleEndDateChange}
-              min={startDate || undefined}
-              label="To"
-            />
-          </div>
-
-          <div className="w-full sm:w-44 space-y-1">
-            <label className="text-xs font-semibold text-on-surface-variant block mb-1">MCC Filter</label>
-            <div className="flex items-center gap-2">
-              <select 
-                value={mccFilter} 
-                onChange={e => setMccFilter(e.target.value)}
-                className="flex-1 min-w-0 bg-white border border-neutral-200 rounded-lg text-sm font-semibold h-10 px-3"
-              >
-                <option value="all">All MCCs</option>
-                {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
-              </select>
-              <button 
-                onClick={() => setShowScanner(!showScanner)}
-                className={cn(
-                  "p-2 rounded-lg transition-colors h-10 shrink-0 border border-neutral-200",
-                  showScanner ? "bg-primary text-white border-primary" : "bg-white text-primary hover:bg-neutral-50"
-                )}
-              >
-                {showScanner ? <X size={18} /> : <QrCode size={18} />}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {showScanner && (
-          <div className="glass-surface bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-            <div id="reader-intake" className="max-w-sm mx-auto overflow-hidden rounded-lg"></div>
-            <p className="text-center text-xs mt-2 text-on-surface-variant">Scan Truck QR Code to filter</p>
-          </div>
-        )}
-      </div>
 
       <div className="glass-surface bg-white rounded-xl border border-neutral-200 shadow-sm overflow-x-auto custom-scrollbar-light">
         <table className="w-full text-left text-xs min-w-[700px]">

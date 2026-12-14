@@ -8,7 +8,7 @@ import { useOfflineSync } from '../hooks/useOfflineSync';
 import { Plus, Trash2, Edit2, X, Search, Filter, Milk, Package, History, Check, WifiOff, CloudUpload, AlertCircle, Eye, PenTool } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { getTanzaniaTodayStr, safeFormat } from '../lib/dateUtils';
-import { DateInput } from '../components/DateInput';
+import { DateInput, DateRangeInput } from '../components/DateInput';
 import { TypeAhead } from '../components/TypeAhead';
 import { Modal } from '../components/Modal';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
@@ -463,25 +463,69 @@ export default function MilkCans() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Milk Cans Issued</h1>
-          <p className="text-on-surface-variant text-sm">Track milk containers provided to sellers</p>
-        </div>
-        <div className="flex flex-wrap gap-2 print:hidden">
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+        {canRead ? (
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <div className="relative w-full sm:w-52 md:w-56">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={15} />
+              <input 
+                placeholder="Search seller..." 
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="w-full pl-8.5 pr-3 h-9 bg-white border border-neutral-200 rounded-lg text-xs focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            {isGlobalViewer && (
+              <select 
+                value={mccFilter} 
+                onChange={e => setMccFilter(e.target.value)}
+                className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9 px-2.5"
+              >
+                <option value="all">All MCCs</option>
+                {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
+              </select>
+            )}
+
+            <select 
+              value={statusFilter} 
+              onChange={e => setStatusFilter(e.target.value)}
+              className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9 px-2.5"
+            >
+              <option value="all">All Status</option>
+              <option value="Taken">Taken</option>
+              <option value="Returned">Returned</option>
+            </select>
+
+            <DateRangeInput
+              startDate={startDate}
+              endDate={endDate}
+              onStartChange={handleStartDateChange}
+              onEndChange={handleEndDateChange}
+              onClear={() => {
+                setStartDate('');
+                setEndDate('');
+              }}
+            />
+          </div>
+        ) : (
+          <div className="flex-1 min-w-0" />
+        )}
+
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
           {canWrite && (
             <>
               <button 
                 onClick={() => setIsManagingInventory(!isManagingInventory)} 
-                className="glass-card bg-white/95 text-primary px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-primary/20 text-sm cursor-pointer"
+                className="glass-card bg-white/95 text-primary px-3 h-9 rounded-lg font-bold flex items-center gap-1.5 border border-primary/20 text-xs cursor-pointer"
               >
-                {isManagingInventory ? <X size={18} /> : <Package size={18} />} {isManagingInventory ? 'Cancel' : 'Manage Inventory'}
+                {isManagingInventory ? <X size={15} /> : <Package size={15} />} {isManagingInventory ? 'Cancel' : 'Manage Inventory'}
               </button>
               <button 
                 onClick={() => { setActionError(null); setIsAdding(!isAdding); }} 
-                className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg text-sm cursor-pointer"
+                className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary-dim text-xs cursor-pointer"
               >
-                {isAdding ? <X size={18} /> : <Plus size={18} />} {isAdding ? 'Cancel' : 'Issue Can'}
+                {isAdding ? <X size={15} /> : <Plus size={15} />} {isAdding ? 'Cancel' : 'Issue Can'}
               </button>
             </>
           )}
@@ -707,70 +751,6 @@ export default function MilkCans() {
         })}
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end print:hidden">
-        <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
-          <input 
-            placeholder="Search seller..." 
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-10 h-10 bg-white border border-neutral-200 rounded-lg text-sm"
-          />
-        </div>
-        {isGlobalViewer && (
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Filter size={18} className="text-on-surface-variant shrink-0" />
-            <select 
-              value={mccFilter} 
-              onChange={e => setMccFilter(e.target.value)}
-              className="flex-1 sm:flex-none bg-white border border-neutral-200 rounded-lg text-sm h-10 px-3"
-            >
-              <option value="all">All MCCs</option>
-              {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
-            </select>
-          </div>
-        )}
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter size={18} className="text-on-surface-variant shrink-0" />
-          <select 
-            value={statusFilter} 
-            onChange={e => setStatusFilter(e.target.value)}
-            className="flex-1 sm:flex-none bg-white border border-neutral-200 rounded-lg text-sm h-10 px-3"
-          >
-            <option value="all">All Status</option>
-            <option value="Taken">Taken</option>
-            <option value="Returned">Returned</option>
-          </select>
-        </div>
-        <div className="flex flex-wrap sm:flex-nowrap items-end gap-2 w-full lg:w-auto">
-          <DateInput
-            value={startDate}
-            onChange={handleStartDateChange}
-            max={endDate || undefined}
-            label="From"
-            className="flex-1 min-w-[144px] sm:w-40 sm:flex-none"
-          />
-          <DateInput
-            value={endDate}
-            onChange={handleEndDateChange}
-            min={startDate || undefined}
-            label="To"
-            className="flex-1 min-w-[144px] sm:w-40 sm:flex-none"
-          />
-          {(startDate || endDate) && (
-            <button
-              type="button"
-              onClick={() => {
-                setStartDate('');
-                setEndDate('');
-              }}
-              className="h-10 sm:h-11 px-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-bold text-on-surface-variant cursor-pointer shrink-0"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-      </div>
       </>
       )}
 

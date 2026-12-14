@@ -152,6 +152,7 @@
         "sealNo": { "type": "string" },
         "organoleptic": { "type": "string" },
         "ph": { "type": "number" },
+        "fatPercentage": { "type": "number", "description": "Butterfat percentage (%)" },
         "alcoholTest": { "type": "string" },
         "density": { "type": "number" },
         "resazurin": { "type": "string" },

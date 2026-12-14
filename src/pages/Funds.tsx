@@ -32,7 +32,7 @@ import {
 import { cn, formatNumber } from '../lib/utils';
 import { format, startOfMonth } from 'date-fns';
 import { getTanzaniaTodayStr, safeFormat, getSystemStartDate } from '../lib/dateUtils';
-import { DateInput } from '../components/DateInput';
+import { DateInput, DateRangeInput } from '../components/DateInput';
 import { handleFirestoreError, OperationType } from '../lib/errorHandlers';
 import { ImportModal } from '../components/ImportModal';
 import { Modal } from '../components/Modal';
@@ -425,64 +425,82 @@ export default function Funds() {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
-        <div>
-          <h1 className="text-2xl font-bold text-on-surface">Financial Reconciliation</h1>
-          <p className="text-on-surface-variant text-sm">Full system financial tracking and funds management</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canRead && isGlobalViewer && (
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+        {canRead ? (
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            {isGlobalViewer && (
+              <select 
+                value={selectedMccId} 
+                onChange={e => setSelectedMccId(e.target.value)}
+                className="bg-white border border-neutral-200 rounded-lg px-2.5 h-9 text-xs font-semibold"
+              >
+                <option value="all">All MCCs</option>
+                {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
+              </select>
+            )}
+
             <select 
-              value={selectedMccId} 
-              onChange={e => setSelectedMccId(e.target.value)}
-              className="bg-white border border-primary/20 rounded-lg px-4 py-2 text-sm font-bold shadow-sm"
+              value={sortOrder} 
+              onChange={e => setSortOrder(e.target.value as any)}
+              className="px-2.5 h-9 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
             >
-              <option value="all">All MCCs</option>
-              {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
+              <option value="desc">Recent first</option>
+              <option value="asc">Oldest first</option>
             </select>
-          )}
-          
+
+            <DateRangeInput
+              startDate={startDate}
+              endDate={endDate}
+              onStartChange={handleStartDateChange}
+              onEndChange={handleEndDateChange}
+            />
+          </div>
+        ) : (
+          <div className="flex-1 min-w-0" />
+        )}
+
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
           {canRead && (
-            <div className="flex items-center gap-2 mr-2">
+            <>
               <button 
                 onClick={() => window.print()}
-                className="p-2 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer"
+                className="p-2 h-9 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer"
                 title="Print Report"
               >
-                <Printer size={18} />
+                <Printer size={16} />
               </button>
               <DownloadProgressButton
                 onDownload={exportToExcel}
                 label="Excel"
-                icon={<Download size={16} className="text-green-700" />}
-                className="glass-card border border-primary/15 text-on-surface hover:bg-primary/5"
+                icon={<Download size={15} className="text-green-700" />}
+                className="h-9 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs"
                 title="Export to Excel"
               />
               <DownloadProgressButton
                 onDownload={exportToPDF}
                 label="PDF"
-                icon={<FileText size={16} className="text-primary" />}
-                className="glass-card border border-primary/15 text-on-surface hover:bg-primary/5"
+                icon={<FileText size={15} className="text-primary" />}
+                className="h-9 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs"
                 title="Export to PDF"
               />
               <button 
                 onClick={shareReport}
-                className="p-2 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer"
+                className="p-2 h-9 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer"
                 title="Share Report"
               >
-                <Share2 size={18} />
+                <Share2 size={16} />
               </button>
-            </div>
+            </>
           )}
 
           {canWrite && (
-            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-sm hover:bg-primary/5 transition-all cursor-pointer">
-              <Upload size={18} /> Import
+            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary/5 transition-all cursor-pointer text-xs">
+              <Upload size={15} /> Import
             </button>
           )}
           {canWrite && (
-            <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingFund(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setActionError(null); setIsAdding(true); } }} className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg cursor-pointer">
-              {isAdding ? <X size={18} /> : <Plus size={18} />} {isAdding ? 'Cancel' : 'Add Fund Record'}
+            <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingFund(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setActionError(null); setIsAdding(true); } }} className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary-dim transition-colors cursor-pointer text-xs">
+              {isAdding ? <X size={15} /> : <Plus size={15} />} {isAdding ? 'Cancel' : 'Add Fund Record'}
             </button>
           )}
         </div>
@@ -536,7 +554,7 @@ export default function Funds() {
       {canRead && (
       <div ref={reportRef} className="space-y-6 print:p-0">
         <div className="hidden print:block mb-8 border-b pb-4">
-          <h1 className="text-3xl font-black">{settings.companyName || 'Jambo Food Products Ltd'}</h1>
+          <h2 className="text-3xl font-black">{settings.companyName || 'Jambo Food Products Ltd'}</h2>
           <p className="text-lg font-bold text-primary">{settings.systemName || 'Financial Reconciliation'} - Summary</p>
           <p className="text-sm">Period: {startDate} to {endDate}</p>
           {selectedMccId !== 'all' && <p className="text-sm">MCC Station: {mccs.find(m => m.id === selectedMccId)?.name}</p>}
@@ -590,41 +608,6 @@ export default function Funds() {
         </div>
       </div>
 
-      <div className="glass-surface bg-white p-4 rounded-xl border border-neutral-200 shadow-sm flex flex-wrap gap-3 sm:gap-4 items-end">
-        <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
-          <DateInput 
-            value={startDate} 
-            onChange={handleStartDateChange}
-            max={endDate || undefined}
-            label="From"
-          />
-        </div>
-
-        <div className="w-[calc(50%-0.375rem)] sm:w-44 space-y-1">
-          <DateInput 
-            value={endDate} 
-            onChange={handleEndDateChange}
-            min={startDate || undefined}
-            label="To"
-          />
-        </div>
-
-        <div className="w-full sm:w-48">
-          <label className="text-xs font-semibold text-on-surface-variant mb-1 block">Sort Order</label>
-          <select 
-            value={sortOrder} 
-            onChange={e => setSortOrder(e.target.value as any)}
-            className="w-full px-3 h-10 bg-white border border-neutral-200 rounded-lg text-sm font-semibold"
-          >
-            <option value="desc">Recent first</option>
-            <option value="asc">Oldest first</option>
-          </select>
-        </div>
-
-        <div className="text-xs text-on-surface-variant font-medium w-full sm:w-auto sm:ml-auto pb-1 sm:pb-2">
-          Filtered records reconcile the balance shown above.
-        </div>
-      </div>
       </div>
       )}
 
