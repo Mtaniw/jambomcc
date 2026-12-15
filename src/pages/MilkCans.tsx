@@ -463,16 +463,16 @@ export default function MilkCans() {
 
   return (
     <div className="space-y-6">
-      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 print:hidden">
         {canRead ? (
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
             <div className="relative w-full sm:w-52 md:w-56">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={15} />
               <input 
                 placeholder="Search seller..." 
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="w-full pl-8.5 pr-3 h-9 bg-white border border-neutral-200 rounded-lg text-xs focus:border-primary focus:outline-none"
+                className="w-full pl-8.5 pr-3 h-10 sm:h-9 bg-white border border-neutral-200 rounded-lg text-xs focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -480,7 +480,7 @@ export default function MilkCans() {
               <select 
                 value={mccFilter} 
                 onChange={e => setMccFilter(e.target.value)}
-                className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9 px-2.5"
+                className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10 sm:h-9 px-2.5"
               >
                 <option value="all">All MCCs</option>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -490,7 +490,7 @@ export default function MilkCans() {
             <select 
               value={statusFilter} 
               onChange={e => setStatusFilter(e.target.value)}
-              className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9 px-2.5"
+              className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10 sm:h-9 px-2.5"
             >
               <option value="all">All Status</option>
               <option value="Taken">Taken</option>
@@ -509,21 +509,21 @@ export default function MilkCans() {
             />
           </div>
         ) : (
-          <div className="flex-1 min-w-0" />
+          <div className="hidden lg:block flex-1 min-w-0" />
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full lg:w-auto lg:ml-auto min-w-0">
           {canWrite && (
             <>
               <button 
                 onClick={() => setIsManagingInventory(!isManagingInventory)} 
-                className="glass-card bg-white/95 text-primary px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 border border-primary/20 text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none"
+                className="glass-card bg-white/95 text-primary px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 border border-primary/20 text-xs cursor-pointer whitespace-nowrap shrink-0 leading-normal"
               >
                 {isManagingInventory ? <X size={15} className="shrink-0" /> : <Package size={15} className="shrink-0" />} {isManagingInventory ? 'Cancel' : 'Manage Inventory'}
               </button>
               <button 
                 onClick={() => { setActionError(null); setIsAdding(!isAdding); }} 
-                className="bg-primary text-white px-3.5 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none"
+                className="w-full sm:w-auto bg-primary text-white px-4 sm:px-3.5 min-h-[42px] sm:min-h-9 py-2.5 sm:py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim text-xs cursor-pointer whitespace-nowrap shrink-0 leading-normal"
               >
                 {isAdding ? <X size={15} className="shrink-0" /> : <Plus size={15} className="shrink-0" />} {isAdding ? 'Cancel' : 'Issue Can'}
               </button>

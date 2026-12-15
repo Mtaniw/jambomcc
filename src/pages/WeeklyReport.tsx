@@ -392,12 +392,12 @@ export default function WeeklyReport() {
       </div>
 
       {/* Fitted Top Filter & Action Toolbar */}
-      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 print:hidden">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
           <button
             type="button"
             onClick={() => navigate('/reports')}
-            className="min-h-9 py-1.5 px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-on-surface leading-none"
+            className="min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 px-3 sm:px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-on-surface leading-normal"
             title="Back to Reports Center"
           >
             <ArrowLeft size={15} />
@@ -414,7 +414,7 @@ export default function WeeklyReport() {
           <select
             value={selectedMccId}
             onChange={(e) => setSelectedMccId(e.target.value)}
-            className="px-2.5 h-9 bg-white border border-neutral-200 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-primary/20 outline-none"
+            className="px-2.5 h-10 sm:h-9 bg-white border border-neutral-200 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-primary/20 outline-none"
           >
             <option value="all">All MCCs</option>
             {mccs.map((mcc) => (
@@ -425,11 +425,11 @@ export default function WeeklyReport() {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full lg:w-auto lg:ml-auto min-w-0">
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex items-center justify-center gap-1.5 bg-white border border-neutral-200 px-3 min-h-9 py-1.5 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap shrink-0 leading-none"
+            className="inline-flex items-center justify-center gap-1.5 bg-white border border-neutral-200 px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap shrink-0 leading-normal"
           >
             <Share2 size={15} className="shrink-0" />
             <span>Share</span>
@@ -437,7 +437,7 @@ export default function WeeklyReport() {
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center justify-center gap-1.5 bg-white border border-neutral-200 px-3 min-h-9 py-1.5 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap shrink-0 leading-none"
+            className="inline-flex items-center justify-center gap-1.5 bg-white border border-neutral-200 px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap shrink-0 leading-normal"
           >
             <Printer size={15} className="shrink-0" />
             <span>Print</span>
@@ -446,14 +446,14 @@ export default function WeeklyReport() {
             onDownload={exportToExcel}
             label="Excel"
             icon={<TableIcon size={15} />}
-            className="bg-green-600 text-white border border-green-700 px-3 min-h-9 py-1.5 rounded-lg text-xs font-bold hover:bg-green-700"
+            className="bg-green-600 text-white border border-green-700 px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 rounded-lg text-xs font-bold hover:bg-green-700"
             title="Export to Excel"
           />
           <DownloadProgressButton
             onDownload={exportToPDF}
             label="PDF"
             icon={<FileDown size={15} />}
-            className="bg-primary text-white border border-primary px-3 min-h-9 py-1.5 rounded-lg text-xs font-bold hover:bg-primary-dim"
+            className="bg-primary text-white border border-primary px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 rounded-lg text-xs font-bold hover:bg-primary-dim"
             title="Export to PDF"
           />
         </div>

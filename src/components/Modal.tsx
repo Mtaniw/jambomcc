@@ -68,7 +68,7 @@ export function Modal({
         </div>
 
         {/* Body */}
-        <div className="neu-scope p-4 sm:p-6 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar-light flex-1 min-h-0">
+        <div className="neu-scope p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar-light flex-1 min-h-0">
           {children}
         </div>
       </div>

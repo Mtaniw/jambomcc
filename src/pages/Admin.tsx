@@ -1728,7 +1728,7 @@ export default function Admin() {
       {activeTab === 'drivers' && (
         <div className="space-y-4">
           <div className="flex justify-end">
-            <button onClick={() => setIsAddingDriver(true)} className="bg-primary text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2">
+            <button onClick={() => setIsAddingDriver(true)} className="w-full sm:w-auto justify-center bg-primary text-white px-4 min-h-[42px] sm:min-h-9 py-2.5 sm:py-2 rounded-lg font-bold flex items-center gap-2 cursor-pointer leading-normal">
               <Plus size={18} /> Add Driver
             </button>
           </div>

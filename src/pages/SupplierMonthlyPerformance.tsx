@@ -478,12 +478,12 @@ export default function SupplierMonthlyPerformance() {
       </div>
 
       {/* Fitted Top Filter & Action Toolbar */}
-      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 print:hidden">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
           <button
             type="button"
             onClick={() => navigate('/reports')}
-            className="min-h-9 py-1.5 px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-on-surface leading-none"
+            className="min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 px-3 sm:px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-on-surface leading-normal"
             title="Back to Reports Center"
           >
             <ArrowLeft size={15} />
@@ -496,17 +496,17 @@ export default function SupplierMonthlyPerformance() {
               placeholder="Search name..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-9 focus:border-primary focus:outline-none"
+              className="w-full pl-8 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-10 sm:h-9 focus:border-primary focus:outline-none"
             />
           </div>
 
-          <div className="flex flex-wrap bg-white border border-neutral-200 p-0.5 rounded-lg gap-0.5 min-h-9 items-center">
+          <div className="flex flex-wrap bg-white border border-neutral-200 p-0.5 rounded-lg gap-0.5 min-h-10 sm:min-h-9 items-center">
             <button
               type="button"
               role="tab"
               onClick={() => setViewType('monthly')}
               className={cn(
-                'px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer',
+                'px-2.5 py-1.5 sm:py-1 text-xs font-bold rounded-md transition-all cursor-pointer leading-normal',
                 viewType === 'monthly' ? 'bg-primary text-white shadow-xs' : 'text-on-surface-variant hover:bg-neutral-100'
               )}
             >
@@ -517,7 +517,7 @@ export default function SupplierMonthlyPerformance() {
               role="tab"
               onClick={() => setViewType('custom')}
               className={cn(
-                'px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer',
+                'px-2.5 py-1.5 sm:py-1 text-xs font-bold rounded-md transition-all cursor-pointer leading-normal',
                 viewType === 'custom' ? 'bg-primary text-white shadow-xs' : 'text-on-surface-variant hover:bg-neutral-100'
               )}
             >
@@ -538,7 +538,7 @@ export default function SupplierMonthlyPerformance() {
                   setSelectedMonth(e.target.value);
                 }
               }}
-              className="px-2.5 h-9 bg-white rounded-lg text-xs font-semibold tabular-nums border border-neutral-200"
+              className="px-2.5 h-10 sm:h-9 bg-white rounded-lg text-xs font-semibold tabular-nums border border-neutral-200"
             />
           ) : (
             <DateRangeInput
@@ -553,7 +553,7 @@ export default function SupplierMonthlyPerformance() {
           <select
             value={selectedMccId}
             onChange={(e) => setSelectedMccId(e.target.value)}
-            className="px-2.5 h-9 bg-white rounded-lg text-xs border border-neutral-200 font-semibold"
+            className="px-2.5 h-10 sm:h-9 bg-white rounded-lg text-xs border border-neutral-200 font-semibold"
           >
             <option value="all">All MCCs</option>
             {mccs.map((mcc) => (
@@ -566,7 +566,7 @@ export default function SupplierMonthlyPerformance() {
           <select
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value as any)}
-            className="px-2.5 h-9 bg-white rounded-lg text-xs border border-neutral-200 font-semibold"
+            className="px-2.5 h-10 sm:h-9 bg-white rounded-lg text-xs border border-neutral-200 font-semibold"
           >
             <option value="high">High to Low</option>
             <option value="low">Low to High</option>
@@ -574,11 +574,11 @@ export default function SupplierMonthlyPerformance() {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full lg:w-auto lg:ml-auto min-w-0">
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-9 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 cursor-pointer whitespace-nowrap shrink-0 leading-none"
+            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 cursor-pointer whitespace-nowrap shrink-0 leading-normal"
           >
             <Printer size={15} className="shrink-0" />
             <span className="hidden sm:inline">Print</span>
@@ -587,20 +587,20 @@ export default function SupplierMonthlyPerformance() {
             onDownload={exportToExcel}
             label="Excel"
             icon={<FileSpreadsheet size={15} />}
-            className="px-3 min-h-9 py-1.5 bg-green-600 text-white border border-green-700 rounded-lg text-xs font-bold hover:bg-green-700"
+            className="px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-green-600 text-white border border-green-700 rounded-lg text-xs font-bold hover:bg-green-700"
             title="Export to Excel"
           />
           <DownloadProgressButton
             onDownload={exportToPDF}
             label="PDF"
             icon={<FileDown size={15} />}
-            className="px-3 min-h-9 py-1.5 bg-primary text-white border border-primary rounded-lg text-xs font-bold hover:bg-primary-dim"
+            className="px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-primary text-white border border-primary rounded-lg text-xs font-bold hover:bg-primary-dim"
             title="Export to PDF"
           />
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-9 py-1.5 bg-secondary text-white rounded-lg text-xs font-bold hover:bg-secondary-dim cursor-pointer whitespace-nowrap shrink-0 leading-none"
+            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-secondary text-white rounded-lg text-xs font-bold hover:bg-secondary-dim cursor-pointer whitespace-nowrap shrink-0 leading-normal"
           >
             <Share2 size={15} className="shrink-0" />
             <span className="hidden sm:inline">Share</span>

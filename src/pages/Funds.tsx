@@ -425,14 +425,14 @@ export default function Funds() {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 print:hidden">
         {canRead ? (
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
             {isGlobalViewer && (
               <select 
                 value={selectedMccId} 
                 onChange={e => setSelectedMccId(e.target.value)}
-                className="bg-white border border-neutral-200 rounded-lg px-2.5 h-9 text-xs font-semibold"
+                className="bg-white border border-neutral-200 rounded-lg px-2.5 h-10 sm:h-9 text-xs font-semibold"
               >
                 <option value="all">All MCCs</option>
                 {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -442,7 +442,7 @@ export default function Funds() {
             <select 
               value={sortOrder} 
               onChange={e => setSortOrder(e.target.value as any)}
-              className="px-2.5 h-9 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
+              className="px-2.5 h-10 sm:h-9 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
             >
               <option value="desc">Recent first</option>
               <option value="asc">Oldest first</option>
@@ -456,15 +456,15 @@ export default function Funds() {
             />
           </div>
         ) : (
-          <div className="flex-1 min-w-0" />
+          <div className="hidden lg:block lg:flex-1 min-w-0" />
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full lg:w-auto lg:ml-auto min-w-0">
           {canRead && (
             <>
               <button 
                 onClick={() => window.print()}
-                className="p-2 min-h-9 min-w-9 inline-flex items-center justify-center glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer shrink-0"
+                className="p-2.5 sm:p-2 min-h-[42px] min-w-[42px] sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer shrink-0"
                 title="Print Report"
               >
                 <Printer size={16} />
@@ -473,19 +473,19 @@ export default function Funds() {
                 onDownload={exportToExcel}
                 label="Excel"
                 icon={<Download size={15} className="text-green-700" />}
-                className="px-3 min-h-9 py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
+                className="px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
                 title="Export to Excel"
               />
               <DownloadProgressButton
                 onDownload={exportToPDF}
                 label="PDF"
                 icon={<FileText size={15} className="text-primary" />}
-                className="px-3 min-h-9 py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
+                className="px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
                 title="Export to PDF"
               />
               <button 
                 onClick={shareReport}
-                className="p-2 min-h-9 min-w-9 inline-flex items-center justify-center glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer shrink-0"
+                className="p-2.5 sm:p-2 min-h-[42px] min-w-[42px] sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer shrink-0"
                 title="Share Report"
               >
                 <Share2 size={16} />
@@ -494,12 +494,12 @@ export default function Funds() {
           )}
 
           {canWrite && (
-            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary/5 transition-all cursor-pointer text-xs whitespace-nowrap shrink-0 leading-none">
+            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary/5 transition-all cursor-pointer text-xs whitespace-nowrap shrink-0 leading-normal">
               <Upload size={15} className="shrink-0" /> Import
             </button>
           )}
           {canWrite && (
-            <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingFund(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setActionError(null); setIsAdding(true); } }} className="bg-primary text-white px-3.5 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-colors cursor-pointer text-xs whitespace-nowrap shrink-0 leading-none">
+            <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingFund(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setActionError(null); setIsAdding(true); } }} className="w-full sm:w-auto bg-primary text-white px-4 sm:px-3.5 min-h-[42px] sm:min-h-9 py-2.5 sm:py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-colors cursor-pointer text-xs whitespace-nowrap shrink-0 leading-normal">
               {isAdding ? <X size={15} className="shrink-0" /> : <Plus size={15} className="shrink-0" />} {isAdding ? 'Cancel' : 'Add Fund Record'}
             </button>
           )}

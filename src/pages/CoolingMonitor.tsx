@@ -1047,10 +1047,10 @@ export default function CoolingMonitor() {
   return (
     <div className="space-y-6 pb-10">
       {/* Fitted Top Filter & Action Toolbar */}
-      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+      <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 print:hidden">
         {canRead ? (
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-            <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-9">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
+            <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-10 sm:min-h-9">
               {[
                 { id: 'day', label: 'Today' },
                 { id: 'week', label: 'Week' },
@@ -1062,7 +1062,7 @@ export default function CoolingMonitor() {
                   type="button"
                   onClick={() => handlePeriodSelect(p.id as any)}
                   className={cn(
-                    'px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer',
+                    'px-2.5 py-1.5 sm:py-1 rounded-md text-xs font-bold transition-all cursor-pointer leading-normal',
                     period === p.id
                       ? 'bg-primary text-white shadow-xs'
                       : 'text-on-surface-variant hover:bg-neutral-100'
@@ -1083,7 +1083,7 @@ export default function CoolingMonitor() {
             <select
               value={mccFilter}
               onChange={(e) => setMccFilter(e.target.value)}
-              className="h-9 px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
+              className="h-10 sm:h-9 px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
             >
               <option value="all">All Stations</option>
               {availableMccs.map((m) => (
@@ -1096,7 +1096,7 @@ export default function CoolingMonitor() {
             <select
               value={tankFilter}
               onChange={(e) => setTankFilter(e.target.value as any)}
-              className="h-9 px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
+              className="h-10 sm:h-9 px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold"
             >
               <option value="all">All Tanks</option>
               <option value="Tank 1">Tank 1</option>
@@ -1110,7 +1110,7 @@ export default function CoolingMonitor() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Time, breakdown, remarks..."
-                className="w-full h-9 pl-8 pr-3 bg-white border border-neutral-200 rounded-lg text-xs font-semibold focus:border-primary focus:outline-none"
+                className="w-full h-10 sm:h-9 pl-8 pr-3 bg-white border border-neutral-200 rounded-lg text-xs font-semibold focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -1119,23 +1119,23 @@ export default function CoolingMonitor() {
             </span>
           </div>
         ) : (
-          <div className="flex-1 min-w-0" />
+          <div className="hidden lg:block flex-1 min-w-0" />
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full lg:w-auto lg:ml-auto min-w-0">
           {canRead && filteredLogs.length > 0 && (
             <>
               <DownloadProgressButton
                 onDownload={exportToExcel}
                 label="Excel"
                 icon={<FileSpreadsheet size={15} className="text-green-700" />}
-                className="px-3 min-h-9 py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
+                className="px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
               />
               <DownloadProgressButton
                 onDownload={exportToPDF}
                 label="PDF"
                 icon={<Download size={15} className="text-primary" />}
-                className="px-3 min-h-9 py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
+                className="px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
               />
             </>
           )}
@@ -1143,7 +1143,7 @@ export default function CoolingMonitor() {
             <button
               type="button"
               onClick={() => openAddModal()}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-9 py-1.5 bg-primary text-white rounded-lg text-xs font-black shadow-sm hover:bg-primary-dim transition-all cursor-pointer whitespace-nowrap shrink-0 leading-none"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 sm:px-3.5 min-h-[42px] sm:min-h-9 py-2.5 sm:py-1.5 bg-primary text-white rounded-lg text-xs font-black shadow-sm hover:bg-primary-dim transition-all cursor-pointer whitespace-nowrap shrink-0 leading-normal"
             >
               <Plus size={15} className="shrink-0" />
               Log Hourly Reading

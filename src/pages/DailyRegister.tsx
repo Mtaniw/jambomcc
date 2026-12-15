@@ -1199,16 +1199,16 @@ export default function DailyRegister() {
       )}
 
       <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm space-y-2.5 print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
           {canRead ? (
-            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
               <div className="relative w-full sm:w-52 md:w-56">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={15} />
                 <input 
                   placeholder="Search..." 
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
-                  className="w-full pl-8.5 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-9 focus:border-primary focus:outline-none"
+                  className="w-full pl-8.5 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-10 sm:h-9 focus:border-primary focus:outline-none"
                 />
               </div>
 
@@ -1216,7 +1216,7 @@ export default function DailyRegister() {
                 <select 
                   value={selectedMccId} 
                   onChange={e => setSelectedMccId(e.target.value)}
-                  className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 h-9"
+                  className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 h-10 sm:h-9"
                 >
                   <option value="all">All MCCs</option>
                   {mccs.map(mcc => <option key={mcc.id} value={mcc.id}>{mcc.name}</option>)}
@@ -1226,14 +1226,14 @@ export default function DailyRegister() {
               <select 
                 value={selectedStatus} 
                 onChange={e => setSelectedStatus(e.target.value)}
-                className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 h-9"
+                className="bg-white border border-neutral-200 rounded-lg text-xs font-semibold px-2.5 h-10 sm:h-9"
               >
                 <option value="all">All Status</option>
                 <option value="PAID">PAID</option>
                 <option value="UNPAID">UNPAID</option>
               </select>
 
-              <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-9">
+              <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-10 sm:min-h-9">
                 {[
                   { id: 'day', label: 'Day' },
                   { id: 'week', label: 'Week' },
@@ -1245,7 +1245,7 @@ export default function DailyRegister() {
                     type="button"
                     onClick={() => setPeriod(p.id as any)}
                     className={cn(
-                      "px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer",
+                      "px-2.5 py-1.5 sm:py-1 rounded-md text-xs font-semibold transition-all cursor-pointer",
                       period === p.id 
                         ? "bg-primary text-white shadow-sm" 
                         : "text-on-surface-variant hover:bg-neutral-100"
@@ -1264,17 +1264,17 @@ export default function DailyRegister() {
               />
             </div>
           ) : (
-            <div className="flex-1 min-w-0" />
+            <div className="hidden lg:block lg:flex-1 min-w-0" />
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
+          <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full lg:w-auto lg:ml-auto min-w-0">
             {pageAccess.isReadOnly && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 min-h-9 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-bold whitespace-nowrap shrink-0 leading-none">
+              <span className="inline-flex items-center gap-1.5 px-2.5 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-bold whitespace-nowrap shrink-0 leading-normal">
                 <Eye size={13} className="shrink-0" /> Read Only
               </span>
             )}
             {pageAccess.isWriteOnly && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 min-h-9 py-1.5 rounded-lg bg-white border border-neutral-200 text-primary text-xs font-bold whitespace-nowrap shrink-0 leading-none">
+              <span className="inline-flex items-center gap-1.5 px-2.5 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 rounded-lg bg-white border border-neutral-200 text-primary text-xs font-bold whitespace-nowrap shrink-0 leading-normal">
                 <PenTool size={13} className="shrink-0" /> Write Only
               </span>
             )}
@@ -1285,21 +1285,21 @@ export default function DailyRegister() {
                   icon={<FileDown size={15} />}
                   label="CSV"
                   title="Export CSV"
-                  className="px-2.5 min-h-9 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                  className="px-3 sm:px-2.5 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
                 />
                 <DownloadProgressButton
                   onDownload={() => exportData('excel')}
                   icon={<TableIcon size={15} />}
                   label="Excel"
                   title="Export Excel"
-                  className="px-2.5 min-h-9 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                  className="px-3 sm:px-2.5 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
                 />
                 <DownloadProgressButton
                   onDownload={() => exportData('pdf')}
                   icon={<FileText size={15} />}
                   label="PDF"
                   title="Export PDF"
-                  className="px-2.5 min-h-9 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                  className="px-3 sm:px-2.5 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
                 />
               </>
             )}
@@ -1308,7 +1308,7 @@ export default function DailyRegister() {
                 type="button"
                 onClick={handleOpenClosureModal}
                 className={cn(
-                  'px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 border transition-all text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none',
+                  'px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 border transition-all text-xs cursor-pointer whitespace-nowrap shrink-0 leading-normal',
                   selectedClosureInfo.isEnded
                     ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
                     : 'bg-white border-neutral-200 text-on-surface hover:border-emerald-400 hover:text-emerald-800'
@@ -1331,7 +1331,7 @@ export default function DailyRegister() {
             {canWrite && (
               <button 
                 onClick={() => setShowImportModal(true)}
-                className="bg-white border border-neutral-200 text-on-surface px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 hover:border-primary/35 transition-all text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none"
+                className="bg-white border border-neutral-200 text-on-surface px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 hover:border-primary/35 transition-all text-xs cursor-pointer whitespace-nowrap shrink-0 leading-normal"
               >
                 <Upload size={15} className="shrink-0" />
                 Import
@@ -1347,7 +1347,7 @@ export default function DailyRegister() {
                   setSellerSearch('');
                 }}
                 disabled={saveMutation.isPending}
-                className="bg-primary text-white px-3.5 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all disabled:opacity-50 text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none"
+                className="w-full sm:w-auto bg-primary text-white px-4 sm:px-3.5 min-h-[42px] sm:min-h-9 py-2.5 sm:py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all disabled:opacity-50 text-xs cursor-pointer whitespace-nowrap shrink-0 leading-normal"
               >
                 {saveMutation.isPending ? <LiquidPillLoader inline tone="white" size="xs" /> : (isAdding ? <X size={15} className="shrink-0" /> : <Plus size={15} className="shrink-0" />)}
                 {isAdding ? 'Cancel' : 'Add Entry'}

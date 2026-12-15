@@ -163,7 +163,7 @@ export function DateRangeInput({
       role="group"
       aria-label="Date range filter"
       className={cn(
-        'inline-flex items-center neu-inset h-10 sm:h-9 rounded-full border border-neutral-200/90 hover:border-primary/45 focus-within:border-primary/65 focus-within:ring-2 focus-within:ring-primary/15 transition-all max-w-full min-w-0 shrink-0',
+        'inline-flex items-center neu-inset h-10 sm:h-9 rounded-full border border-neutral-200/90 hover:border-primary/45 focus-within:border-primary/65 focus-within:ring-2 focus-within:ring-primary/15 transition-all max-w-full min-w-0 shrink sm:shrink-0',
         className
       )}
     >

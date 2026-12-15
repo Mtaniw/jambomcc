@@ -228,7 +228,7 @@ export function DownloadProgressButton({
       disabled={disabled || phase === 'downloading'}
       title={title}
       className={cn(
-        'relative overflow-hidden inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 leading-none transition-all duration-200 cursor-pointer disabled:opacity-60',
+        'relative overflow-hidden inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 leading-normal transition-all duration-200 cursor-pointer disabled:opacity-60',
         phase === 'downloading' && 'btn-whole-downloading !opacity-100',
         phase === 'done' && '!text-emerald-700 !border-emerald-300 !bg-emerald-50 animate-micro-pop',
         className

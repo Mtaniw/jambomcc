@@ -657,19 +657,19 @@ export default function CoolingReport() {
 
       {/* Fitted Top Filter & Action Toolbar */}
       <div className="neu-surface rounded-xl border border-neutral-200 p-3 sm:p-3.5 shadow-sm space-y-2.5 print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
             <button
               type="button"
               onClick={() => navigate('/reports')}
-              className="min-h-9 py-1.5 px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-on-surface leading-none"
+              className="min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 px-3 sm:px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-on-surface leading-normal"
               title="Back to Reports Center"
             >
               <ArrowLeft size={15} />
               <span className="hidden sm:inline">Reports</span>
             </button>
 
-            <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-9">
+            <div className="flex flex-wrap bg-white rounded-lg p-0.5 border border-neutral-200 items-center min-h-10 sm:min-h-9">
               {[
                 { id: 'day', label: 'Today' },
                 { id: 'week', label: 'Week' },
@@ -682,7 +682,7 @@ export default function CoolingReport() {
                   role="tab"
                   onClick={() => handlePeriodSelect(p.id as any)}
                   className={cn(
-                    'px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer whitespace-nowrap',
+                    'px-2.5 py-1.5 sm:py-1 rounded-md text-xs font-bold transition-all cursor-pointer whitespace-nowrap leading-normal',
                     period === p.id
                       ? 'bg-primary text-white shadow-xs'
                       : 'text-on-surface-variant hover:bg-neutral-100'
@@ -699,7 +699,7 @@ export default function CoolingReport() {
                 placeholder="MCC, breakdown, remarks..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-9 focus:border-primary focus:outline-none"
+                className="w-full pl-8 pr-3 bg-white border border-neutral-200 rounded-lg text-xs h-10 sm:h-9 focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -713,7 +713,7 @@ export default function CoolingReport() {
             <select
               value={selectedMccId}
               onChange={(e) => setSelectedMccId(e.target.value)}
-              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9"
+              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10 sm:h-9"
             >
               <option value="all">All MCCs</option>
               {availableMccs.map((mcc) => (
@@ -726,7 +726,7 @@ export default function CoolingReport() {
             <select
               value={tankFilter}
               onChange={(e) => setTankFilter(e.target.value as any)}
-              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9"
+              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10 sm:h-9"
             >
               <option value="all">All Tanks</option>
               <option value="Tank 1">Tank 1</option>
@@ -736,7 +736,7 @@ export default function CoolingReport() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-9"
+              className="px-2.5 bg-white border border-neutral-200 rounded-lg text-xs font-semibold h-10 sm:h-9"
             >
               <option value="all">All Status</option>
               <option value="normal">Normal</option>
@@ -744,11 +744,11 @@ export default function CoolingReport() {
             </select>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
+          <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full lg:w-auto lg:ml-auto min-w-0">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center justify-center gap-1.5 px-3 min-h-9 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap shrink-0 leading-none"
+              className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-white border border-neutral-200 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap shrink-0 leading-normal"
               title="Print Report"
             >
               <Printer size={15} className="shrink-0" />
@@ -758,20 +758,20 @@ export default function CoolingReport() {
               onDownload={exportToExcel}
               label="Excel"
               icon={<FileSpreadsheet size={15} />}
-              className="px-3 min-h-9 py-1.5 bg-green-600 text-white border border-green-700 rounded-lg text-xs font-bold hover:bg-green-700"
+              className="px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-green-600 text-white border border-green-700 rounded-lg text-xs font-bold hover:bg-green-700"
               title="Export to Excel"
             />
             <DownloadProgressButton
               onDownload={exportToPDF}
               label="PDF"
               icon={<FileDown size={15} />}
-              className="px-3 min-h-9 py-1.5 bg-primary text-white border border-primary rounded-lg text-xs font-bold hover:bg-primary-dim"
+              className="px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-primary text-white border border-primary rounded-lg text-xs font-bold hover:bg-primary-dim"
               title="Export to PDF"
             />
             <button
               type="button"
               onClick={handleShare}
-              className="inline-flex items-center justify-center gap-1.5 px-3 min-h-9 py-1.5 bg-secondary text-white rounded-lg text-xs font-bold hover:bg-secondary-dim cursor-pointer whitespace-nowrap shrink-0 leading-none"
+              className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] sm:min-h-9 py-2 sm:py-1.5 bg-secondary text-white rounded-lg text-xs font-bold hover:bg-secondary-dim cursor-pointer whitespace-nowrap shrink-0 leading-normal"
               title="Share PDF"
             >
               <Share2 size={15} className="shrink-0" />
