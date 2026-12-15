@@ -534,30 +534,30 @@ export default function Expenses() {
           <div className="flex-1 min-w-0" />
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
           {canRead && (
             <>
-              <button onClick={() => window.print()} className="p-2 h-9 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer text-on-surface" title="Print">
+              <button onClick={() => window.print()} className="p-2 min-h-9 min-w-9 inline-flex items-center justify-center glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors cursor-pointer text-on-surface shrink-0" title="Print">
                 <Printer size={16} />
               </button>
               <DownloadProgressButton
                 onDownload={exportToPDF}
                 label="PDF"
                 icon={<FileDown size={15} />}
-                className="h-9 bg-primary text-white border border-primary/20 hover:bg-primary-dim text-xs"
+                className="px-3 min-h-9 py-1.5 bg-primary text-white border border-primary/20 hover:bg-primary-dim rounded-lg font-bold text-xs"
                 title="Export to PDF"
               />
               <DownloadProgressButton
                 onDownload={exportToExcel}
                 label="Excel"
                 icon={<FileSpreadsheet size={15} />}
-                className="h-9 bg-green-600 text-white border border-green-700 hover:bg-green-700 text-xs"
+                className="px-3 min-h-9 py-1.5 bg-green-600 text-white border border-green-700 hover:bg-green-700 rounded-lg font-bold text-xs"
                 title="Export to Excel"
               />
-              <button onClick={exportToDoc} className="p-2 h-9 glass-card bg-white/95 border border-primary/20 text-primary rounded-lg hover:bg-primary/5 transition-colors cursor-pointer" title="Export to Word (Doc)">
+              <button onClick={exportToDoc} className="p-2 min-h-9 min-w-9 inline-flex items-center justify-center glass-card bg-white/95 border border-primary/20 text-primary rounded-lg hover:bg-primary/5 transition-colors cursor-pointer shrink-0" title="Export to Word (Doc)">
                 <FileText size={16} />
               </button>
-              <button onClick={handleShare} className="p-2 h-9 glass-card bg-white/95 border border-primary/20 text-on-surface rounded-lg hover:bg-primary/5 transition-colors cursor-pointer" title="Share PDF">
+              <button onClick={handleShare} className="p-2 min-h-9 min-w-9 inline-flex items-center justify-center glass-card bg-white/95 border border-primary/20 text-on-surface rounded-lg hover:bg-primary/5 transition-colors cursor-pointer shrink-0" title="Share PDF">
                 <Share2 size={16} />
               </button>
             </>
@@ -565,11 +565,11 @@ export default function Expenses() {
 
           {canWrite && (
             <>
-              <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 text-on-surface px-3 h-9 rounded-lg font-bold flex items-center gap-1.5 border border-primary/15 shadow-sm hover:bg-primary/5 transition-all cursor-pointer text-xs">
-                <Upload size={15} /> Import
+              <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 text-on-surface px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 border border-primary/15 shadow-sm hover:bg-primary/5 transition-all cursor-pointer text-xs whitespace-nowrap shrink-0 leading-none">
+                <Upload size={15} className="shrink-0" /> Import
               </button>
-              <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingId(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setExistingReceiptMeta(null); setActionError(null); setFormData({ mccId: mccs[0]?.id || '', date: getTanzaniaTodayStr(), description: '', receiptNo: '', quantity: '1', amountPerUnit: '', approvedBy: profile?.fullName || '' }); setIsAdding(true); } }} className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all cursor-pointer text-xs">
-                {isAdding ? <X size={15} /> : <Plus size={15} />} {isAdding ? 'Cancel' : 'Add Expense'}
+              <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingId(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setExistingReceiptMeta(null); setActionError(null); setFormData({ mccId: mccs[0]?.id || '', date: getTanzaniaTodayStr(), description: '', receiptNo: '', quantity: '1', amountPerUnit: '', approvedBy: profile?.fullName || '' }); setIsAdding(true); } }} className="bg-primary text-white px-3.5 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all cursor-pointer text-xs whitespace-nowrap shrink-0 leading-none">
+                {isAdding ? <X size={15} className="shrink-0" /> : <Plus size={15} className="shrink-0" />} {isAdding ? 'Cancel' : 'Add Expense'}
               </button>
             </>
           )}

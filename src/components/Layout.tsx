@@ -628,7 +628,7 @@ export default function Layout({
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 bg-white p-3 sm:p-4 md:p-5 overflow-x-clip overflow-y-auto custom-scrollbar-light">
+        <main className="flex-1 min-w-0 bg-white p-3 sm:p-4 md:p-5 overflow-x-clip">
           {children}
         </main>
 

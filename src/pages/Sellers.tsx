@@ -207,9 +207,9 @@ export default function Sellers() {
         {canWrite && (
           <button 
             onClick={() => setIsAdding(true)}
-            className="bg-primary text-white px-4 h-9 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all cursor-pointer shrink-0 ml-auto"
+            className="bg-primary text-white px-4 min-h-9 py-1.5 rounded-lg font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all cursor-pointer whitespace-nowrap shrink-0 leading-none ml-auto"
           >
-            <Plus size={15} /> Add Seller
+            <Plus size={15} className="shrink-0" /> Add Seller
           </button>
         )}
       </div>

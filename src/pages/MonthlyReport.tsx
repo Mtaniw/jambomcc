@@ -311,7 +311,7 @@ export default function MonthlyReport() {
           <button
             type="button"
             onClick={() => navigate('/reports')}
-            className="h-9 px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 text-xs font-bold text-on-surface"
+            className="min-h-9 py-1.5 px-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-on-surface leading-none"
             title="Back to Reports Center"
           >
             <ArrowLeft size={15} />
@@ -350,35 +350,35 @@ export default function MonthlyReport() {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 bg-white border border-neutral-200 px-3 h-9 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 bg-white border border-neutral-200 px-3 min-h-9 py-1.5 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap shrink-0 leading-none"
           >
-            <Share2 size={15} />
+            <Share2 size={15} className="shrink-0" />
             <span>Share</span>
           </button>
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 bg-white border border-neutral-200 px-3 h-9 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 bg-white border border-neutral-200 px-3 min-h-9 py-1.5 rounded-lg text-xs font-bold hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap shrink-0 leading-none"
           >
-            <Printer size={15} />
+            <Printer size={15} className="shrink-0" />
             <span>Print</span>
           </button>
           <DownloadProgressButton
             onDownload={exportToExcel}
             label="Excel"
             icon={<TableIcon size={15} />}
-            className="bg-green-600 text-white border border-green-700 px-3 h-9 rounded-lg text-xs font-bold hover:bg-green-700 whitespace-nowrap"
+            className="bg-green-600 text-white border border-green-700 px-3 min-h-9 py-1.5 rounded-lg text-xs font-bold hover:bg-green-700"
             title="Export to Excel"
           />
           <DownloadProgressButton
             onDownload={exportToPDF}
             label="PDF"
             icon={<FileDown size={15} />}
-            className="bg-primary text-white border border-primary px-3 h-9 rounded-lg text-xs font-bold hover:bg-primary-dim whitespace-nowrap"
+            className="bg-primary text-white border border-primary px-3 min-h-9 py-1.5 rounded-lg text-xs font-bold hover:bg-primary-dim"
             title="Export to PDF"
           />
         </div>

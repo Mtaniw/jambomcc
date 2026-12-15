@@ -377,7 +377,7 @@ export default function FactoryIntake() {
             type="button"
             onClick={() => setShowScanner(!showScanner)}
             className={cn(
-              "px-2.5 h-9 rounded-lg transition-colors shrink-0 border border-neutral-200 flex items-center gap-1.5 text-xs font-bold cursor-pointer",
+              "px-2.5 min-h-9 py-1.5 rounded-lg transition-colors shrink-0 border border-neutral-200 inline-flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap leading-none",
               showScanner ? "bg-primary text-white border-primary" : "bg-white text-primary hover:bg-neutral-50"
             )}
             title="Scan Truck QR Code"
@@ -395,32 +395,32 @@ export default function FactoryIntake() {
         </div>
 
         {canRead && (
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
             <DownloadProgressButton
               onDownload={exportToPDF}
               label="PDF"
               icon={<Download size={15} />}
-              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 h-9 rounded-lg font-bold text-xs"
+              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 min-h-9 py-1.5 rounded-lg font-bold text-xs"
               title="Export to PDF"
             />
             <DownloadProgressButton
               onDownload={exportToExcel}
               label="Excel"
               icon={<FileSpreadsheet size={15} />}
-              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 h-9 rounded-lg font-bold text-xs"
+              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 min-h-9 py-1.5 rounded-lg font-bold text-xs"
               title="Export to Excel"
             />
             <button 
               onClick={() => window.print()}
-              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 h-9 rounded-lg font-bold flex items-center gap-1.5 hover:bg-primary/5 transition-colors text-xs cursor-pointer"
+              className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 hover:bg-primary/5 transition-colors text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none"
             >
-              <Printer size={15} /> Print
+              <Printer size={15} className="shrink-0" /> Print
             </button>
             <button 
               onClick={handleShare}
-              className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all text-xs cursor-pointer"
+              className="bg-primary text-white px-3.5 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none"
             >
-              <Share2 size={15} /> Share
+              <Share2 size={15} className="shrink-0" /> Share
             </button>
           </div>
         )}

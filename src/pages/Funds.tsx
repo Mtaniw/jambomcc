@@ -459,12 +459,12 @@ export default function Funds() {
           <div className="flex-1 min-w-0" />
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
           {canRead && (
             <>
               <button 
                 onClick={() => window.print()}
-                className="p-2 h-9 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer"
+                className="p-2 min-h-9 min-w-9 inline-flex items-center justify-center glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer shrink-0"
                 title="Print Report"
               >
                 <Printer size={16} />
@@ -473,19 +473,19 @@ export default function Funds() {
                 onDownload={exportToExcel}
                 label="Excel"
                 icon={<Download size={15} className="text-green-700" />}
-                className="h-9 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs"
+                className="px-3 min-h-9 py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
                 title="Export to Excel"
               />
               <DownloadProgressButton
                 onDownload={exportToPDF}
                 label="PDF"
                 icon={<FileText size={15} className="text-primary" />}
-                className="h-9 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs"
+                className="px-3 min-h-9 py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
                 title="Export to PDF"
               />
               <button 
                 onClick={shareReport}
-                className="p-2 h-9 glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer"
+                className="p-2 min-h-9 min-w-9 inline-flex items-center justify-center glass-card bg-white/95 border border-primary/15 rounded-lg hover:bg-primary/5 transition-colors shadow-sm cursor-pointer shrink-0"
                 title="Share Report"
               >
                 <Share2 size={16} />
@@ -494,13 +494,13 @@ export default function Funds() {
           )}
 
           {canWrite && (
-            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary/5 transition-all cursor-pointer text-xs">
-              <Upload size={15} /> Import
+            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary/5 transition-all cursor-pointer text-xs whitespace-nowrap shrink-0 leading-none">
+              <Upload size={15} className="shrink-0" /> Import
             </button>
           )}
           {canWrite && (
-            <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingFund(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setActionError(null); setIsAdding(true); } }} className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary-dim transition-colors cursor-pointer text-xs">
-              {isAdding ? <X size={15} /> : <Plus size={15} />} {isAdding ? 'Cancel' : 'Add Fund Record'}
+            <button onClick={() => { if (isAdding) { resetModalState(); } else { setEditingFund(null); setPendingReceipt(null); setRemoveExistingReceipt(false); setActionError(null); setIsAdding(true); } }} className="bg-primary text-white px-3.5 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-colors cursor-pointer text-xs whitespace-nowrap shrink-0 leading-none">
+              {isAdding ? <X size={15} className="shrink-0" /> : <Plus size={15} className="shrink-0" />} {isAdding ? 'Cancel' : 'Add Fund Record'}
             </button>
           )}
         </div>

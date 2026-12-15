@@ -1122,20 +1122,20 @@ export default function CoolingMonitor() {
           <div className="flex-1 min-w-0" />
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
           {canRead && filteredLogs.length > 0 && (
             <>
               <DownloadProgressButton
                 onDownload={exportToExcel}
                 label="Excel"
                 icon={<FileSpreadsheet size={15} className="text-green-700" />}
-                className="h-9 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs"
+                className="px-3 min-h-9 py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
               />
               <DownloadProgressButton
                 onDownload={exportToPDF}
                 label="PDF"
                 icon={<Download size={15} className="text-primary" />}
-                className="h-9 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs"
+                className="px-3 min-h-9 py-1.5 glass-card border border-primary/15 text-on-surface hover:bg-primary/5 text-xs rounded-lg font-bold"
               />
             </>
           )}
@@ -1143,9 +1143,9 @@ export default function CoolingMonitor() {
             <button
               type="button"
               onClick={() => openAddModal()}
-              className="inline-flex items-center gap-1.5 px-3.5 h-9 bg-primary text-white rounded-lg text-xs font-black shadow-sm hover:bg-primary-dim transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-9 py-1.5 bg-primary text-white rounded-lg text-xs font-black shadow-sm hover:bg-primary-dim transition-all cursor-pointer whitespace-nowrap shrink-0 leading-none"
             >
-              <Plus size={15} />
+              <Plus size={15} className="shrink-0" />
               Log Hourly Reading
             </button>
           )}

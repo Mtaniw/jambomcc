@@ -1267,15 +1267,15 @@ export default function DailyRegister() {
             <div className="flex-1 min-w-0" />
           )}
 
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
             {pageAccess.isReadOnly && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-bold">
-                <Eye size={13} /> Read Only
+              <span className="inline-flex items-center gap-1.5 px-2.5 min-h-9 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-bold whitespace-nowrap shrink-0 leading-none">
+                <Eye size={13} className="shrink-0" /> Read Only
               </span>
             )}
             {pageAccess.isWriteOnly && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-white border border-neutral-200 text-primary text-xs font-bold">
-                <PenTool size={13} /> Write Only
+              <span className="inline-flex items-center gap-1.5 px-2.5 min-h-9 py-1.5 rounded-lg bg-white border border-neutral-200 text-primary text-xs font-bold whitespace-nowrap shrink-0 leading-none">
+                <PenTool size={13} className="shrink-0" /> Write Only
               </span>
             )}
             {canRead && (
@@ -1285,21 +1285,21 @@ export default function DailyRegister() {
                   icon={<FileDown size={15} />}
                   label="CSV"
                   title="Export CSV"
-                  className="px-2.5 h-9 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                  className="px-2.5 min-h-9 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
                 />
                 <DownloadProgressButton
                   onDownload={() => exportData('excel')}
                   icon={<TableIcon size={15} />}
                   label="Excel"
                   title="Export Excel"
-                  className="px-2.5 h-9 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                  className="px-2.5 min-h-9 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
                 />
                 <DownloadProgressButton
                   onDownload={() => exportData('pdf')}
                   icon={<FileText size={15} />}
                   label="PDF"
                   title="Export PDF"
-                  className="px-2.5 h-9 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
+                  className="px-2.5 min-h-9 py-1.5 bg-white border border-neutral-200 hover:border-primary/35 rounded-lg text-on-surface-variant text-xs font-bold"
                 />
               </>
             )}
@@ -1308,7 +1308,7 @@ export default function DailyRegister() {
                 type="button"
                 onClick={handleOpenClosureModal}
                 className={cn(
-                  'px-3 h-9 rounded-lg font-bold flex items-center justify-center gap-1.5 border transition-all text-xs cursor-pointer',
+                  'px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 border transition-all text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none',
                   selectedClosureInfo.isEnded
                     ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
                     : 'bg-white border-neutral-200 text-on-surface hover:border-emerald-400 hover:text-emerald-800'
@@ -1331,9 +1331,9 @@ export default function DailyRegister() {
             {canWrite && (
               <button 
                 onClick={() => setShowImportModal(true)}
-                className="bg-white border border-neutral-200 text-on-surface px-3 h-9 rounded-lg font-bold flex items-center justify-center gap-1.5 hover:border-primary/35 transition-all text-xs cursor-pointer"
+                className="bg-white border border-neutral-200 text-on-surface px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 hover:border-primary/35 transition-all text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none"
               >
-                <Upload size={15} />
+                <Upload size={15} className="shrink-0" />
                 Import
               </button>
             )}
@@ -1347,9 +1347,9 @@ export default function DailyRegister() {
                   setSellerSearch('');
                 }}
                 disabled={saveMutation.isPending}
-                className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all disabled:opacity-50 text-xs cursor-pointer"
+                className="bg-primary text-white px-3.5 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim transition-all disabled:opacity-50 text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none"
               >
-                {saveMutation.isPending ? <LiquidPillLoader inline tone="white" size="xs" /> : (isAdding ? <X size={15} /> : <Plus size={15} />)}
+                {saveMutation.isPending ? <LiquidPillLoader inline tone="white" size="xs" /> : (isAdding ? <X size={15} className="shrink-0" /> : <Plus size={15} className="shrink-0" />)}
                 {isAdding ? 'Cancel' : 'Add Entry'}
               </button>
             )}

@@ -665,37 +665,37 @@ export default function TruckQA() {
           <div className="flex-1 min-w-0" />
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
           {canRead && (
             <>
-              <button onClick={() => window.print()} className="p-2 h-9 bg-white border border-primary/15 rounded-lg hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Print List">
+              <button onClick={() => window.print()} className="p-2 min-h-9 min-w-9 inline-flex items-center justify-center bg-white border border-primary/15 rounded-lg hover:bg-primary/[0.04] transition-colors cursor-pointer shrink-0" title="Print List">
                 <Printer size={16} />
               </button>
               <DownloadProgressButton
                 onDownload={exportAllToExcel}
                 icon={<FileSpreadsheet size={16} />}
-                className="p-2 h-9 bg-green-50 text-green-700 border border-green-200 rounded-lg hover:bg-green-100"
+                className="p-2 min-h-9 min-w-9 bg-green-50 text-green-700 border border-green-200 rounded-lg hover:bg-green-100"
                 title="Export to Excel"
               />
               <DownloadProgressButton
                 onDownload={exportAllToPDF}
                 icon={<FileText size={16} />}
-                className="p-2 h-9 bg-primary/10 text-primary border border-primary/20 rounded-lg hover:bg-primary/20"
+                className="p-2 min-h-9 min-w-9 bg-primary/10 text-primary border border-primary/20 rounded-lg hover:bg-primary/20"
                 title="Export to PDF"
               />
-              <button onClick={handleShare} className="p-2 h-9 bg-white border border-primary/15 text-on-surface rounded-lg hover:bg-primary/[0.04] transition-colors cursor-pointer" title="Share Report">
+              <button onClick={handleShare} className="p-2 min-h-9 min-w-9 inline-flex items-center justify-center bg-white border border-primary/15 text-on-surface rounded-lg hover:bg-primary/[0.04] transition-colors cursor-pointer shrink-0" title="Share Report">
                 <Share2 size={16} />
               </button>
             </>
           )}
           {canWrite && (
-            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary/5 transition-colors text-xs cursor-pointer">
-              <Upload size={15} /> Import
+            <button onClick={() => setShowImportModal(true)} className="glass-card bg-white/95 border border-primary/15 text-on-surface px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary/5 transition-colors text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none">
+              <Upload size={15} className="shrink-0" /> Import
             </button>
           )}
           {canWrite && (
-            <button onClick={() => { setActionError(null); setIsAdding(true); }} className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center gap-1.5 text-xs cursor-pointer">
-              <Plus size={15} /> New Dispatch
+            <button onClick={() => { setActionError(null); setIsAdding(true); }} className="bg-primary text-white px-3.5 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none">
+              <Plus size={15} className="shrink-0" /> New Dispatch
             </button>
           )}
         </div>

@@ -512,20 +512,20 @@ export default function MilkCans() {
           <div className="flex-1 min-w-0" />
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full min-w-0 ml-auto">
           {canWrite && (
             <>
               <button 
                 onClick={() => setIsManagingInventory(!isManagingInventory)} 
-                className="glass-card bg-white/95 text-primary px-3 h-9 rounded-lg font-bold flex items-center gap-1.5 border border-primary/20 text-xs cursor-pointer"
+                className="glass-card bg-white/95 text-primary px-3 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 border border-primary/20 text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none"
               >
-                {isManagingInventory ? <X size={15} /> : <Package size={15} />} {isManagingInventory ? 'Cancel' : 'Manage Inventory'}
+                {isManagingInventory ? <X size={15} className="shrink-0" /> : <Package size={15} className="shrink-0" />} {isManagingInventory ? 'Cancel' : 'Manage Inventory'}
               </button>
               <button 
                 onClick={() => { setActionError(null); setIsAdding(!isAdding); }} 
-                className="bg-primary text-white px-3.5 h-9 rounded-lg font-bold flex items-center gap-1.5 shadow-sm hover:bg-primary-dim text-xs cursor-pointer"
+                className="bg-primary text-white px-3.5 min-h-9 py-1.5 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 shadow-sm hover:bg-primary-dim text-xs cursor-pointer whitespace-nowrap shrink-0 leading-none"
               >
-                {isAdding ? <X size={15} /> : <Plus size={15} />} {isAdding ? 'Cancel' : 'Issue Can'}
+                {isAdding ? <X size={15} className="shrink-0" /> : <Plus size={15} className="shrink-0" />} {isAdding ? 'Cancel' : 'Issue Can'}
               </button>
             </>
           )}
