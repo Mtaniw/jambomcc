@@ -188,12 +188,57 @@ export async function offlineSafeWrite<T>(
   });
 }
 
+const OFFLINE_CACHE_PREFIX = 'jamukaya_offline_';
+const MAX_COLLECTION_CACHE_CHARS = 40_000;
+const MAX_TOTAL_OFFLINE_CACHE_CHARS = 150_000;
+
+function clearOfflineCollectionCaches(): void {
+  try {
+    const storage = window.localStorage;
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const k = storage.key(i);
+      if (k && k.startsWith(OFFLINE_CACHE_PREFIX)) {
+        keys.push(k);
+      }
+    }
+    keys.forEach((k) => storage.removeItem(k));
+  } catch {
+    // Ignore storage cleanup errors
+  }
+}
+
 export function cacheLocalCollection<T>(key: string, items: T[]): void {
   if (typeof window === 'undefined') return;
+  const storageKey = `${OFFLINE_CACHE_PREFIX}${key}`;
   try {
-    window.localStorage.setItem(`jamukaya_offline_${key}`, JSON.stringify(items));
+    const storage = window.localStorage;
+    const serialized = JSON.stringify(items);
+
+    // Large collections are already persisted by Firestore's IndexedDB cache;
+    // keep localStorage reserved for small fast-paint lookup lists only.
+    if (serialized.length > MAX_COLLECTION_CACHE_CHARS) {
+      storage.removeItem(storageKey);
+      return;
+    }
+
+    let otherBytes = 0;
+    for (let i = 0; i < storage.length; i += 1) {
+      const k = storage.key(i);
+      if (k && k.startsWith(OFFLINE_CACHE_PREFIX) && k !== storageKey) {
+        otherBytes += storage.getItem(k)?.length ?? 0;
+      }
+    }
+
+    if (otherBytes + serialized.length > MAX_TOTAL_OFFLINE_CACHE_CHARS) {
+      storage.removeItem(storageKey);
+      return;
+    }
+
+    storage.setItem(storageKey, serialized);
   } catch {
-    // Ignore storage quota errors
+    // Free replaceable collection caches if the browser hits its storage quota.
+    clearOfflineCollectionCaches();
   }
 }
 

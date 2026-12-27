@@ -249,9 +249,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               const nextProfile = { uid: firebaseUser.uid, email: firebaseUser.email || '', ...docSnap.data() } as UserProfile;
               setProfile(nextProfile);
               try {
-                localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(nextProfile));
+                const serialized = JSON.stringify(nextProfile);
+                if (serialized.length <= 32_768) {
+                  localStorage.setItem(PROFILE_CACHE_KEY, serialized);
+                } else {
+                  localStorage.removeItem(PROFILE_CACHE_KEY);
+                }
               } catch {
-                // Ignore storage quota errors
+                try {
+                  localStorage.removeItem(PROFILE_CACHE_KEY);
+                } catch {
+                  // Ignore storage cleanup errors
+                }
               }
             } else {
               setProfile(null);
@@ -272,9 +281,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               const perms = docSnap.data() as RolePermissions;
               setPermissions(perms);
               try {
-                localStorage.setItem(PERMS_CACHE_KEY, JSON.stringify(perms));
+                const serialized = JSON.stringify(perms);
+                if (serialized.length <= 32_768) {
+                  localStorage.setItem(PERMS_CACHE_KEY, serialized);
+                } else {
+                  localStorage.removeItem(PERMS_CACHE_KEY);
+                }
               } catch {
-                // Ignore storage quota errors
+                try {
+                  localStorage.removeItem(PERMS_CACHE_KEY);
+                } catch {
+                  // Ignore storage cleanup errors
+                }
               }
             }
           },

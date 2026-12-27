@@ -1153,6 +1153,50 @@ function readCachedDirectory(): PublicMccItem[] {
   return DEFAULT_PUBLIC_MCCS;
 }
 
+const MAX_SETTINGS_CACHE_CHARS = 120_000;
+const MAX_DIRECTORY_CACHE_CHARS = 80_000;
+const MAX_CACHED_STRING_CHARS = 8_192;
+
+function stripLargeDataUrlsForCache(value: unknown): unknown {
+  if (typeof value === 'string') {
+    if (value.startsWith('data:') && value.length > 2048) {
+      return '';
+    }
+    if (value.length > MAX_CACHED_STRING_CHARS) {
+      return '';
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => stripLargeDataUrlsForCache(item));
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    Object.entries(value as Record<string, unknown>).forEach(([k, v]) => {
+      out[k] = stripLargeDataUrlsForCache(v);
+    });
+    return out;
+  }
+  return value;
+}
+
+function writeSafeLocalCache(key: string, value: unknown, maxChars: number): void {
+  try {
+    const serialized = JSON.stringify(value);
+    if (serialized.length > maxChars) {
+      localStorage.removeItem(key);
+      return;
+    }
+    localStorage.setItem(key, serialized);
+  } catch {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Ignore storage cleanup errors
+    }
+  }
+}
+
 let sharedSettings: GlobalSettings = readCachedSettings();
 let sharedLoaded = false;
 let subscriberCount = 0;
@@ -1161,11 +1205,13 @@ const listeners = new Set<(s: GlobalSettings, loaded: boolean) => void>();
 
 function applySettingsSnapshot(data: Partial<GlobalSettings>) {
   sharedSettings = mergeSettings(data);
-  try {
-    localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(sharedSettings));
-  } catch {
-    // Ignore storage quota errors
-  }
+  // Keep full base64 branding assets in memory and Firestore IndexedDB cache,
+  // but strip oversized data URLs before persisting the fast-boot localStorage copy.
+  writeSafeLocalCache(
+    SETTINGS_CACHE_KEY,
+    stripLargeDataUrlsForCache(sharedSettings),
+    MAX_SETTINGS_CACHE_CHARS
+  );
   sharedLoaded = true;
   listeners.forEach((fn) => fn(sharedSettings, true));
 }
@@ -1244,11 +1290,11 @@ function applyDirectorySnapshot(data: { mccs?: PublicMccItem[] }) {
   if (Array.isArray(data.mccs)) {
     sharedDirectory = data.mccs;
     sharedDirectoryFromDb = true;
-    try {
-      localStorage.setItem(DIRECTORY_CACHE_KEY, JSON.stringify(sharedDirectory));
-    } catch {
-      // Ignore storage quota errors
-    }
+    writeSafeLocalCache(
+      DIRECTORY_CACHE_KEY,
+      stripLargeDataUrlsForCache(sharedDirectory),
+      MAX_DIRECTORY_CACHE_CHARS
+    );
   }
   dirListeners.forEach((fn) => fn(sharedDirectory, sharedDirectoryFromDb));
 }
@@ -1346,11 +1392,7 @@ function applyPublicStatsSnapshot(data: Partial<PublicStatsSnapshot>) {
     updatedAt: String(data.updatedAt || new Date().toISOString()),
   };
   sharedPublicStatsFromDb = true;
-  try {
-    localStorage.setItem(PUBLIC_STATS_CACHE_KEY, JSON.stringify(sharedPublicStats));
-  } catch {
-    // Ignore storage quota errors
-  }
+  writeSafeLocalCache(PUBLIC_STATS_CACHE_KEY, sharedPublicStats, 8_192);
   publicStatsListeners.forEach((fn) => fn(sharedPublicStats, true));
 }
 
