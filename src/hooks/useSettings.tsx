@@ -189,6 +189,11 @@ export interface GlobalSettings {
   logoWhite: string;
   favicon: string;
   loginBgUrl: string;
+  ogTitle?: string;
+  ogSubtitle?: string;
+  ogDescription?: string;
+  ogTheme?: 'red' | 'white';
+  ogSiteUrl?: string;
   impactMetrics: ImpactMetricsConfig;
   homepageSections: HomepageSectionConfig[];
   homepageContent: HomepageContentConfig;
@@ -835,6 +840,12 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   logoWhite: '',
   favicon: '',
   loginBgUrl: '',
+  ogTitle: 'Jambo MCC Management System',
+  ogSubtitle: 'Jambo Food Products Limited · Milk Collection Centers',
+  ogDescription:
+    'Track daily milk intake, tanker quality assurance, cooling logs, and farmer payouts across Jambo Food Products Milk Collection Centers in Tanzania.',
+  ogTheme: 'red',
+  ogSiteUrl: 'https://mtaniw.github.io/jambomcc/',
   impactMetrics: DEFAULT_IMPACT_METRICS,
   homepageSections: DEFAULT_HOMEPAGE_SECTIONS,
   homepageContent: DEFAULT_HOMEPAGE_CONTENT,
@@ -1109,6 +1120,19 @@ export function mergeSettings(raw?: Partial<GlobalSettings> | null): GlobalSetti
     footerText: typeof raw.footerText === 'string' && raw.footerText.trim()
       ? raw.footerText
       : DEFAULT_GLOBAL_SETTINGS.footerText,
+    ogTitle: typeof raw.ogTitle === 'string' && raw.ogTitle.trim()
+      ? raw.ogTitle
+      : DEFAULT_GLOBAL_SETTINGS.ogTitle,
+    ogSubtitle: typeof raw.ogSubtitle === 'string' && raw.ogSubtitle.trim()
+      ? raw.ogSubtitle
+      : DEFAULT_GLOBAL_SETTINGS.ogSubtitle,
+    ogDescription: typeof raw.ogDescription === 'string' && raw.ogDescription.trim()
+      ? raw.ogDescription
+      : DEFAULT_GLOBAL_SETTINGS.ogDescription,
+    ogTheme: raw.ogTheme === 'white' ? 'white' : 'red',
+    ogSiteUrl: typeof raw.ogSiteUrl === 'string' && raw.ogSiteUrl.trim()
+      ? raw.ogSiteUrl
+      : DEFAULT_GLOBAL_SETTINGS.ogSiteUrl,
     impactMetrics: {
       ...DEFAULT_IMPACT_METRICS,
       ...(raw.impactMetrics || {}),

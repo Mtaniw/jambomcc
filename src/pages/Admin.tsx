@@ -38,6 +38,7 @@ import {
   Upload, ExternalLink, Save, Palette, GripVertical
 } from 'lucide-react';
 import { cn, formatNumber } from '../lib/utils';
+import { SocialSharePreviewCard } from '../components/SocialSharePreviewCard';
 import { extractColorsFromImage } from '../lib/colorExtractor';
 import { syncPublicStatsToFirestore } from '../lib/syncPublicStats';
 import { LiquidPillLoader } from '../components/LiquidPillLoader';
@@ -4646,6 +4647,11 @@ export default function Admin() {
                     </div>
                   </div>
                 </div>
+
+                <SocialSharePreviewCard
+                  settings={settings}
+                  onChange={(patch) => setSettings(prev => ({ ...prev, ...patch }))}
+                />
 
                 <div className="pt-6 border-t border-primary/15">
                   <button 
