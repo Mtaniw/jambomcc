@@ -31,6 +31,41 @@ export default defineConfig(({mode}) => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+      dedupe: [
+        'react',
+        'react-dom',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'react-router',
+        'react-router-dom',
+      ],
+    },
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'react-router-dom',
+        '@tanstack/react-query',
+        'lucide-react',
+        'recharts',
+        'clsx',
+        'tailwind-merge',
+        'date-fns',
+        'firebase/app',
+        'firebase/auth',
+        'firebase/firestore',
+        'gsap',
+        'gsap/ScrollTrigger',
+        'lenis',
+        'html2canvas',
+        'html5-qrcode',
+        'jspdf',
+        'jspdf-autotable',
+        'xlsx',
+      ],
     },
     build: {
       target: 'es2020',
@@ -39,6 +74,16 @@ export default defineConfig(({mode}) => {
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
+            if (
+              id.includes('/react/') ||
+              id.includes('/react-dom/') ||
+              id.includes('/react-router') ||
+              id.includes('/scheduler/') ||
+              id.includes('/react-is/') ||
+              id.includes('/@tanstack/react-query')
+            ) {
+              return 'vendor-react';
+            }
             if (id.includes('/three/')) return 'vendor-three';
             if (id.includes('/gsap/') || id.includes('/lenis/')) return 'vendor-motion';
             if (id.includes('/@firebase/firestore') || id.includes('/firebase/firestore')) {
@@ -54,14 +99,6 @@ export default defineConfig(({mode}) => {
             if (id.includes('/html5-qrcode/')) return 'vendor-qr';
             if (id.includes('/lucide-react/')) return 'vendor-icons';
             if (id.includes('/date-fns/')) return 'vendor-dates';
-            if (
-              id.includes('/react/') ||
-              id.includes('/react-dom/') ||
-              id.includes('/react-router') ||
-              id.includes('/scheduler/')
-            ) {
-              return 'vendor-react';
-            }
             return undefined;
           },
         },

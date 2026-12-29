@@ -130,6 +130,16 @@ async function startServer() {
 
     app.use(async (req, res, next) => {
       try {
+        const reqPath = req.path || '';
+        const isHtmlOrSrc =
+          reqPath === '/' ||
+          reqPath.endsWith('.html') ||
+          reqPath.startsWith('/src/') ||
+          reqPath.startsWith('/@vite/');
+        if (isHtmlOrSrc) {
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          res.setHeader('Pragma', 'no-cache');
+        }
         const vite = await vitePromise;
         vite.middlewares(req, res, next);
       } catch (err) {

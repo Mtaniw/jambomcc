@@ -1,6 +1,10 @@
 import * as React from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { isChunkLoadError, reloadWithCacheBust } from '../lib/chunkRetry';
+import {
+  isChunkLoadError,
+  isReactDispatcherError,
+  reloadWithCacheBust,
+} from '../lib/chunkRetry';
 
 interface Props {
   children: React.ReactNode;
@@ -26,7 +30,7 @@ class ErrorBoundary extends React.Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('Uncaught error:', error, errorInfo);
-    if (isChunkLoadError(error)) {
+    if (isChunkLoadError(error) || isReactDispatcherError(error)) {
       reloadWithCacheBust(false);
     }
   }
@@ -38,7 +42,12 @@ class ErrorBoundary extends React.Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
-      const isChunkError = isChunkLoadError(this.state.error);
+      const isChunkError =
+        isChunkLoadError(this.state.error) ||
+        isReactDispatcherError(this.state.error);
+      const stackPreview = this.state.error?.stack
+        ? this.state.error.stack.split('\n').slice(0, 6).join('\n')
+        : '';
       return (
         <div className="min-h-screen flex items-center justify-center bg-white p-4">
           <div className="max-w-md w-full glass-surface rounded-2xl border border-primary/20 shadow-xl p-8 text-center">
@@ -50,14 +59,19 @@ class ErrorBoundary extends React.Component<Props, State> {
             </h1>
             <p className="text-on-surface-variant text-sm mb-8">
               {isChunkError
-                ? 'A newer version of the app was deployed or a module failed to download. Reload to fetch the latest files.'
+                ? 'A newer version of the app was deployed or a cached module conflicted. Reload to fetch the latest files.'
                 : 'An unexpected error occurred. Please reload the application to continue.'}
             </p>
             {this.state.error && (
-              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 mb-8 text-left overflow-auto max-h-32">
-                <p className="text-xs font-mono text-on-surface-variant break-all">
+              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 mb-8 text-left overflow-auto max-h-40 space-y-2">
+                <p className="text-xs font-mono font-bold text-on-surface break-all">
                   {this.state.error.toString()}
                 </p>
+                {stackPreview && (
+                  <pre className="text-[10px] font-mono text-on-surface-variant whitespace-pre-wrap break-all leading-relaxed">
+                    {stackPreview}
+                  </pre>
+                )}
               </div>
             )}
             <button

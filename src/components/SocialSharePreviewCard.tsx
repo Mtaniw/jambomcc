@@ -77,12 +77,54 @@ function wrapTextLines(
 function loadImage(src: string, crossOrigin?: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    if (crossOrigin) img.crossOrigin = crossOrigin;
-    img.referrerPolicy = 'no-referrer';
-    img.onload = () => resolve(img);
+    if (crossOrigin) {
+      img.crossOrigin = crossOrigin;
+      img.referrerPolicy = 'no-referrer';
+    } else if (!src.startsWith('data:') && !src.startsWith('blob:')) {
+      img.referrerPolicy = 'no-referrer';
+    }
+    img.onload = async () => {
+      if (typeof img.decode === 'function') {
+        try {
+          await img.decode();
+        } catch {
+          // Some mobile browsers reject decode() on SVG data URIs even though onload succeeded
+        }
+      }
+      resolve(img);
+    };
     img.onerror = () => reject(new Error('Failed to load image'));
     img.src = src;
   });
+}
+
+function withCorsBust(url: string): string {
+  if (!url || url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('./')) {
+    return url;
+  }
+  try {
+    const parsed = new URL(url, window.location.href);
+    parsed.searchParams.set('og_cb', '1');
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+function getLogoCandidates(settings: GlobalSettings, isRed: boolean): string[] {
+  const ordered = isRed
+    ? [settings.logoWhite, settings.logoUrl, settings.logoRed]
+    : [settings.logoRed, settings.logoUrl, settings.logoWhite];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of ordered) {
+    const trimmed = (item || '').trim();
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  }
+  return out;
 }
 
 function drawRoundedRect(
@@ -136,12 +178,13 @@ export function SocialSharePreviewCard({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [previewPlatform, setPreviewPlatform] = useState<PreviewPlatform>('canvas');
   const [showSafeZone, setShowSafeZone] = useState(false);
-  const [previewDataUrl, setPreviewDataUrl] = useState<string>('./og-image.png');
+  const [previewDataUrl, setPreviewDataUrl] = useState<string>('');
   const [logoCorsFallback, setLogoCorsFallback] = useState(false);
   const [usingFallbackCrest, setUsingFallbackCrest] = useState(false);
   const [copiedTags, setCopiedTags] = useState(false);
   const [downloadedNotice, setDownloadedNotice] = useState(false);
   const [isRendering, setIsRendering] = useState(false);
+  const [overlayLogoFailed, setOverlayLogoFailed] = useState(false);
 
   const theme: 'red' | 'white' = settings.ogTheme === 'white' ? 'white' : 'red';
   const isRed = theme === 'red';
@@ -152,10 +195,13 @@ export function SocialSharePreviewCard({
   const imageUrl = `${siteUrl}og-image.png`;
   const hostname = getHostname(siteUrl);
 
-  const activeLogoSrc = isRed
-    ? settings.logoWhite || settings.logoUrl || ''
-    : settings.logoRed || settings.logoUrl || '';
-  const hasUploadedLogo = isRed ? Boolean(settings.logoWhite) : Boolean(settings.logoRed);
+  const logoCandidates = useMemo(
+    () => getLogoCandidates(settings, isRed),
+    [settings.logoWhite, settings.logoRed, settings.logoUrl, isRed]
+  );
+  const primaryLogoSrc = logoCandidates[0] || '';
+  const slackLogoSrc = settings.logoRed || settings.logoUrl || settings.logoWhite || '';
+  const hasUploadedLogo = Boolean(settings.logoWhite || settings.logoRed || settings.logoUrl);
 
   const metaSnippet = useMemo(() => {
     const safeTitle = title.replace(/"/g, '&quot;');
@@ -261,46 +307,64 @@ export function SocialSharePreviewCard({
 
       if (cancelled) return;
 
-      // 2. Centered logo (uploaded white/red logo with CORS-safe fallback)
+      // 2. Centered logo (try all configured Admin logo candidates; bypass mobile Safari non-CORS cache)
       const cx = OG_WIDTH / 2;
       const logoCenterY = 188;
       let drewLogo = false;
+      let hadCorsFailure = false;
 
-      if (activeLogoSrc) {
-        const isDataUri = activeLogoSrc.startsWith('data:');
-        try {
-          const logoImg = await loadImage(
-            activeLogoSrc,
-            isDataUri ? undefined : 'anonymous'
-          );
-          if (!cancelled && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
-            const maxLogoW = 420;
-            const maxLogoH = 160;
-            const scale = Math.min(
-              maxLogoW / logoImg.naturalWidth,
-              maxLogoH / logoImg.naturalHeight
-            );
-            const drawW = logoImg.naturalWidth * scale;
-            const drawH = logoImg.naturalHeight * scale;
-            ctx.drawImage(
-              logoImg,
-              cx - drawW / 2,
-              logoCenterY - drawH / 2,
-              drawW,
-              drawH
-            );
-            drewLogo = true;
-          }
-        } catch {
-          if (!cancelled) {
-            setLogoCorsFallback(true);
+      setOverlayLogoFailed(false);
+
+      for (const candidate of logoCandidates) {
+        if (cancelled) return;
+        const isInline = candidate.startsWith('data:') || candidate.startsWith('blob:');
+        const attempts = isInline
+          ? [{ src: candidate, crossOrigin: undefined }]
+          : [
+              { src: candidate, crossOrigin: 'anonymous' as const },
+              { src: withCorsBust(candidate), crossOrigin: 'anonymous' as const },
+            ];
+
+        for (const attempt of attempts) {
+          try {
+            const logoImg = await loadImage(attempt.src, attempt.crossOrigin);
+            if (!cancelled && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
+              const maxLogoW = 420;
+              const maxLogoH = 160;
+              const scale = Math.min(
+                maxLogoW / logoImg.naturalWidth,
+                maxLogoH / logoImg.naturalHeight
+              );
+              const drawW = logoImg.naturalWidth * scale;
+              const drawH = logoImg.naturalHeight * scale;
+              ctx.drawImage(
+                logoImg,
+                cx - drawW / 2,
+                logoCenterY - drawH / 2,
+                drawW,
+                drawH
+              );
+              drewLogo = true;
+              break;
+            }
+          } catch {
+            if (!isInline) hadCorsFailure = true;
           }
         }
+        if (drewLogo) break;
       }
 
       if (!drewLogo) {
-        drawCrestFallback(ctx, cx, logoCenterY, isRed);
-        if (!cancelled) setUsingFallbackCrest(true);
+        if (hadCorsFailure && primaryLogoSrc) {
+          // Leave clean space for the live <img> logo overlay so mobile/web always show the real configured logo
+          if (!cancelled) {
+            setLogoCorsFallback(true);
+            setUsingFallbackCrest(false);
+          }
+        } else {
+          drawCrestFallback(ctx, cx, logoCenterY, isRed);
+          if (!cancelled) setUsingFallbackCrest(true);
+        }
       }
 
       // 3. Gold accent bar
@@ -352,7 +416,7 @@ export function SocialSharePreviewCard({
     return () => {
       cancelled = true;
     };
-  }, [activeLogoSrc, isRed, subtitle, title]);
+  }, [logoCandidates, primaryLogoSrc, isRed, subtitle, title]);
 
   const handleDownloadPng = () => {
     const canvas = canvasRef.current;
@@ -491,6 +555,17 @@ export function SocialSharePreviewCard({
             height={OG_HEIGHT}
             className="w-full h-auto block aspect-[1200/630]"
           />
+          {logoCorsFallback && primaryLogoSrc && !overlayLogoFailed && (
+            <div className="pointer-events-none absolute inset-x-[32.5%] top-[17.1%] h-[25.4%] flex items-center justify-center">
+              <img
+                src={primaryLogoSrc}
+                alt={settings.companyName || title}
+                referrerPolicy="no-referrer"
+                onError={() => setOverlayLogoFailed(true)}
+                className="max-h-full max-w-full w-auto h-auto object-contain"
+              />
+            </div>
+          )}
           {showSafeZone && (
             <div className="pointer-events-none absolute inset-[14.28%_10%] border-2 border-dashed border-[#F4B400] rounded-md flex items-start justify-end p-1.5">
               <span className="bg-black/70 text-[#F4B400] text-[10px] font-bold px-1.5 py-0.5 rounded">
@@ -508,12 +583,25 @@ export function SocialSharePreviewCard({
           <div className="mx-auto max-w-sm rounded-xl bg-[#EFEAE2] p-3 border border-neutral-200">
             <div className="ml-auto max-w-[300px] rounded-xl rounded-tr-sm bg-[#D9FDD3] p-1.5 shadow-sm">
               <div className="overflow-hidden rounded-lg bg-white/95 border border-black/5">
-                <img
-                  src={previewDataUrl}
-                  alt={title}
-                  className="w-full aspect-[1200/630] object-cover block"
-                  referrerPolicy="no-referrer"
-                />
+                <div className="relative w-full aspect-[1200/630] overflow-hidden">
+                  <img
+                    src={previewDataUrl || './og-image.png'}
+                    alt={title}
+                    className="w-full h-full object-cover block"
+                    referrerPolicy="no-referrer"
+                  />
+                  {logoCorsFallback && primaryLogoSrc && !overlayLogoFailed && (
+                  <div className="pointer-events-none absolute inset-x-[32.5%] top-[17.1%] h-[25.4%] flex items-center justify-center">
+                    <img
+                      src={primaryLogoSrc}
+                      alt={settings.companyName || title}
+                      referrerPolicy="no-referrer"
+                      onError={() => setOverlayLogoFailed(true)}
+                      className="max-h-full max-w-full w-auto h-auto object-contain"
+                    />
+                  </div>
+                  )}
+                </div>
                 <div className="p-2.5 space-y-0.5">
                   <p className="text-[12px] font-bold text-[#111B21] leading-snug line-clamp-2">
                     {title}
@@ -537,12 +625,25 @@ export function SocialSharePreviewCard({
         {/* Facebook / LinkedIn Preview */}
         {previewPlatform === 'social' && (
           <div className="mx-auto max-w-lg overflow-hidden rounded-lg border border-neutral-300 bg-white shadow-sm">
-            <img
-              src={previewDataUrl}
-              alt={title}
-              className="w-full aspect-[1200/630] object-cover block border-b border-neutral-200"
-              referrerPolicy="no-referrer"
-            />
+            <div className="relative w-full aspect-[1200/630] overflow-hidden border-b border-neutral-200">
+              <img
+                src={previewDataUrl || './og-image.png'}
+                alt={title}
+                className="w-full h-full object-cover block"
+                referrerPolicy="no-referrer"
+              />
+              {logoCorsFallback && primaryLogoSrc && !overlayLogoFailed && (
+                <div className="pointer-events-none absolute inset-x-[32.5%] top-[17.1%] h-[25.4%] flex items-center justify-center">
+                  <img
+                    src={primaryLogoSrc}
+                    alt={settings.companyName || title}
+                    referrerPolicy="no-referrer"
+                    onError={() => setOverlayLogoFailed(true)}
+                    className="max-h-full max-w-full w-auto h-auto object-contain"
+                  />
+                </div>
+              )}
+            </div>
             <div className="bg-[#F2F3F5] px-3.5 py-2.5 space-y-0.5">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
                 {hostname}
@@ -562,9 +663,18 @@ export function SocialSharePreviewCard({
           <div className="mx-auto max-w-lg rounded-lg border border-neutral-200 bg-white p-3.5 shadow-sm">
             <div className="border-l-4 border-[#C0171A] pl-3 space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-[#C0171A] text-[9px] font-black text-white">
-                  J
-                </span>
+                {slackLogoSrc ? (
+                  <img
+                    src={slackLogoSrc}
+                    alt={settings.companyName || 'Jambo Food Products Limited'}
+                    className="h-4 w-auto max-w-[48px] object-contain shrink-0"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-[#C0171A] text-[9px] font-black text-white shrink-0">
+                    J
+                  </span>
+                )}
                 <span className="text-xs font-bold text-neutral-800">
                   {settings.companyName || 'Jambo Food Products Limited'}
                 </span>
@@ -573,12 +683,25 @@ export function SocialSharePreviewCard({
               <p className="text-xs text-neutral-700 leading-relaxed line-clamp-2">
                 {description}
               </p>
-              <img
-                src={previewDataUrl}
-                alt={title}
-                className="w-full max-w-[380px] aspect-[1200/630] object-cover rounded-md border border-neutral-200 mt-1"
-                referrerPolicy="no-referrer"
-              />
+              <div className="relative w-full max-w-[380px] aspect-[1200/630] overflow-hidden rounded-md border border-neutral-200 mt-1">
+                <img
+                  src={previewDataUrl || './og-image.png'}
+                  alt={title}
+                  className="w-full h-full object-cover block"
+                  referrerPolicy="no-referrer"
+                />
+                {logoCorsFallback && primaryLogoSrc && !overlayLogoFailed && (
+                  <div className="pointer-events-none absolute inset-x-[32.5%] top-[17.1%] h-[25.4%] flex items-center justify-center">
+                    <img
+                      src={primaryLogoSrc}
+                      alt={settings.companyName || title}
+                      referrerPolicy="no-referrer"
+                      onError={() => setOverlayLogoFailed(true)}
+                      className="max-h-full max-w-full w-auto h-auto object-contain"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -588,8 +711,8 @@ export function SocialSharePreviewCard({
             <AlertCircle size={14} className="shrink-0 mt-0.5 text-amber-600" />
             <span>
               {logoCorsFallback
-                ? 'The current external logo URL blocks image export. Upload your white or red PNG logo directly in Appearance & Branding above to embed it into the downloadable 1200×630 PNG.'
-                : `No ${isRed ? 'Reverse (White)' : 'Standard (Red)'} logo is uploaded yet, so the Jambo crest emblem is shown as a fallback.`}
+                ? 'Your configured logo is shown live above, but its external URL blocks PNG export. Upload the PNG logo directly in Appearance & Branding above to embed it inside the downloaded 1200×630 og-image.png.'
+                : `No ${isRed ? 'Reverse (White)' : 'Standard (Red)'} logo is uploaded yet, so the fallback crest is shown.`}
             </span>
           </div>
         )}

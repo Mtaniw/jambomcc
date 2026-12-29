@@ -5,22 +5,32 @@ export default function BrandingManager() {
   const { settings } = useSettings();
 
   useEffect(() => {
-    // Update Favicon
-    if (settings.favicon) {
-      let link: HTMLLinkElement | null = document.querySelector("link[rel~='icon']");
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'icon';
-        document.getElementsByTagName('head')[0].appendChild(link);
+    const iconSrc =
+      settings.favicon || settings.logoRed || settings.logoUrl || settings.logoWhite || '';
+
+    if (iconSrc) {
+      let iconLink: HTMLLinkElement | null = document.querySelector("link[rel~='icon']");
+      if (!iconLink) {
+        iconLink = document.createElement('link');
+        iconLink.rel = 'icon';
+        document.getElementsByTagName('head')[0].appendChild(iconLink);
       }
-      link.href = settings.favicon;
+      iconLink.href = iconSrc;
+
+      let appleLink: HTMLLinkElement | null = document.querySelector("link[rel='apple-touch-icon']");
+      if (!appleLink) {
+        appleLink = document.createElement('link');
+        appleLink.rel = 'apple-touch-icon';
+        document.getElementsByTagName('head')[0].appendChild(appleLink);
+      }
+      appleLink.href = iconSrc;
     }
 
-    // Update App Name in Title if needed 
+    // Update App Name in Title if needed
     if (settings.systemName) {
-       document.title = settings.systemName;
+      document.title = settings.systemName;
     }
-  }, [settings]);
+  }, [settings.favicon, settings.logoRed, settings.logoUrl, settings.logoWhite, settings.systemName]);
 
   return null;
 }

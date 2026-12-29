@@ -3,6 +3,21 @@ import { ComponentType, lazy } from 'react';
 const RELOAD_STORAGE_KEY = 'jambo_chunk_reload_at';
 const RELOAD_COOLDOWN_MS = 20_000;
 
+export function isReactDispatcherError(error: unknown): boolean {
+  const message =
+    error instanceof Error
+      ? `${error.name} ${error.message}`
+      : typeof error === 'string'
+      ? error
+      : String(error || '');
+
+  return (
+    /Cannot read properties of null \(reading 'use[A-Z]\w*'\)/i.test(message) ||
+    /null is not an object \(evaluating '.*\.use[A-Z]\w*'\)/i.test(message) ||
+    /Invalid hook call/i.test(message)
+  );
+}
+
 export function isChunkLoadError(error: unknown): boolean {
   const message =
     error instanceof Error
