@@ -25,30 +25,30 @@ export function getTanzaniaMonthStartStr(): string {
   return format(new Date(d.getFullYear(), d.getMonth(), 1), 'yyyy-MM-dd');
 }
 
+const SYSTEM_START_YEAR = 2026;
+const SYSTEM_START_MONTH = 3; // March
+
 /**
- * System inception date: March this year (not 2024, because that's when the system was developed).
- * Returns 'YYYY-03-01'.
+ * System inception date: March 2026 (fixed, not rolling to March of the current year).
+ * Returns '2026-03-01'.
  */
 export function getSystemStartDate(): string {
-  const year = getTanzaniaDate().getFullYear();
-  return `${year}-03-01`;
+  return `${SYSTEM_START_YEAR}-${String(SYSTEM_START_MONTH).padStart(2, '0')}-01`;
 }
 
 /**
- * System inception month: March this year.
- * Returns 'YYYY-03'.
+ * System inception month: March 2026.
+ * Returns '2026-03'.
  */
 export function getSystemStartMonth(): string {
-  const year = getTanzaniaDate().getFullYear();
-  return `${year}-03`;
+  return `${SYSTEM_START_YEAR}-${String(SYSTEM_START_MONTH).padStart(2, '0')}`;
 }
 
 /**
  * System inception date as Date object
  */
 export function getSystemStartDateObj(): Date {
-  const year = getTanzaniaDate().getFullYear();
-  return new Date(year, 2, 1, 0, 0, 0);
+  return new Date(SYSTEM_START_YEAR, SYSTEM_START_MONTH - 1, 1, 0, 0, 0);
 }
 
 /**
